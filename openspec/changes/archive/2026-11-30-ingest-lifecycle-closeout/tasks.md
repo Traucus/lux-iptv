@@ -46,4 +46,4 @@ La corrección de 2.1 (limpiar según la ruta) se reemplazó por esta.
 - [x] 3.1 `npm run typecheck`, `npm run lint`, `npm test`, `npm run test:coverage` en verde
 - [x] 3.2 Cobertura sobre la base (sentencias y líneas 71,66 %, funciones 62,88 %)
 - [x] 3.3 Revisión por un agente que no implementó: dos pasadas, sin bloqueantes. La persona valida al cerrar la fase
-- [ ] 3.4 Commit sin los archivos fuera de alcance y CI local sobre ese commit
+- [x] 3.4 Commit `518e317` sin los archivos fuera de alcance; CI local verde sobre ese commit

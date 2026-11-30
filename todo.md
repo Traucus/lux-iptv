@@ -99,7 +99,7 @@ Autorización: "Repo privado, haz push. Autorizo la fase 1. Corrige las tres deb
   - [x] Revisión independiente, commit y CI local
     - [x] Primera pasada: 1 bloqueante (`GIT_LITERAL_PATHSPECS` apaga la búsqueda de secretos), M2 saltable y documentación que afirmaba de más
     - [x] Corregido; segunda pasada sin bloqueantes
-- [ ] P0.3 Archivar el change de C00 (commit de proceso)
+- [x] P0.3 Archivar el change de C00 (commit de proceso). Commit `601d1d6` de P0.2 con CI local verde
 - [ ] F1 Fase 1: C01, C02, C03, C04 y C05, un paquete vivo a la vez
 
 ---
