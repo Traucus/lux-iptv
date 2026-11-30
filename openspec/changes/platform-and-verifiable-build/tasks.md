@@ -24,5 +24,5 @@ La suite E2E no se pudo ejecutar el 2026-11-30: los 13 casos fallan al abrir el 
 - [x] 2.1 Linux: 77 archivos y 757 tests; lint 0 errores y 17 advertencias; cobertura de líneas 78,64 % (antes 78,63), ramas 80,91 % (80,68), funciones 70,29 % (69,24). El build en copia limpia se comprueba con `ci-local.sh` sobre el commit (2.4)
 - [x] 2.2 CI local de Windows en verde sobre el árbol de trabajo; se repite sobre el commit (2.4)
 - [x] 2.3 Revisión por un agente que no implementó: sin bloqueantes; corregidos los menores salvo los anotados en "Límites conocidos"
-- [ ] 2.4 Commit y CI local de Linux sobre ese commit
-- [ ] 2.5 Instalación probada por la persona (pendiente hasta que la haga)
+- [x] 2.4 Commits `56ca560` (política y CI de Windows), `8baf4e3` (producto) y `f0ddbdb` (CI de Linux y documentos). Sobre `f0ddbdb`: `ci-local.sh` VERDE, con build en copia limpia, y `ci-windows.sh` VERDE, con instalador (SHA-256 `897148CA1C385A07E32BE35EFD8B742FD4EF09A2F8386878ADC914E18B534B01`) y los seis chequeos del smoke en `win-unpacked`
+- [ ] 2.5 Instalación probada por la persona (pendiente hasta que la haga). Hasta entonces C03 está PARCIAL en Windows y el change no se archiva. La prueba en una máquina limpia, que pide el plan, tampoco está hecha

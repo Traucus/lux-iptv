@@ -112,11 +112,11 @@ Autorización: "Repo privado, haz push. Autorizo la fase 1. Corrige las tres deb
     - [x] 3.c Tests que fallaban, build portable, Electron 45 y Node 24 (Linux: 749 tests y `npm run build` en verde)
     - [x] 3.d `fetch-libmpv`, addon con `NAPI_VERSION`, `--smoke-test`, instalador NSIS (sin compilar aún en Windows). Se agregó `src/main/entry.cjs` a la política
     - [x] 3.e CI local de Windows escrito y en verde sobre el árbol de trabajo (falta repetirlo sobre el commit)
-    - [ ] 3.f Revisión independiente, commit y CI local de Linux y Windows
+    - [x] 3.f Revisión independiente, commit y CI local de Linux y Windows (VERDE los dos sobre `f0ddbdb`)
       - [x] Primera pasada: sin bloqueantes, 11 menores
       - [x] Corregido: comandos permitidos de más, tests de aislamiento e instalador débiles, entrada por enlaces, empaquetado sin fijar `libmpv`, `LUX_LIBMPV_DIR` heredada, carga sin `catch`, `create()` sin probar, versión de Node en CI, documentos
       - [x] Segunda pasada sin bloqueantes; corregidos sus 4 menores
-      - [ ] Commits en orden: controles de Windows, producto, controles de Linux. CI de Linux y Windows sobre la punta
+      - [x] Commits en orden: controles de Windows, producto, controles de Linux. CI de Linux y Windows sobre la punta
     - [ ] 3.g Instalación probada por el usuario
 
 ---
