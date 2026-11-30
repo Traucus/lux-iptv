@@ -115,6 +115,20 @@ anteriores, estas sí cambian controles.
   `git push` a la rama de trabajo, `git mv` y `git rm` cuando el paquete lo
   pida, y `bash scripts/ci-local.sh`. El script borra con `rm -rf` solo la
   carpeta temporal que él mismo crea.
+- C03, autorizado con la fase 1: el CI local de Windows es
+  `bash scripts/ci-windows.sh [ref]`, lanzado desde WSL. Copia el código a
+  una carpeta nueva bajo `lux-ci` en el perfil de Windows y ahí instala
+  dependencias, compila, genera el instalador y hace el smoke de la app sin
+  instalar. Descarga dependencias, cabeceras y `libmpv` a las cachés del
+  usuario de Windows. No instala la app ni otros programas. Borra solo lo
+  que él creó, y solo si terminó en verde: la copia del código, su archivo
+  comprimido y la carpeta temporal `lux-smoke-*` que usó su propio smoke.
+  La opción `--worktree`
+  sirve para depurar; la evidencia es la corrida sobre un commit. No lo
+  ejecuta ningún hook: el agente lo corre sobre el commit de cada paquete
+  que toque Windows.
+- Con el mismo fin, `bash scripts/ci-windows.sh` se suma a la regla 11.
+  Desde C03, `scripts/ci-local.sh` también ejecuta el build de la app.
 - Correcciones del mismo día, pedidas por la persona: `pre-commit` autoriza
   con la política que queda en el commit (la del índice), así que un cambio
   de política se prepara junto con lo que habilita, o antes. También admite

@@ -31,7 +31,8 @@ alcance no ve esos comandos.
 Comandos de shell permitidos (inspección, diagnóstico y pruebas):
 `git status`, `git diff`, `git log`, `ls`, `cat`, `rg`,
 `npm run typecheck`, `npm run lint`, `npm test`, `npx vitest`,
-`bash scripts/ci-local.sh`. Para entregar: `git add`, `git commit`,
+`bash scripts/ci-local.sh`, `bash scripts/ci-windows.sh`. Para entregar:
+`git add`, `git commit`,
 `git push` solo a la rama de trabajo, y `git mv` / `git rm` cuando el
 paquete lo pida; estos dos son la excepción a la regla de herramientas
 nativas. Condiciones en "Decisiones vigentes" del harness.

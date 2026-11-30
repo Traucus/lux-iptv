@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # CI local (Linux). Verifica un commit en una copia limpia, no el árbol de trabajo.
 # Uso: bash scripts/ci-local.sh [ref]   (por defecto HEAD)
-# No cubre Windows ni el build de la app: eso llega con C03.
+# Incluye el build de la app. Windows se verifica con scripts/ci-windows.sh.
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel)"
@@ -35,6 +35,10 @@ run_checks() {
   echo "fecha:  $(date -Iseconds)"
   echo "node:   $(node -v)"
   echo "npm:    $(npm -v)"
+  if ! node -e 'const [major, minor] = process.versions.node.split(".").map(Number); process.exit(major === 24 && minor >= 15 ? 0 : 1)'; then
+    echo "ci-local: hace falta Node 24 (>= 24.15.0)" >&2
+    return 1
+  fi
   step git clone --quiet --no-checkout "$ROOT" "$WORK/repo"
   cd "$WORK/repo"
   step git checkout --quiet --detach "$SHA"
@@ -42,6 +46,7 @@ run_checks() {
   step npm run typecheck
   step npm run lint
   step npm run test:coverage
+  step npm run build
 }
 
 set +e
