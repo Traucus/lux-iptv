@@ -101,7 +101,8 @@ Autorización: "Repo privado, haz push. Autorizo la fase 1. Corrige las tres deb
     - [x] Corregido; segunda pasada sin bloqueantes
 - [x] P0.3 Archivar el change de C00 (commit de proceso). Commit `601d1d6` de P0.2 con CI local verde
 - [ ] F1 Fase 1: C01, C02, C03, C04 y C05, un paquete vivo a la vez
-  - [ ] C01 `remove-licensing-api` (detalle en `openspec/changes/remove-licensing-api/tasks.md`)
+  - [x] C01 `remove-licensing-api`: `fb7ad66`, CI local verde (detalle en `openspec/changes/remove-licensing-api/tasks.md`)
+  - [ ] C02 `remove-dead-playback-stacks`
 
 ---
 

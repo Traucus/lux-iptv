@@ -13,5 +13,5 @@
 - [x] 2.1 Búsqueda sin referencias. `typecheck` cubre los 156 archivos que listan las tres configuraciones; no queda fuente sin cubrir
 - [x] 2.2 En verde: 89 archivos y 825 tests; lint 0 errores y 19 advertencias. Cobertura: sentencias y líneas 75,55 %, ramas 79,97 %, funciones 64,36 % (nueva base)
 - [x] 2.3 Revisión por un agente que no implementó: sin bloqueantes; corregidos sus cuatro detalles
-- [ ] 2.4 Commit y CI local sobre el commit
-- [ ] 2.5 Commit de proceso: `AGENTS.md` y `docs/harness/README.md`
+- [x] 2.4 Commit `fb7ad66` y CI local verde sobre ese commit
+- [x] 2.5 Commit de proceso: `AGENTS.md` y `docs/harness/README.md`

@@ -50,11 +50,10 @@ Esto vale en cualquier proyecto. El comando de “verde” y el enchufe del agen
     tarea lo aprobó antes.
 
 12. Capas: el grafo de imports lo enforcea ESLint (`no-restricted-imports`).
-    Permitido: renderer → shared; main → shared; licensing-api aislada.
+    Permitido: renderer → shared; main → shared.
     Prohibido: renderer → main / electron / Node; shared → main o renderer;
-    dominio/servicios (src/main, src/main/services, src/licensing-api) →
-    React o UI de renderer. Aliases: @shared, @main, @renderer,
-    @licensing-api.
+    dominio/servicios (src/main, src/main/services) → React o UI de
+    renderer. Aliases: @shared, @main, @renderer.
 
 13. Calidad: un change de producto no está terminado si baja la cobertura
     o introduce `any`. `no-explicit-any` es error; `max-lines` 300.

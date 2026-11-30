@@ -42,10 +42,10 @@ la especificación de la tarea los aprobó antes.
 
 Regla 12 — capas: respetar el grafo de dependencias. ESLint lo enforcea
 con `no-restricted-imports`.
-Permitido: `renderer → shared`, `main → shared`, `licensing-api` aislada.
+Permitido: `renderer → shared`, `main → shared`.
 Prohibido: `renderer → main` / `electron` / APIs Node; `shared → main`
-o `shared → renderer`; dominio/servicios (`src/main`, `src/main/services`,
-`src/licensing-api`) → React o UI de `renderer`.
+o `shared → renderer`; dominio/servicios (`src/main`,
+`src/main/services`) → React o UI de `renderer`.
 
 Regla 13 — puertas de calidad: un change de producto no está terminado si
 baja la cobertura o introduce `any`. ESLint: `no-explicit-any` es error;
