@@ -49,11 +49,11 @@ Comprobado en este PC:
 - El respaldo del plan (Electron 44) **no lo evita**.
 - No se probó si Electron 33, la versión actual, tiene el mismo problema, ni cómo se comporta un PC sin esas entradas.
 
-**Decisión de C03, a confirmar por la persona al cerrar el paquete:** el instalador da lectura y ejecución a `ALL APPLICATION PACKAGES` (`S-1-15-2-1`) **solo sobre la carpeta de instalación de la app**. Es el permiso que `Program Files` trae por defecto: permite a las aplicaciones aisladas de Windows leer los binarios de Lux, no escribirlos ni leer los datos del usuario. La alternativa es instalar para todos los usuarios en `Program Files`, que exige permisos de administrador.
+**Decisión de C03, confirmada por la persona el 2026-11-30 ("1, ok"):** el instalador da lectura y ejecución a `ALL APPLICATION PACKAGES` (`S-1-15-2-1`) **solo sobre la carpeta de instalación de la app**. Es el permiso que `Program Files` trae por defecto: permite a las aplicaciones aisladas de Windows leer los binarios de Lux, no escribirlos ni leer los datos del usuario. La alternativa es instalar para todos los usuarios en `Program Files`, que exige permisos de administrador.
 
 ## 4. Artefacto candidato de `libmpv` (LGPL)
 
-Candidato, **sin confirmar por la persona**:
+**Confirmado por la persona el 2026-11-30 ("2, ok version exacta"):** se usa exactamente este artefacto, fijado por su SHA-256.
 
 | Dato | Valor |
 |---|---|

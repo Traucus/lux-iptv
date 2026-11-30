@@ -106,9 +106,14 @@ Autorización: "Repo privado, haz push. Autorizo la fase 1. Corrige las tres deb
   - [ ] C03 `platform-and-verifiable-build` (necesita Windows)
     - [x] Prueba previa superada en Linux y Windows (`openspec/changes/platform-and-verifiable-build/prueba-previa.md`)
     - [x] Hallazgo: el instalador debe dar lectura a `ALL APPLICATION PACKAGES` sobre la carpeta de la app
-    - [ ] Spec, build portable, Electron 45 y Node 24
-    - [ ] libmpv LGPL, addon con MSVC, CI local de Windows y `--smoke-test`
-    - [ ] Instalación probada por el usuario
+    - [x] Decisiones confirmadas por el usuario: "1, ok" (permiso del instalador) y "2, ok version exacta" (libmpv)
+    - [ ] 3.a Spec (`proposal.md`, `tasks.md`, deltas) y registro de las decisiones
+    - [ ] 3.b Política con rutas exactas (commit de proceso)
+    - [ ] 3.c Tests que fallan, build portable, Electron 45 y Node 24
+    - [ ] 3.d `fetch-libmpv`, addon con `NAPI_VERSION`, `--smoke-test`, instalador NSIS
+    - [ ] 3.e CI local de Windows (commit de proceso) y verde en Windows
+    - [ ] 3.f Revisión independiente, commit y CI local de Linux
+    - [ ] 3.g Instalación probada por el usuario
 
 ---
 
