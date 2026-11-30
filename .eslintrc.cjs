@@ -141,40 +141,5 @@ module.exports = {
         ],
       },
     },
-    {
-      files: ['src/licensing-api/**/*.{ts,tsx}'],
-      rules: {
-        'no-restricted-imports': [
-          'error',
-          {
-            paths: [
-              {
-                name: 'react',
-                message: 'licensing-api cannot import React.',
-              },
-              {
-                name: 'react-dom',
-                message: 'licensing-api cannot import React DOM.',
-              },
-            ],
-            patterns: [
-              {
-                group: ['@main', '@main/*', '@renderer', '@renderer/*'],
-                message: 'licensing-api cannot import @main or @renderer.',
-              },
-              {
-                group: [
-                  '**/src/main/**',
-                  '**/main/**',
-                  '**/src/renderer/**',
-                  '**/renderer/**',
-                ],
-                message: 'licensing-api cannot import src/main or renderer.',
-              },
-            ],
-          },
-        ],
-      },
-    },
   ],
 };

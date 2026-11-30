@@ -23,8 +23,7 @@
     "paths": {
       "@shared/*": ["src/shared/*"],
       "@main/*": ["src/main/*"],
-      "@renderer/*": ["src/renderer/*"],
-      "@licensing-api/*": ["src/licensing-api/*"]
+      "@renderer/*": ["src/renderer/*"]
     }
   },
   "exclude": ["node_modules", "dist", "release", "coverage"]
