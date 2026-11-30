@@ -104,6 +104,11 @@ Autorización: "Repo privado, haz push. Autorizo la fase 1. Corrige las tres deb
   - [x] C01 `remove-licensing-api`: `fb7ad66`, CI local verde (detalle en `openspec/changes/remove-licensing-api/tasks.md`)
   - [x] C02 `remove-dead-playback-stacks`: revisado y commiteado; CI local sobre el commit
   - [ ] C03 `platform-and-verifiable-build` (necesita Windows)
+    - [x] Prueba previa superada en Linux y Windows (`openspec/changes/platform-and-verifiable-build/prueba-previa.md`)
+    - [x] Hallazgo: el instalador debe dar lectura a `ALL APPLICATION PACKAGES` sobre la carpeta de la app
+    - [ ] Spec, build portable, Electron 45 y Node 24
+    - [ ] libmpv LGPL, addon con MSVC, CI local de Windows y `--smoke-test`
+    - [ ] Instalación probada por el usuario
 
 ---
 
