@@ -51,6 +51,24 @@ Comprobado en este PC:
 
 **Decisión de C03, a confirmar por la persona al cerrar el paquete:** el instalador da lectura y ejecución a `ALL APPLICATION PACKAGES` (`S-1-15-2-1`) **solo sobre la carpeta de instalación de la app**. Es el permiso que `Program Files` trae por defecto: permite a las aplicaciones aisladas de Windows leer los binarios de Lux, no escribirlos ni leer los datos del usuario. La alternativa es instalar para todos los usuarios en `Program Files`, que exige permisos de administrador.
 
+## 4. Artefacto candidato de `libmpv` (LGPL)
+
+Candidato, **sin confirmar por la persona**:
+
+| Dato | Valor |
+|---|---|
+| Proveedor | `zhongfly/mpv-winbuild`, build de un tercero. `mpv.io/installation` lo enlaza como no oficial |
+| Release | `2026-11-30-6a98198312` |
+| Archivo | `mpv-dev-lgpl-x86_64-20261130-git-6a98198312.7z` (29.291.507 bytes) |
+| SHA-256 | `dce3508ee0e3ce68eaad794059ebb819fc06c184239749d7f0abebc636df0734` |
+| Contenido | `libmpv-2.dll` (103.017.472 bytes), `libmpv.dll.a` y cabeceras en `include/mpv/` |
+
+La suma calculada sobre la descarga coincide con `sha256.txt` de la release y, según la lectura de la API, con el campo `digest`. Las dos fuentes son el mismo repositorio: prueban que el archivo es el publicado, no quién lo compiló ni cómo. No se comprobó por separado que el build cumpla LGPL ni que la DLL cargue.
+
+No se encontró en sus páginas cuánto tiempo conserva las releases antiguas. Por eso C03 guardará una copia propia, en una caché local del PC que compila, y verificará la suma antes de usarla.
+
+La addon carga la DLL en tiempo de ejecución y declara sus propios tipos: compilarla no necesita las cabeceras ni `libmpv.dll.a`. El `tar` de Windows (bsdtar 3.8.9) extrae el `.7z`.
+
 ## Carpetas de prueba en Windows
 
-Quedan en el PC y se pueden borrar a mano: `%TEMP%\lux-spike-c03`, `%USERPROFILE%\lux-spike-c03`, `%USERPROFILE%\lux-spike-e44`, `%LOCALAPPDATA%\Programs\lux-spike-c03` y `%LOCALAPPDATA%\Programs\lux-spike-e44`. En `%LOCALAPPDATA%\Programs\lux-spike-c03` se agregó el permiso de la sección 3.
+Quedan en el PC y se pueden borrar a mano: `%TEMP%\lux-spike-c03`, `%USERPROFILE%\lux-spike-c03`, `%USERPROFILE%\lux-spike-e44`, `%USERPROFILE%\lux-libmpv-prueba`, `%LOCALAPPDATA%\Programs\lux-spike-c03` y `%LOCALAPPDATA%\Programs\lux-spike-e44`. En `%LOCALAPPDATA%\Programs\lux-spike-c03` se agregó el permiso de la sección 3.
