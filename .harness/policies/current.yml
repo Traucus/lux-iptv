@@ -21,6 +21,8 @@ allowed:
   - native/lux-libmpv/src/addon.cc
   - native/lux-libmpv/src/self_test.h
   - src/main/index.ts
+  # Agregada durante el paquete: el smoke fija su carpeta temporal antes de app.ready
+  - src/main/entry.cjs
   - src/main/smoke/**
   - src/main/workers/smoke-worker.ts
   - src/renderer/index.html
@@ -28,5 +30,6 @@ allowed:
   # CI local de Windows: control, va en commit de proceso
   - scripts/ci-windows.sh
   - scripts/ci-windows.ps1
+  - scripts/ci-local.sh
   - docs/harness/README.md
   - AGENTS.md
