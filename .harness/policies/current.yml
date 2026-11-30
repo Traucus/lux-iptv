@@ -1,7 +1,32 @@
-id: c03-platform-prueba-previa
+id: c03-platform-and-verifiable-build
 allowed:
   - todo.md
   - .harness/policies/current.yml
-  - openspec/changes/remove-dead-playback-stacks/**
-  - openspec/changes/archive/2026-11-30-remove-dead-playback-stacks/**
   - openspec/changes/platform-and-verifiable-build/**
+  - openspec/specs/desktop-shell/spec.md
+  - openspec/specs/windows-build/spec.md
+  - openspec/specs/SPEC-HEALTH.md
+  - package.json
+  - package-lock.json
+  - .nvmrc
+  - .gitignore
+  - README.md
+  - playwright.config.ts
+  - scripts/build-main.mjs
+  - scripts/fetch-libmpv.mjs
+  - scripts/libmpv-artifact.json
+  - scripts/rebuild-libmpv.cjs
+  - installer/installer.nsh
+  - native/lux-libmpv/binding.gyp
+  - native/lux-libmpv/src/addon.cc
+  - native/lux-libmpv/src/self_test.h
+  - src/main/index.ts
+  - src/main/smoke/**
+  - src/main/workers/smoke-worker.ts
+  - src/renderer/index.html
+  - tests/**
+  # CI local de Windows: control, va en commit de proceso
+  - scripts/ci-windows.sh
+  - scripts/ci-windows.ps1
+  - docs/harness/README.md
+  - AGENTS.md
