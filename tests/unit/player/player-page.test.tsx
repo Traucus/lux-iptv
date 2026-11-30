@@ -11,7 +11,6 @@ const mockApi = vi.hoisted(() => ({
   catalog: { getById: vi.fn(), list: vi.fn() },
   player: {
     getSource: vi.fn(),
-    getProxiedUrl: vi.fn(),
     reportError: vi.fn(),
     reportProgress: vi.fn(),
     getNextEpisode: vi.fn(),
@@ -72,16 +71,14 @@ describe('PlayerPage libmpv playback', () => {
     }));
     mockApi.player.play.mockResolvedValue({ data: { engine: 'libmpv' } });
     mockApi.player.stop.mockResolvedValue({ data: { stopped: true } });
-    mockApi.player.getProxiedUrl.mockResolvedValue({ error: { code: 'INTERNAL', message: 'not the happy path' } });
   });
 
-  it('starts in-process libmpv play and does not call getProxiedUrl', async () => {
+  it('starts in-process libmpv play', async () => {
     renderWatch('/watch/movie/42');
     await waitFor(() => {
       expect(screen.getByTestId('video-player')).toHaveAttribute('data-engine', 'libmpv');
     });
     expect(mockApi.player.play).toHaveBeenCalledWith({ type: 'movie', id: 42 });
-    expect(mockApi.player.getProxiedUrl).not.toHaveBeenCalled();
     expect(screen.getByTestId('player-shell')).toHaveClass('h-screen', 'w-screen');
   });
 
@@ -92,7 +89,6 @@ describe('PlayerPage libmpv playback', () => {
     renderWatch('/watch/movie/42');
     await waitFor(() => expect(screen.getByTestId('libmpv-diagnosis')).toBeInTheDocument());
     expect(screen.queryByTestId('video-player')).not.toBeInTheDocument();
-    expect(mockApi.player.getProxiedUrl).not.toHaveBeenCalled();
   });
 
   it('shows libmpv diagnosis when play returns libmpv-open-failed', async () => {
@@ -147,7 +143,6 @@ describe('PlayerPage libmpv playback', () => {
     });
     expect(mockApi.player.play).toHaveBeenCalledWith({ type: 'episode', id: 101 });
     expect(mockApi.player.play).not.toHaveBeenCalledWith({ type: 'series', id: 7 });
-    expect(mockApi.player.getProxiedUrl).not.toHaveBeenCalled();
   });
 
   it('resolves series/7 to episode 101 even when 102 is listed first', async () => {
@@ -178,6 +173,5 @@ describe('PlayerPage libmpv playback', () => {
     expect(mockApi.catalog.getById).not.toHaveBeenCalled();
     expect(mockApi.player.play).toHaveBeenCalledWith({ type: 'episode', id: 501 });
     expect(mockApi.player.getSource).toHaveBeenCalledWith({ type: 'episode', id: 501 });
-    expect(mockApi.player.getProxiedUrl).not.toHaveBeenCalled();
   });
 });

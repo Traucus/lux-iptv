@@ -3,7 +3,7 @@
  * CSP policy test for src/renderer/index.html.
  *
  * REQ-CSP-1: `media-src 'self' blob:` allows local + blob-URL video playback.
- * REQ-CSP-2: `connect-src 'self'` allows fetch to the local stream proxy.
+ * REQ-CSP-2: `connect-src 'self'` is declared.
  * REQ-CSP-3: `worker-src 'self' blob:` allows web workers + ingestion workers.
  *
  * We read the index.html file from disk and parse the CSP meta tag. We assert
@@ -91,10 +91,12 @@ describe('Content-Security-Policy', () => {
       expect(hasSource(directives.get('media-src'), 'blob:')).toBe(true);
     });
 
-    it('media-src allows the loopback stream proxy (any ephemeral port)', () => {
+    it('media-src allows no loopback origin (there is no stream proxy)', () => {
       const directives = parseCsp(cspContent);
-      expect(hasSource(directives.get('media-src'), 'http://127.0.0.1:*')).toBe(true);
-      expect(hasSource(directives.get('media-src'), 'http://localhost:*')).toBe(true);
+      const loopback = (directives.get('media-src') ?? []).filter((source) =>
+        /127\.0\.0\.1|localhost/i.test(source),
+      );
+      expect(loopback).toEqual([]);
     });
   });
 
@@ -104,7 +106,7 @@ describe('Content-Security-Policy', () => {
       expect(directives.has('connect-src')).toBe(true);
     });
 
-    it("connect-src includes 'self' source (so fetch to local proxy works)", () => {
+    it("connect-src includes 'self' source", () => {
       const directives = parseCsp(cspContent);
       expect(hasSource(directives.get('connect-src'), "'self'")).toBe(true);
     });

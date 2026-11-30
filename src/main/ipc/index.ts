@@ -29,20 +29,12 @@ export interface HandlerDeps {
   ingestOrchestrator: IngestOrchestrator;
   tmdbVault: TmdbKeyVault;
   configService: ConfigService;
-  /**
-   * Optional — returns the base URL of the in-process stream proxy. Only
-   * present when the G5 StreamProxyService is running. When undefined, the
-   * `player:getProxiedUrl` channel returns `notImplemented`.
-   */
-  getProxiedBaseUrl?: () => string | undefined;
 }
 
 /**
  * Registers every IPC channel in one place. This is the single entry point
  * main/index.ts calls at startup. It replaces the old `notImplemented()`
- * stub pattern: every channel is now backed by a real handler, even if
- * some resolvers still return "not yet implemented" (e.g. the proxy URL
- * resolver before G5 lands).
+ * stub pattern: every channel is now backed by a real handler.
  */
 export function registerHandlers(deps: HandlerDeps): void {
   console.log('[ipc] registering handlers');
@@ -59,7 +51,6 @@ export function registerHandlers(deps: HandlerDeps): void {
   registerTmdbHandlers(ipcMain, deps.tmdbVault);
   registerPlayerHandlers(ipcMain, {
     db: deps.db,
-    getProxiedBaseUrl: deps.getProxiedBaseUrl,
     mainWindow: deps.mainWindow,
   });
   registerConfigHandlers(ipcMain, deps.configService);

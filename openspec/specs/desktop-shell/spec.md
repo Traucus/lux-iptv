@@ -40,14 +40,14 @@ In development mode, the renderer MUST load from `http://localhost:5173`. In pro
 
 ### Requirement: IPC Handler Registration
 
-All IPC handlers MUST be registered at startup: ingest (m3u, xtream), tmdb (search, detail), enrichment (auto-enrich), and player (getSource, reportError, reportProgress, getNextEpisode).
+All IPC handlers MUST be registered at startup: ingest (`start`, `refresh`, `cancel`, `getProgress`), catalog (`list`, `getById`, `groups`, `grouped`), config (`saveCredentials`, `hasSource`, `sourceSummary`), tmdb (`setKey`, `hasKey`, `getKey`, `clearKey`), `enrichment:getStatus`, `epg:nowNext`, and the player channels.
 
-(Previously: IPC handlers were fragmented or missing player channels.)
+(Previously: the list named `ingest:m3u`, `tmdb:search` and `enrichment:auto`, which never existed.)
 
 #### Scenario: All IPC channels respond
 
 - GIVEN the app has started
-- WHEN `ingest:m3u`, `tmdb:search`, `enrichment:auto`, `player:getSource` are invoked
+- WHEN `ingest:start`, `catalog:list`, `enrichment:getStatus`, `player:getSource` are invoked
 - THEN each MUST return a response (not throw "no handler" error)
 
 #### Scenario: Missing handler throws
@@ -82,9 +82,9 @@ Chromium HW accel MUST be off by default on Linux and Windows unless `LUX_HW_ACC
 
 ### Requirement: Player IPC Channels
 
-Player preload MUST expose `getSource`, `getProxiedUrl`, `reportError`, and `reportProgress`. `getSource` MUST return format and live/VOD metadata only, not a playback URL. Product playback MUST use libmpv origin play, not `getProxiedUrl` as the happy path. `getProxiedUrl` MAY remain for non-happy-path proxy use.
+Player preload MUST expose `getSource`, `play`, `reportError`, and `reportProgress`. `getSource` MUST return format and live/VOD metadata only, not a playback URL. Product playback MUST use libmpv origin play. There is no stream proxy and no proxied playback channel.
 
-(Previously: `getProxiedUrl` was the required playback URL.)
+(Previously: `getProxiedUrl` existed, first as the required playback URL and later as an optional proxy path. C02 removed it.)
 
 #### Scenario: getSource returns format metadata
 
@@ -98,12 +98,12 @@ Player preload MUST expose `getSource`, `getProxiedUrl`, `reportError`, and `rep
 - WHEN `reportError({code, message})` is called
 - THEN main MUST log it
 
-#### Scenario: getProxiedUrl is not the happy path
+#### Scenario: Playback uses the origin URL
 
 - GIVEN a catalog id
 - WHEN playback starts
 - THEN libmpv MUST use the origin URL
-- AND `getProxiedUrl` MUST NOT be required for the happy path
+- AND `window.luxAPI.player.getProxiedUrl` MUST NOT exist
 ### Requirement: getNextEpisode IPC Handler
 
 The system MUST register a `player:getNextEpisode` IPC handler that, given a current episode ID, returns the next episode's metadata (or null if none exists).

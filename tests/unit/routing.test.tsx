@@ -42,7 +42,6 @@ const mockApi = vi.hoisted(() => ({
   },
   player: {
     getSource: vi.fn().mockResolvedValue({ data: { type: 'movie', id: 42, mediaFormat: 'hls' } }),
-    getProxiedUrl: vi.fn().mockResolvedValue({ data: { url: 'http://127.0.0.1:12345/proxy/movie/42' } }),
     play: vi.fn().mockResolvedValue({ data: { engine: 'libmpv' } }),
     stop: vi.fn().mockResolvedValue({ data: { stopped: true } }),
     reportError: vi.fn(), reportProgress: vi.fn(), getNextEpisode: vi.fn(),

@@ -28,7 +28,7 @@ export interface M3UEntry {
   http: M3UEntryHttpHints | null;
   /**
    * Media container/format detected from the URL extension.
-   * Drives engine selection in the renderer (hls.js vs native <video>).
+   * Returned by `player:getSource` as metadata. libmpv detects the format itself.
    */
   mediaFormat: MediaFormat;
   /** Real container extension without a leading dot. Empty when unknown. */

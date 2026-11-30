@@ -34,15 +34,10 @@ const luxAPI = {
   },
   player: {
     /**
-     * Resolve a catalog row to a PlaybackSource (URL + headers + media format).
-     * The renderer feeds this to hls.js or <video> directly.
+     * Resolve a catalog row to its format metadata. Playback itself happens in
+     * main through `play`.
      */
     getSource: (input: unknown) => ipcRenderer.invoke('player:getSource', input),
-    /**
-     * Resolve a catalog row to the absolute URL on the in-process stream
-     * proxy. Returns `notImplemented` until the G5 proxy lands.
-     */
-    getProxiedUrl: (input: unknown) => ipcRenderer.invoke('player:getProxiedUrl', input),
     /**
      * Report a non-fatal playback error to main (logging only in this slice).
      */

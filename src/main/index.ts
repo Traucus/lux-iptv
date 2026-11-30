@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain } from 'electron';
+import { app, BrowserWindow } from 'electron';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { initSqlJsModule } from './db/sqljs-adapter.js';
@@ -10,13 +10,11 @@ import { migrate, loadMigrations } from './db/migrate.js';
 import { registerHandlers } from './ipc/index.js';
 import { IngestOrchestrator } from './services/ingest-orchestrator.js';
 import { createTmdbKeyVault } from './services/tmdb-key.js';
-import { StreamProxyService } from './services/stream-proxy.js';
 import { ConfigService } from './services/config-service.js';
 
 let mainWindow: BrowserWindow | null = null;
 let dbHandle: ReturnType<typeof createDb> | null = null;
 let ingestOrchestrator: IngestOrchestrator | null = null;
-let streamProxyService: StreamProxyService | null = null;
 
 /**
  * Resolves the preload script path. The compiled main bundle lives at
@@ -104,11 +102,6 @@ app.whenReady().then(async () => {
     ingestOrchestrator.setDb(dbHandle.sqlite);
     const tmdbVault = createTmdbKeyVault(join(app.getPath('userData'), 'tmdb.key'));
 
-    // Start the stream proxy service (G5)
-    streamProxyService = new StreamProxyService();
-    await streamProxyService.start(dbHandle.sqlite);
-    streamProxyService.setIpcMain(ipcMain);
-
     // Register every IPC channel in one shot.
     registerHandlers({
       mainWindow,
@@ -116,9 +109,6 @@ app.whenReady().then(async () => {
       ingestOrchestrator,
       tmdbVault,
       configService: new ConfigService(app.getPath('userData')),
-      getProxiedBaseUrl: () => streamProxyService!.getPort()
-        ? `http://127.0.0.1:${streamProxyService!.getPort()}`
-        : undefined,
     });
   } catch (err) {
     console.error('Fatal: database migration failed', err);
@@ -133,9 +123,7 @@ app.whenReady().then(async () => {
   });
 });
 
-app.on('before-quit', async () => {
-  await streamProxyService?.stop();
-  streamProxyService = null;
+app.on('before-quit', () => {
   dbHandle?.sqlite.close();
   dbHandle = null;
   ingestOrchestrator = null;

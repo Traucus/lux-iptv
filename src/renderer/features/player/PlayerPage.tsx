@@ -102,7 +102,7 @@ export const PlayerPage: React.FC = () => {
   const contentId = parseInt(id ?? '0', 10);
 
   const [playbackSource, setPlaybackSource] = useState<PlaybackSource | null>(null);
-  const [proxyError, setProxyError] = useState(false);
+  const [playFailed, setPlayFailed] = useState(false);
   const [diagnosis, setDiagnosis] = useState<{ kind: string } | null>(null);
   const [resumePosition, setResumePosition] = useState<number | null>(null);
   const [resumeDuration, setResumeDuration] = useState(0);
@@ -126,7 +126,7 @@ export const PlayerPage: React.FC = () => {
   }, []);
 
   // Catalog getById does not accept `episode` — those rows live in `episodes`
-  // and are resolved via player:getSource / getProxiedUrl only.
+  // and are resolved by main in player:play.
   const { data: catalogItem, isLoading, error } = useQuery({
     queryKey: ['playback-source', contentType, contentId],
     queryFn: async () => {
@@ -143,11 +143,11 @@ export const PlayerPage: React.FC = () => {
     retry: false,
   });
 
-  // Origin play via in-process libmpv. getProxiedUrl is not the happy path.
+  // Origin play via in-process libmpv.
   useEffect(() => {
     if (contentType !== 'episode' && !catalogItem) return;
     let cancelled = false;
-    setProxyError(false);
+    setPlayFailed(false);
     setDiagnosis(null);
 
     (async () => {
@@ -209,7 +209,7 @@ export const PlayerPage: React.FC = () => {
       if (!cancelled) {
         setPlaybackSource(null);
         setDiagnosis(null);
-        setProxyError(true);
+        setPlayFailed(true);
       }
     });
 
@@ -247,7 +247,7 @@ export const PlayerPage: React.FC = () => {
     setResumePosition(null);
   }, []);
 
-  if (isLoading || (!playbackSource && !proxyError && !error && (contentType === 'episode' || catalogItem))) {
+  if (isLoading || (!playbackSource && !playFailed && !error && (contentType === 'episode' || catalogItem))) {
     return (
       <div
         className="min-h-screen bg-black flex items-center justify-center"
@@ -261,7 +261,7 @@ export const PlayerPage: React.FC = () => {
     );
   }
 
-  if (error || proxyError || !playbackSource) {
+  if (error || playFailed || !playbackSource) {
     return (
       <div
         className="min-h-screen bg-black flex items-center justify-center"

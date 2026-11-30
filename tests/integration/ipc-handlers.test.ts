@@ -65,7 +65,6 @@ describe('ipc handlers', () => {
       'tmdb:clearKey',
       // Player
       'player:getSource',
-      'player:getProxiedUrl',
       'player:play',
       'player:stop',
       'player:setPaused',
@@ -77,6 +76,7 @@ describe('ipc handlers', () => {
     for (const channel of expectedChannels) {
       expect(handlers.has(channel)).toBe(true);
     }
+    expect(handlers.has('player:getProxiedUrl')).toBe(false);
   });
 
   it('returns INVALID_INPUT for invalid ingest:start input', async () => {

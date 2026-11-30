@@ -76,7 +76,7 @@ describe('preload', () => {
     expect(api.player).toBeDefined();
     const player = api.player as Record<string, unknown>;
     expect(typeof player.getSource).toBe('function');
-    expect(typeof player.getProxiedUrl).toBe('function');
+    expect(player.getProxiedUrl).toBeUndefined();
     expect(typeof player.reportError).toBe('function');
     expect(typeof player.reportProgress).toBe('function');
     expect(typeof player.getNextEpisode).toBe('function');

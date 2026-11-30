@@ -11,23 +11,6 @@ import '@testing-library/jest-dom';
  * Tests the production VideoPlayer organism (in-process libmpv host + OSD).
  */
 
-const { mockMediaEngine } = vi.hoisted(() => ({
-  mockMediaEngine: {
-    kind: 'hls' as const,
-    load: vi.fn().mockResolvedValue(undefined),
-    destroy: vi.fn(),
-    on: vi.fn().mockReturnValue(() => {}),
-    off: vi.fn(),
-  },
-}));
-
-vi.mock('../../../src/renderer/services/media-engine', () => ({
-  createMediaEngine: vi.fn().mockReturnValue(mockMediaEngine),
-  MediaEngine: {},
-  EngineKind: {},
-  PlaybackSource: {},
-}));
-
 const playerMocks = vi.hoisted(() => {
   const state = {
     audio: [
@@ -84,7 +67,6 @@ vi.mock('../../../src/renderer/lib/api', () => ({
 }));
 
 import { VideoPlayer as ProductionVideoPlayer } from '../../../src/renderer/components/organisms/VideoPlayer';
-import { createMediaEngine } from '../../../src/renderer/services/media-engine';
 
 describe('Production VideoPlayer libmpv host', () => {
   const source = {
@@ -98,7 +80,6 @@ describe('Production VideoPlayer libmpv host', () => {
     render(<ProductionVideoPlayer source={source} />);
     expect(screen.getByTestId('libmpv-surface')).toBeInTheDocument();
     expect(screen.queryByTestId('video-element')).not.toBeInTheDocument();
-    expect(createMediaEngine).not.toHaveBeenCalled();
   });
 
   it('places OSD chrome in HWND inset bands', () => {

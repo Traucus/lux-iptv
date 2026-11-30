@@ -7,7 +7,6 @@ import {
   PlayerReportErrorInputSchema,
   PlayerReportProgressInputSchema,
   PlayerGetNextEpisodeInputSchema,
-  PlayerGetProxiedUrlInputSchema,
   PlayerPlayInputSchema,
   PlayerStopInputSchema,
   PlayerSetAudioTrackInputSchema,
@@ -24,7 +23,7 @@ import { createLibmpvEngine, type LibmpvEngine } from '../../player/libmpv-engin
  * Player IPC handlers.
  *
  * The five channels in this file split into three flavors:
- *  - **Resolvers** (`getSource`, `getProxiedUrl`, `getNextEpisode`): read
+ *  - **Resolvers** (`getSource`, `getNextEpisode`): read
  *    catalog/episode state and return a payload. The renderer's React Query
  *    cache keys off the resolved payload, so caching is implicitly safe.
  *  - **Telemetry sinks** (`reportError`, `reportProgress`): fire-and-forget
@@ -34,13 +33,9 @@ import { createLibmpvEngine, type LibmpvEngine } from '../../player/libmpv-engin
  * None of the resolvers mutates DB state.
  *
  * @param deps.db - The catalog SQLite handle.
- * @param deps.getProxiedBaseUrl - Resolves a (type, id) tuple to a fully-qualified
- *   proxy URL. Wired in main/index.ts once the G5 StreamProxyService is up.
- *   Until then, handlers that need a proxied URL return `notImplemented`.
  */
 export interface PlayerHandlerDeps {
   db: SqlJsCompatDb;
-  getProxiedBaseUrl?: () => string | undefined;
   mainWindow?: BrowserWindow;
   libmpvEngine?: LibmpvEngine;
 }
@@ -51,10 +46,6 @@ function invalidInput(details: unknown): IpcResult<never> {
 
 function notFound(message: string): IpcResult<never> {
   return { error: { code: 'NOT_FOUND', message } };
-}
-
-function notImplemented(message = 'not yet implemented'): IpcResult<never> {
-  return { error: { code: 'INTERNAL', message } };
 }
 
 function tableForType(type: 'live' | 'movie' | 'series'): string {
@@ -140,26 +131,8 @@ export function registerPlayerHandlers(ipcMain: IpcMain, deps: PlayerHandlerDeps
     };
   });
 
-  // ─── player:getProxiedUrl ──────────────────────────────────────────────
-  // Returns the absolute URL on the in-process stream proxy. The proxy
-  // service is wired up in G5 — for this slice the channel is registered
-  // but returns `notImplemented` so the renderer surfaces a clear error
-  // rather than hanging on a 404.
-  ipcMain.handle('player:getProxiedUrl', async (_event, input: unknown) => {
-    const result = PlayerGetProxiedUrlInputSchema.safeParse(input);
-    if (!result.success) {
-      return invalidInput(result.error.issues);
-    }
-    const baseUrl = deps.getProxiedBaseUrl?.();
-    if (!baseUrl) {
-      return notImplemented('stream proxy not yet available (G5)');
-    }
-    const { type, id } = result.data;
-    return { data: { url: `${baseUrl}/proxy/${type}/${id}` } };
-  });
-
   // ─── player:play ───────────────────────────────────────────────────────
-  // Origin URL + item headers into in-process libmpv. Proxy is not required.
+  // Origin URL + item headers into in-process libmpv.
   ipcMain.handle('player:play', async (_event, input: unknown) => {
     const parsed = PlayerPlayInputSchema.safeParse(input);
     if (!parsed.success) {

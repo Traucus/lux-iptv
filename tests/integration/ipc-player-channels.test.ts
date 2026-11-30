@@ -76,7 +76,7 @@ describe('player IPC channels (registration + play)', () => {
     db.close();
   });
 
-  it('registers all 5 player channels', () => {
+  it('registers the player channels and no proxy channel', () => {
     const { ipc, captured } = captureIpcMain();
     registerPlayerHandlers(ipc, { db });
     const channels = captured.map((c) => c.channel);
@@ -86,27 +86,18 @@ describe('player IPC channels (registration + play)', () => {
         'player:reportError',
         'player:reportProgress',
         'player:getNextEpisode',
-        'player:getProxiedUrl',
-      ]),
-    );
-    expect(channels).toEqual(
-      expect.arrayContaining([
-        'player:getSource',
-        'player:reportError',
-        'player:reportProgress',
-        'player:getNextEpisode',
-        'player:getProxiedUrl',
         'player:play',
         'player:stop',
         'player:setPaused',
         'player:setEmbedVisible',
       ]),
     );
-    expect(channels).toHaveLength(16);
+    expect(channels).not.toContain('player:getProxiedUrl');
+    expect(channels).toHaveLength(15);
   });
 
   describe('player:play', () => {
-    it('loads the catalog origin URL in-process and does not require getProxiedUrl', async () => {
+    it('loads the catalog origin URL in-process', async () => {
       db.prepare(
         `INSERT INTO vod_movies (name, url, http_headers, media_format, added_at)
          VALUES (?, ?, ?, ?, ?)`,

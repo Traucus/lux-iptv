@@ -22,9 +22,9 @@ The React application MUST use `HashRouter` instead of `BrowserRouter`. This ens
 
 ### Requirement: CSP media-src
 
-The Content-Security-Policy MUST include `media-src 'self' blob:` to allow local and blob URL media playback.
+The Content-Security-Policy MUST include `media-src 'self' blob:` to allow local and blob URL media playback. It MUST NOT allow loopback origins: there is no stream proxy.
 
-(Previously: CSP did not include media-src directive.)
+(Previously: loopback origins were allowed for the stream proxy, removed in C02.)
 
 #### Scenario: Video plays from blob URL
 
@@ -32,21 +32,21 @@ The Content-Security-Policy MUST include `media-src 'self' blob:` to allow local
 - WHEN the video attempts to load
 - THEN the browser MUST NOT block it (CSP allows blob: for media-src)
 
-#### Scenario: Video plays from self origin
+#### Scenario: No loopback media origin
 
-- GIVEN a video element with `src` pointing to the local proxy
-- WHEN the video attempts to load
-- THEN the browser MUST NOT block it
+- GIVEN the renderer HTML
+- WHEN its policy is read
+- THEN `media-src` MUST NOT include `127.0.0.1` or `localhost`
 
 ### Requirement: CSP connect-src
 
-The CSP MUST include `connect-src 'self'` to allow API connections to the local backend/proxy.
+The CSP MUST include `connect-src 'self'`. Tightening the other sources of this directive belongs to C05.
 
 (Previously: connect-src was missing or too restrictive.)
 
-#### Scenario: Fetch to local proxy succeeds
+#### Scenario: Same-origin request succeeds
 
-- GIVEN the renderer makes a fetch to the stream proxy URL
+- GIVEN the renderer makes a request to its own origin
 - WHEN the request is sent
 - THEN CSP MUST allow it (connect-src 'self')
 
@@ -86,11 +86,11 @@ Sidebar MUST show Home, Live, Movies, Series, and Settings (vault, D-2). Buttons
 - WHEN the sidebar renders
 - THEN those navigation items MUST be visible and functional
 
-### Requirement: Player Placeholder Route
+### Requirement: Watch Route
 
-`/watch/:type/:id` MUST always mount `PlayerPage` (D-1). It MUST NOT render `PlayerPlaceholder`.
+`/watch/:type/:id` MUST always mount `PlayerPage` (D-1). No placeholder component exists.
 
-(Previously: type/id placeholder.)
+(Previously: type/id placeholder, removed from the repository in C02.)
 
 #### Scenario: App mounts PlayerPage
 

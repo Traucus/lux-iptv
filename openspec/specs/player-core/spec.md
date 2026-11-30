@@ -1,6 +1,6 @@
 # player-core
 
-Windows product player. Happy path is **in-process libmpv** in one Lux window (D-10, D-14). The gold embed is a **child HWND of the Lux BrowserWindow**. Chromium `hls.js`, mpegts.js, native `<video>`, spawned `mpv.exe`, Chromium `--wid` to an external player, and leftover `hls-client` / `media-engine` are not the product engine.
+Windows product player. Happy path is **in-process libmpv** in one Lux window (D-10, D-14). The gold embed is a **child HWND of the Lux BrowserWindow**. Chromium `hls.js`, mpegts.js, native `<video>`, spawned `mpv.exe`, and Chromium `--wid` to an external player are not the product engine. The former Chromium engines and the stream proxy were removed in C02.
 
 ## Requirements
 
@@ -30,6 +30,17 @@ On Windows and Linux, Chromium hardware acceleration MUST be disabled by default
 - WHEN playback starts
 - THEN libmpv MUST load that origin with those headers
 - AND a proxied `127.0.0.1` src MUST NOT be the happy path
+
+### Requirement: One Playback Path
+
+The product MUST contain no alternative playback engine, stream proxy, or proxied playback channel. Playback MUST go through in-process libmpv with the catalog origin URL.
+
+#### Scenario: Proxy channel is gone
+
+- GIVEN the app has registered its IPC handlers
+- WHEN the registered channels are listed
+- THEN `player:getProxiedUrl` MUST NOT be among them
+- AND `window.luxAPI.player` MUST NOT expose it
 
 ### Requirement: libmpv Load Failure Diagnosis
 
@@ -212,21 +223,17 @@ The parental lock button MUST NOT be mounted in the player UI until F12. No plac
 - WHEN the DOM is inspected
 - THEN no parental lock button element MUST exist in the DOM
 
-### Requirement: 55 FPS During Playback
+### Requirement: Dropped Frame Counters
 
-The player MUST maintain at least 55 FPS during video playback. Frame drops below 55 FPS for more than 2 consecutive seconds MUST trigger a performance warning.
+Playback quality MUST be judged from libmpv dropped-frame counters, not from Chromium animation frames. Reading those counters is implemented in C11; until then the product does not report playback frame rate.
 
-#### Scenario: 60 FPS maintained
+(Previously: "55 FPS During Playback", measured by a monitor that observed Chromium and not the video.)
 
-- GIVEN a 1080p video is playing
-- WHEN FPS is monitored over 10 seconds
-- THEN average FPS MUST be >= 55
+#### Scenario: No Chromium frame monitor
 
-#### Scenario: FPS drop warning
-
-- GIVEN a video is playing
-- WHEN FPS drops to 40 for 3 consecutive seconds
-- THEN a performance warning MUST be logged
+- GIVEN the player is running
+- WHEN playback quality is reported
+- THEN it MUST NOT come from Chromium animation frames
 
 ### Requirement: Hero Play Navigates To Movie Watch
 

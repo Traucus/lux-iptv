@@ -21,7 +21,7 @@ function captureIpcMain(): { ipc: IpcMain; captured: CapturedHandler[] } {
   return { ipc, captured };
 }
 
-describe('player IPC channels (source, reports, next, proxy url)', () => {
+describe('player IPC channels (source, reports, next)', () => {
   let db: SqlJsCompatDb;
 
   beforeAll(async () => {
@@ -260,29 +260,6 @@ describe('player IPC channels (source, reports, next, proxy url)', () => {
           error: expect.objectContaining({ code: 'NOT_FOUND' }),
         }),
       );
-    });
-  });
-
-  describe('player:getProxiedUrl', () => {
-    it('returns notImplemented when no proxy is configured', async () => {
-      const { ipc, captured } = captureIpcMain();
-      registerPlayerHandlers(ipc, { db });
-      const fn = captured.find((c) => c.channel === 'player:getProxiedUrl')!.fn;
-      const result = await fn({}, { type: 'live', id: 1 });
-      expect(result).toEqual(
-        expect.objectContaining({
-          error: expect.objectContaining({ code: 'INTERNAL' }),
-        }),
-      );
-    });
-
-    it('returns the proxied URL when the proxy is configured', async () => {
-      const { ipc, captured } = captureIpcMain();
-      registerPlayerHandlers(ipc, { db, getProxiedBaseUrl: () => 'http://127.0.0.1:12345' });
-      const fn = captured.find((c) => c.channel === 'player:getProxiedUrl')!.fn;
-      const result = await fn({}, { type: 'live', id: 1 });
-      const data = (result as { data: { url: string } }).data;
-      expect(data.url).toBe('http://127.0.0.1:12345/proxy/live/1');
     });
   });
 });

@@ -10,10 +10,8 @@ import { z } from 'zod';
 const ContentTypeSchema = z.enum(['live', 'movie', 'series', 'episode']);
 
 /**
- * `player:getSource` input — identifies a catalog row to resolve a stream for.
- * The main process looks up the row, constructs a `PlaybackSource` (URL +
- * headers + media format), and returns it. The renderer never touches the
- * raw origin URL; the proxy is the only outbound path.
+ * `player:getSource` input — identifies a catalog row. Main returns its type,
+ * id and media format only; playback itself goes through `player:play`.
  */
 export const PlayerGetSourceInputSchema = z.object({
   type: ContentTypeSchema,
@@ -59,19 +57,6 @@ export const PlayerGetNextEpisodeInputSchema = z.object({
 });
 
 export type PlayerGetNextEpisodeInputParsed = z.infer<typeof PlayerGetNextEpisodeInputSchema>;
-
-/**
- * `player:getProxiedUrl` input — used by the renderer to resolve the proxied
- * URL for a given catalog row. Main returns the absolute URL on the in-process
- * stream proxy (see G5 for the proxy itself). Until G5 lands, this returns a
- * `NOT_IMPLEMENTED` error from the handler.
- */
-export const PlayerGetProxiedUrlInputSchema = z.object({
-  type: ContentTypeSchema,
-  id: z.number().int().positive(),
-});
-
-export type PlayerGetProxiedUrlInputParsed = z.infer<typeof PlayerGetProxiedUrlInputSchema>;
 
 const PlayableTypeSchema = z.enum(['live', 'movie', 'episode']);
 

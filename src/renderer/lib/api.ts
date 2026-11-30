@@ -2,7 +2,6 @@ import type { IpcResult, IngestStartInput, IngestStartOutput, IngestCancelInput,
 import type { MediaFormat } from '../../shared/types/player';
 import type {
   PlayerGetSourceInputParsed,
-  PlayerGetProxiedUrlInputParsed,
   PlayerReportErrorInputParsed,
   PlayerReportProgressInputParsed,
   PlayerGetNextEpisodeInputParsed,
@@ -48,7 +47,6 @@ export type TypedLuxAPI = {
   };
   player: {
     getSource: (input: PlayerGetSourceInputParsed) => Promise<IpcResult<PlayerSourceMeta>>;
-    getProxiedUrl: (input: PlayerGetProxiedUrlInputParsed) => Promise<IpcResult<{ url: string }>>;
     reportError: (input: PlayerReportErrorInputParsed) => Promise<IpcResult<void>>;
     reportProgress: (input: PlayerReportProgressInputParsed) => Promise<IpcResult<void>>;
     getNextEpisode: (input: PlayerGetNextEpisodeInputParsed) => Promise<IpcResult<Episode | null>>;

@@ -127,8 +127,8 @@ export type CatalogItem = {
   directSource: string;
   /**
    * Per-stream HTTP request hints in canonical wire format (header name → value).
-   * `{}` when the source did not provide any overrides. Consumed by the
-   * stream proxy to inject headers on outbound requests.
+   * `{}` when the source did not provide any overrides. Main passes them to
+   * libmpv in `player:play`.
    */
   httpHeaders: Record<string, string>;
 };
