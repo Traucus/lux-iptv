@@ -12,7 +12,13 @@
   - No cubre Windows ni el build. El CI local de Windows llega en C03 y sustituye al job de GitHub previsto en el plan.
   - Se pierde la comprobación independiente: el hook solo actúa donde está activado.
 - **Corrección tras la revisión:** `pre-commit` lista los cambios con `--no-renames`. Antes, un renombrado ocultaba la ruta de origen.
-- **Pendientes sin cambiar** (los tres primeros son anteriores a G0 y requieren decisión): `pre-commit` lee la política del árbol y no del índice; el plugin no valida `*** Move to:` en `apply_patch`; el hook rechaza nombres no ASCII que la política admite. Residual de G0: `pre-push` no detecta un `ci-local.sh` sin seguimiento al publicar una ref que no lo contiene.
+- **Corregidas después de G0** (el 2026-11-30, a pedido del usuario: "Corrige las tres debilidades"): `pre-commit` lee la política del índice y no del árbol; el hook lista las rutas con `-z`, así admite los nombres no ASCII que la política permite; y el código del plugin valida el destino de `*** Move to:`, lee las cabeceras recortadas y bloquea las que no reconoce. Se probaron en repos desechables. La revisión encontró además que el cambio de rutas dejaba sin buscar secretos si git heredaba `GIT_LITERAL_PATHSPECS`: corregido y comprobado. El hook también deja de ignorar un fallo de `git diff --numstat`.
+- **El plugin de OpenCode no cuenta como control activo.** Según el revisor, el log local de OpenCode del 2026-11-02 registra que `harness-scope.js` no carga (`Plugin must export a default definition with an id and an effect or setup function`); no se verificó la versión de ese día, y el binario instalado, 2.3.2, mantiene ese requisito. Según ese binario, la 2.3.2 además llama `patch` a la herramienta y `patchText` a su argumento, que el plugin no contempla. No se probó abriendo OpenCode. Portarlo es un trabajo aparte, sin decidir.
+- **Pendientes sin cambiar:**
+  - `pre-push` no detecta un `ci-local.sh` sin seguimiento al publicar una ref que no lo contiene.
+  - Un commit puede ampliar la política y usar la ampliación a la vez, y `git commit --amend` compara contra `HEAD`, así que puede dejar un commit con una ruta que su política final no permite. Lo cubre la revisión de la persona al cerrar la fase.
+  - Si falla `git diff` al listar los cambios, el hook no se entera y deja pasar el commit.
+  - Con una política que permita `**`, un archivo de la raíz llamado como `0:nombre` no se analiza en busca de secretos.
 - La política de G0 suma `.github/workflows/**`, `scripts/ci-local.sh` y `.gitignore`.
 - `.githooks/pre-push` necesita permiso de ejecución (`chmod +x`).
 - El push se hace al cerrar la fase, tras avisar qué se publica.

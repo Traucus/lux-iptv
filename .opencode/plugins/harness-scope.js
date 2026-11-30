@@ -37,10 +37,17 @@ function matchesAllowed(rel, allowed) {
 function parsePatchPaths(patch) {
   const found = []
   for (const line of patch.split(/\r?\n/)) {
-    const marker = line.match(/^\*\*\* (?:Add|Update|Delete) File:\s+(.+)$/)
-    if (marker) {
-      found.push(marker[1].trim())
-      continue
+    // OpenCode recorta las cabeceras antes de leerlas: aquí se leen igual.
+    const header = line.trim()
+    if (header.startsWith("***") && header !== "***") {
+      const marker = header.match(/^\*\*\* (?:(?:Add|Update|Delete) File|Move to):\s+(.+)$/)
+      if (marker) {
+        found.push(marker[1].trim())
+        continue
+      }
+      if (/^\*\*\* (?:Begin Patch|End Patch|End of File|Environment ID:.*)$/.test(header)) continue
+      // Una cabecera que no se reconoce bloquea el parche entero.
+      return null
     }
     const git = line.match(/^diff --git a\/(.+) b\/(.+)$/)
     if (git) {

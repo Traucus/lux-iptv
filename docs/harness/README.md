@@ -116,6 +116,13 @@ anteriores, estas sí cambian controles.
   `git push` a la rama de trabajo, `git mv` y `git rm` cuando el paquete lo
   pida, y `bash scripts/ci-local.sh`. El script borra con `rm -rf` solo la
   carpeta temporal que él mismo crea.
+- Correcciones del mismo día, pedidas por la persona: `pre-commit` autoriza
+  con la política que queda en el commit (la del índice), así que un cambio
+  de política se prepara junto con lo que habilita, o antes. También admite
+  nombres no ASCII. El plugin valida en su código el destino de los
+  archivos movidos, pero hay evidencia de que no carga en OpenCode 2.3.2:
+  hoy el control que se aplica es el hook. Detalle y pendientes en el
+  documento de G0.
 
 ## Qué cuenta como evidencia
 

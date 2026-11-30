@@ -84,7 +84,23 @@ Aprobación: el usuario respondió "no respaldemos, sigamos adelante" a la propu
   - [x] Tests del aborto que fallen si se quita la señal
   - [x] Actualizar spec y política (819 tests, cobertura sobre la base)
   - [x] Segunda pasada sin bloqueantes; corregidos además B, C y D de esa pasada
-- [ ] C00.7 Commit y CI local sobre el commit
+- [x] C00.7 Commit `518e317` y CI local verde sobre ese commit
+
+---
+
+# Cierre de fase 0 y arranque de fase 1 (autorizado el 2026-11-30)
+
+Autorización: "Repo privado, haz push. Autorizo la fase 1. Corrige las tres debilidades."
+
+- [ ] P0.1 Push de la fase 0: **bloqueado** por el control automático de Claude Code. Lo ejecuta el usuario o agrega el permiso. No se busca otra vía
+- [x] P0.2 Debilidades del arnés M1–M3 (commit de proceso)
+  - [x] Corregir `pre-commit` (política desde el índice, nombres no ASCII) y `harness-scope.js` (`Move to`)
+  - [x] Probar en repos desechables (M1 y M3 reproducidas antes; las tres corregidas después)
+  - [x] Revisión independiente, commit y CI local
+    - [x] Primera pasada: 1 bloqueante (`GIT_LITERAL_PATHSPECS` apaga la búsqueda de secretos), M2 saltable y documentación que afirmaba de más
+    - [x] Corregido; segunda pasada sin bloqueantes
+- [ ] P0.3 Archivar el change de C00 (commit de proceso)
+- [ ] F1 Fase 1: C01, C02, C03, C04 y C05, un paquete vivo a la vez
 
 ---
 

@@ -1,28 +1,10 @@
-id: c00-ingest-lifecycle-closeout
+id: harness-v2.7-hook-gaps
 allowed:
   - todo.md
   - .harness/policies/current.yml
+  - .githooks/pre-commit
+  - .opencode/plugins/harness-scope.js
+  - docs/harness/README.md
+  - docs/planning/G0-DESBLOQUEO-ARNES.md
   - openspec/changes/ingest-lifecycle-closeout/**
-  - src/main/ipc/handlers/ingest.ts
-  - src/main/services/ingest-orchestrator.ts
-  - src/main/services/m3u-client.ts
-  - src/main/services/xtream-client/catalogs.ts
-  - src/main/services/xtream-client/http.ts
-  - src/main/workers/ingest-worker.ts
-  - src/main/workers/ingest-worker/abort.ts
-  - src/main/workers/ingest-worker/messages.ts
-  - src/main/workers/ingest-worker/pipeline.ts
-  - src/renderer/components/molecules/ProgressOverlay.tsx
-  - src/renderer/features/ingest/IngestPage.tsx
-  - src/renderer/features/ingest/IngestProgressHost.tsx
-  - src/renderer/queries/use-ingest.ts
-  - src/shared/types/ingest.ts
-  - src/shared/types/ipc.ts
-  - tests/unit/components/molecules.test.tsx
-  - tests/unit/features/IngestPage.test.tsx
-  - tests/unit/features/IngestPage.lifecycle.test.tsx
-  - tests/unit/features/IngestProgressHost.test.tsx
-  - tests/unit/features/ingest-ownership.test.tsx
-  - tests/unit/ingest-lifecycle.test.ts
-  - tests/integration/ingest-lifecycle-persistence.test.ts
-  - tests/unit/queries/queries.test.tsx
+  - openspec/changes/archive/2026-11-30-ingest-lifecycle-closeout/**
