@@ -249,11 +249,29 @@ describe('molecules', () => {
           counts={{ live: 0, movies: 0, series: 0, radio: 0, total: 0 }}
           errorMessage="Network unreachable"
           onRetry={() => undefined}
+          onCancel={() => undefined}
         />,
       );
       expect(html).toContain('Ingestion Failed');
       expect(html).toContain('Network unreachable');
       expect(html).toContain('Retry');
+      expect(html).toContain('Close');
+      expect(html).not.toContain('Ingestion Complete!');
+    });
+
+    it('renders cancelled copy and never calls it complete', () => {
+      const html = render(
+        <ProgressOverlay
+          phase="CANCELLED"
+          percent={15}
+          counts={{ live: 1, movies: 0, series: 0, radio: 0, total: 1 }}
+          onCancel={() => undefined}
+        />,
+      );
+      expect(html).toContain('Ingestion Cancelled');
+      expect(html).not.toContain('Ingestion Complete!');
+      expect(html).toContain('Close');
+      expect(html).not.toContain('>Cancel</button>');
     });
   });
 

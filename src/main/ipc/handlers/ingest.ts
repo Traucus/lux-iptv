@@ -121,6 +121,7 @@ export function registerIngestHandlers(
           radio: progress.radio,
           total: progress.total,
         },
+        ...(progress.message ? { message: progress.message } : {}),
       },
     };
   });

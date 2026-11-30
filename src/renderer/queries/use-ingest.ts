@@ -101,9 +101,8 @@ export function useIngestProgress(
     },
     enabled: jobId != null && jobId !== 'pending',
     refetchInterval: (query) => {
-      // Stop polling once the job reaches a terminal phase
       const phase = query.state.data?.phase;
-      if (phase === 'DONE' || phase === 'ERROR') return false;
+      if (phase === 'DONE' || phase === 'ERROR' || phase === 'CANCELLED') return false;
       return 500;
     },
   });

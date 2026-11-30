@@ -25,9 +25,18 @@ export function extractHttpHints(raw: {
   return hints;
 }
 
-export async function fetchJson<T>(url: string, timeoutMs: number): Promise<T> {
+export async function fetchJson<T>(url: string, timeoutMs: number, signal?: AbortSignal): Promise<T> {
+  if (signal?.aborted) {
+    throw abortedFetchError();
+  }
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  let timedOut = false;
+  const timeout = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+  const onAbort = () => controller.abort();
+  signal?.addEventListener('abort', onAbort);
   try {
     const response = await fetch(url, { signal: controller.signal });
     const text = await response.text();
@@ -40,11 +49,21 @@ export async function fetchJson<T>(url: string, timeoutMs: number): Promise<T> {
       throw new Error(`PARSE_ERROR: Response is not JSON (${text.substring(0, 100)})`);
     }
   } catch (err) {
-    if (err instanceof Error && err.name === 'AbortError') {
+    if (signal?.aborted) {
+      throw abortedFetchError();
+    }
+    if (timedOut || (err instanceof Error && err.name === 'AbortError')) {
       throw new Error(`CONNECTION_ERROR: Xtream API timed out after ${timeoutMs}ms`);
     }
     throw err;
   } finally {
     clearTimeout(timeout);
+    signal?.removeEventListener('abort', onAbort);
   }
+}
+
+function abortedFetchError(): Error {
+  const error = new Error('The operation was aborted');
+  error.name = 'AbortError';
+  return error;
 }

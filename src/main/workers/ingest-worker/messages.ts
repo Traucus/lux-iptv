@@ -44,3 +44,18 @@ export function emitDone(counts: IngestCounts, durationMs: number): void {
     durationMs,
   });
 }
+
+export function emitCancelled(counts: IngestCounts, durationMs: number): void {
+  parentPort?.postMessage({
+    type: 'CANCELLED',
+    jobId: workerData?.jobId ?? 'unknown',
+    counts: {
+      live: counts.live,
+      movies: counts.movies,
+      series: counts.series,
+      radio: counts.radio,
+      total: counts.total,
+    },
+    durationMs,
+  });
+}

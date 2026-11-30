@@ -7,7 +7,17 @@ import { Button } from '../atoms/Button';
  * ProgressOverlay — non-blocking ingestion progress indicator.
  * Glassmorphic centered overlay with live/movies/series counts and animated progress bar.
  */
-export type IngestPhase = 'FETCH' | 'FETCH_LIVE' | 'FETCH_VOD' | 'FETCH_SERIES' | 'ITEMS' | 'CLASSIFY' | 'PERSIST' | 'DONE' | 'ERROR';
+export type IngestPhase =
+  | 'FETCH'
+  | 'FETCH_LIVE'
+  | 'FETCH_VOD'
+  | 'FETCH_SERIES'
+  | 'ITEMS'
+  | 'CLASSIFY'
+  | 'PERSIST'
+  | 'DONE'
+  | 'ERROR'
+  | 'CANCELLED';
 
 export interface IngestCounts {
   live: number;
@@ -39,6 +49,14 @@ export function ProgressOverlay({
   const counts = rawCounts ?? { live: 0, movies: 0, series: 0, radio: 0, total: 0 };
   const isError = phase === 'ERROR';
   const isDone = phase === 'DONE';
+  const isCancelled = phase === 'CANCELLED';
+  const title = isError
+    ? 'Ingestion Failed'
+    : isCancelled
+      ? 'Ingestion Cancelled'
+      : isDone
+        ? 'Ingestion Complete!'
+        : 'Processing IPTV Playlist…';
 
   return (
     <div
@@ -49,10 +67,8 @@ export function ProgressOverlay({
     >
       <div className="w-full max-w-lg mx-4 p-8 rounded-2xl glass-heavy shadow-glass-lg animate-fade-in">
         <div className="flex items-center gap-3 mb-6">
-          {!isError && !isDone ? <Spinner size="md" /> : null}
-          <h2 className="text-2xl font-semibold text-white">
-            {isError ? 'Ingestion Failed' : isDone ? 'Ingestion Complete!' : 'Processing IPTV Playlist…'}
-          </h2>
+          {!isError && !isDone && !isCancelled ? <Spinner size="md" /> : null}
+          <h2 className="text-2xl font-semibold text-white">{title}</h2>
         </div>
 
         <ProgressBar value={percent} showPercent className="mb-6" />
@@ -79,7 +95,12 @@ export function ProgressOverlay({
               Retry
             </Button>
           ) : null}
-          {!isError && !isDone && onCancel ? (
+          {(isError || isCancelled) && onCancel ? (
+            <Button onClick={onCancel} variant="glass">
+              Close
+            </Button>
+          ) : null}
+          {!isError && !isDone && !isCancelled && onCancel ? (
             <Button onClick={onCancel} variant="glass">
               Cancel
             </Button>

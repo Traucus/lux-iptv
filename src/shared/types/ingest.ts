@@ -35,6 +35,19 @@ export interface IngestDoneMessage {
   durationMs: number;
 }
 
+export interface IngestCancelledMessage {
+  type: 'CANCELLED';
+  jobId: string;
+  counts: {
+    live: number;
+    movies: number;
+    series: number;
+    radio: number;
+    total: number;
+  };
+  durationMs: number;
+}
+
 export interface IngestErrorMessage {
   type: 'ERROR';
   jobId: string;
@@ -49,4 +62,9 @@ export interface IngestLogMessage {
   message: string;
 }
 
-export type IngestWorkerMessage = IngestProgressMessage | IngestDoneMessage | IngestErrorMessage | IngestLogMessage;
+export type IngestWorkerMessage =
+  | IngestProgressMessage
+  | IngestDoneMessage
+  | IngestCancelledMessage
+  | IngestErrorMessage
+  | IngestLogMessage;

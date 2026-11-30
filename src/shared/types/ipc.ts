@@ -75,6 +75,7 @@ export type IngestProgress = {
   phase: string;
   percent: number;
   counts: { live: number; movies: number; series: number; radio: number; total: number };
+  message?: string;
 };
 
 // ─── Catalog ──────────────────────────────────────────────────────────────────

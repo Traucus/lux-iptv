@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { CredentialsForm, type CredentialsFormValue, validateCredentials } from './CredentialsForm';
 import { IngestOverlay } from './IngestOverlay';
+import { claimIngestOverlay } from './IngestProgressHost';
 import { SourceVaultCard } from './SourceVaultCard';
 import { TmdbKeyOnboarding } from './TmdbKeyOnboarding';
 import { useStartIngest, useCancelIngest, useIngestProgress } from '../../queries/use-ingest';
@@ -22,12 +23,30 @@ const INITIAL_FORM: CredentialsFormValue = {
   listName: '',
 };
 
+type IngestPhaseName =
+  | 'FETCH'
+  | 'FETCH_LIVE'
+  | 'FETCH_VOD'
+  | 'FETCH_SERIES'
+  | 'ITEMS'
+  | 'CLASSIFY'
+  | 'PERSIST'
+  | 'DONE'
+  | 'ERROR'
+  | 'CANCELLED';
+
 interface ProgressState {
-  phase: 'FETCH' | 'FETCH_LIVE' | 'FETCH_VOD' | 'FETCH_SERIES' | 'ITEMS' | 'CLASSIFY' | 'PERSIST' | 'DONE' | 'ERROR' | null;
+  phase: IngestPhaseName | null;
   percent: number;
   counts: { live: number; movies: number; series: number; radio: number; total: number };
   errorMessage: string | null;
   jobId: string | null;
+}
+
+function eventText(payload: Record<string, unknown>): string | null {
+  if (typeof payload.message === 'string') return payload.message;
+  if (typeof payload.errorMessage === 'string') return payload.errorMessage;
+  return null;
 }
 
 const ZERO_COUNTS = { live: 0, movies: 0, series: 0, radio: 0, total: 0 };
@@ -64,18 +83,27 @@ export function IngestPage(): React.ReactElement {
   // — we reconstruct the counts object here.
   useEffect(() => {
     const unsubscribe = api.ingest.onProgress((p: Record<string, unknown>) => {
-      setProgress((prev) => ({
-        ...prev,
-        phase: (p.phase as ProgressState['phase']) ?? prev.phase,
-        percent: (p.percent as number) ?? prev.percent,
-        counts: {
-          live: (p.live as number) ?? prev.counts.live,
-          movies: (p.movies as number) ?? prev.counts.movies,
-          series: (p.series as number) ?? prev.counts.series,
-          radio: (p.radio as number) ?? prev.counts.radio,
-          total: (p.total as number) ?? prev.counts.total,
-        },
-      }));
+      const nextPhase = (p.phase as ProgressState['phase']) ?? null;
+      const text = eventText(p);
+      const eventJobId = typeof p.jobId === 'string' ? p.jobId : null;
+      setProgress((prev) => {
+        // Attempts this page did not start belong to the app-level overlay. Polling covers
+        // any own event that arrives before the jobId is stored.
+        if (eventJobId && eventJobId !== prev.jobId) return prev;
+        return {
+          ...prev,
+          phase: nextPhase ?? prev.phase,
+          percent: typeof p.percent === 'number' ? p.percent : prev.percent,
+          counts: {
+            live: typeof p.live === 'number' ? p.live : prev.counts.live,
+            movies: typeof p.movies === 'number' ? p.movies : prev.counts.movies,
+            series: typeof p.series === 'number' ? p.series : prev.counts.series,
+            radio: typeof p.radio === 'number' ? p.radio : prev.counts.radio,
+            total: typeof p.total === 'number' ? p.total : prev.counts.total,
+          },
+          errorMessage: nextPhase === 'ERROR' ? (text ?? 'Ingestion failed') : nextPhase === 'CANCELLED' ? null : prev.errorMessage,
+        };
+      });
     });
     return unsubscribe;
   }, []);
@@ -83,13 +111,23 @@ export function IngestPage(): React.ReactElement {
   // Forward polled progress into local state.
   useEffect(() => {
     if (!progressData) return;
+    const nextPhase = (progressData.phase as ProgressState['phase']) ?? null;
     setProgress((prev) => ({
       ...prev,
-      phase: (progressData.phase as ProgressState['phase']) ?? prev.phase,
+      phase: nextPhase ?? prev.phase,
       percent: progressData.percent,
       counts: progressData.counts,
+      errorMessage: nextPhase === 'ERROR'
+        ? (progressData.message ?? prev.errorMessage ?? 'Ingestion failed')
+        : nextPhase === 'CANCELLED' ? null : prev.errorMessage,
     }));
   }, [progressData]);
+
+  const overlayVisible = showOverlay && progress.phase !== null;
+  useEffect(
+    () => (overlayVisible ? claimIngestOverlay(progress.jobId) : undefined),
+    [overlayVisible, progress.jobId],
+  );
 
   // On mutation success, mark jobId + show overlay.
   useEffect(() => {
@@ -162,16 +200,20 @@ export function IngestPage(): React.ReactElement {
   };
 
   const handleCancel = (): void => {
-    if (progress.jobId) {
-      cancelIngest.mutate({ jobId: progress.jobId });
+    const jobId = progress.jobId ?? startIngest.data?.jobId;
+    if (jobId) {
+      cancelIngest.mutate({ jobId });
     }
+  };
+
+  const handleDismiss = (): void => {
     setShowOverlay(false);
     setProgress({ phase: null, percent: 0, counts: ZERO_COUNTS, errorMessage: null, jobId: null });
   };
 
   const handleRetry = (): void => {
-    setProgress({ phase: null, percent: 0, counts: ZERO_COUNTS, errorMessage: null, jobId: null });
-    setShowOverlay(false);
+    handleDismiss();
+    handleSubmit();
   };
 
   const routeToSection = (pathname: string): SidebarSection => {
@@ -249,7 +291,13 @@ export function IngestPage(): React.ReactElement {
             counts={progress.counts}
             errorMessage={progress.errorMessage}
             onRetry={progress.phase === 'ERROR' ? handleRetry : undefined}
-            onCancel={progress.phase !== 'ERROR' && progress.phase !== 'DONE' ? handleCancel : undefined}
+            onCancel={
+              progress.phase === 'ERROR' || progress.phase === 'CANCELLED'
+                ? handleDismiss
+                : progress.phase === 'DONE'
+                  ? undefined
+                  : handleCancel
+            }
           />
         ) : null}
       </main>

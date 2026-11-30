@@ -14,12 +14,6 @@ if (parentPort) {
   parentPort.on('message', (msg: WorkerMessage) => {
     if (msg.type === 'CANCEL') {
       setIngestAborted(true);
-      parentPort!.postMessage({
-        type: 'DONE',
-        jobId: data.jobId ?? 'unknown',
-        counts: { live: 0, movies: 0, series: 0, radio: 0, total: 0, aborted: true },
-        durationMs: 0,
-      });
       return;
     }
 

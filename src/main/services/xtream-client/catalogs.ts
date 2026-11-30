@@ -20,6 +20,7 @@ import { buildHonestStreamUrl, normalizeContainerExtension } from './urls.js';
 export async function fetchXtreamLive(
   credentials: XtreamCredentials,
   timeoutMs = DEFAULT_TIMEOUT_MS,
+  signal?: AbortSignal,
 ): Promise<M3UEntry[]> {
   const baseParams = { username: credentials.username, password: credentials.password };
 
@@ -28,10 +29,12 @@ export async function fetchXtreamLive(
     fetchJson<XtreamCategory[]>(
       buildUrl(credentials.server, { ...baseParams, action: 'get_live_categories' }),
       timeoutMs,
+      signal,
     ),
     fetchJson<XtreamLiveStream[]>(
       buildUrl(credentials.server, { ...baseParams, action: 'get_live_streams' }),
       timeoutMs,
+      signal,
     ),
   ]);
 
@@ -75,6 +78,7 @@ export async function fetchXtreamLive(
 export async function fetchXtreamVod(
   credentials: XtreamCredentials,
   timeoutMs = DEFAULT_TIMEOUT_MS,
+  signal?: AbortSignal,
 ): Promise<M3UEntry[]> {
   const baseParams = { username: credentials.username, password: credentials.password };
 
@@ -82,10 +86,12 @@ export async function fetchXtreamVod(
     fetchJson<XtreamCategory[]>(
       buildUrl(credentials.server, { ...baseParams, action: 'get_vod_categories' }),
       timeoutMs,
+      signal,
     ),
     fetchJson<XtreamVodStream[]>(
       buildUrl(credentials.server, { ...baseParams, action: 'get_vod_streams' }),
       timeoutMs,
+      signal,
     ),
   ]);
 
@@ -131,6 +137,7 @@ export async function fetchXtreamVod(
 export async function fetchXtreamSeries(
   credentials: XtreamCredentials,
   timeoutMs = DEFAULT_TIMEOUT_MS,
+  signal?: AbortSignal,
 ): Promise<M3UEntry[]> {
   const baseParams = { username: credentials.username, password: credentials.password };
 
@@ -138,10 +145,12 @@ export async function fetchXtreamSeries(
     fetchJson<XtreamCategory[]>(
       buildUrl(credentials.server, { ...baseParams, action: 'get_series_categories' }),
       timeoutMs,
+      signal,
     ),
     fetchJson<XtreamSeries[]>(
       buildUrl(credentials.server, { ...baseParams, action: 'get_series' }),
       timeoutMs,
+      signal,
     ),
   ]);
 

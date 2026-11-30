@@ -42,6 +42,7 @@ const DEFAULT_TIMEOUT_MS = 15000;
 
 interface FetchOptions {
   timeoutMs?: number;
+  signal?: AbortSignal;
 }
 
 /**
@@ -114,8 +115,17 @@ export function detectMediaFormat(url: string): MediaFormat {
  */
 export async function fetchM3U(url: string, options?: FetchOptions): Promise<M3UEntry[]> {
   const timeoutMs = options?.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  if (options?.signal?.aborted) {
+    throw abortedFetchError();
+  }
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  let timedOut = false;
+  const timeout = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+  const onAbort = () => controller.abort();
+  options?.signal?.addEventListener('abort', onAbort);
 
   try {
     const response = await fetch(url, { signal: controller.signal });
@@ -125,13 +135,23 @@ export async function fetchM3U(url: string, options?: FetchOptions): Promise<M3U
     const text = await response.text();
     return parseM3UText(text);
   } catch (err) {
-    if (err instanceof Error && err.name === 'AbortError') {
+    if (options?.signal?.aborted) {
+      throw abortedFetchError();
+    }
+    if (timedOut || (err instanceof Error && err.name === 'AbortError')) {
       throw new Error(`CONNECTION_ERROR: Request timed out after ${timeoutMs}ms`);
     }
     throw err;
   } finally {
     clearTimeout(timeout);
+    options?.signal?.removeEventListener('abort', onAbort);
   }
+}
+
+function abortedFetchError(): Error {
+  const error = new Error('The operation was aborted');
+  error.name = 'AbortError';
+  return error;
 }
 
 /**

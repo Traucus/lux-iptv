@@ -22,13 +22,18 @@ vi.mock('react-tv-space-navigation', () => ({
 }));
 
 // Mock the API.
+const progressListeners = vi.hoisted(() => ({ current: [] as Array<(progress: Record<string, unknown>) => void> }));
+
 const mockApi = vi.hoisted(() => ({
   ingest: {
     start: vi.fn(),
     refresh: vi.fn(),
     cancel: vi.fn(),
     getProgress: vi.fn(),
-    onProgress: vi.fn(() => () => undefined),
+    onProgress: vi.fn((cb: (progress: Record<string, unknown>) => void) => {
+      progressListeners.current.push(cb);
+      return () => undefined;
+    }),
   },
   catalog: { list: vi.fn(), getById: vi.fn() },
   enrichment: { getStatus: vi.fn() },
@@ -65,6 +70,7 @@ function setup() {
 }
 
 beforeEach(() => {
+  progressListeners.current = [];
   vi.clearAllMocks();
   mockApi.config.sourceSummary.mockResolvedValue({ data: { configured: false } });
   mockApi.config.hasSource.mockResolvedValue({ data: { configured: false } });
@@ -268,4 +274,5 @@ describe('IngestPage', () => {
     expect(screen.getByTestId('tmdb-key-onboarding')).toBeTruthy();
     expect(screen.queryByTestId('tmdb-key-configured')).toBeNull();
   });
+
 });

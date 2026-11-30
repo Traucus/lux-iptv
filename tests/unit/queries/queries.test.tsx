@@ -231,6 +231,8 @@ describe('useClearTmdbKey', () => {
   it('calls clearKey and resets hasKey cache', async () => {
     mockApi.tmdb.clearKey.mockResolvedValue({ data: undefined });
     const { wrapper, qc } = createWrapper();
+    // Nothing observes this key, so the wrapper's gcTime: 0 could drop it before the assertion.
+    qc.setQueryDefaults(['tmdb', 'hasKey'], { gcTime: Infinity });
     const { result } = renderHook(() => useClearTmdbKey(), { wrapper });
 
     await act(async () => {

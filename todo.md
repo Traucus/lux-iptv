@@ -67,7 +67,24 @@ Aprobación: el usuario respondió "no respaldemos, sigamos adelante" a la propu
   - [x] Corregir B1, M4, M5, D1–D4. M1–M3 ya existían y quedan reportados sin cambiar
   - [x] Probar renombrado y borrado en el repo desechable (ambos rechazados)
   - [x] Segunda pasada del revisor: sin bloqueantes
-- [ ] G0.9 Gates y commit local
+- [x] G0.9 Gates y commit local `22069ec`; CI local verde sobre ese commit
+
+---
+
+# C00 — ingest-lifecycle-closeout (aprobado el 2026-11-30)
+
+- [x] C00.1 Activar política y marcar la spec como aprobada
+- [x] C00.2 Tests que fallan para el modal que reaparece (3 fallaron, 1 de control pasó)
+- [x] C00.3 Corregir `IngestProgressHost.tsx` (12 de 12)
+- [x] C00.4 Estabilizar el test de `useClearTmdbKey`: causa reproducida con espera forzada (falla antes, pasa después); 1/40 antes, 0/40 después
+- [x] C00.5 Gates y cobertura: 803 tests; líneas 72,36 %, funciones 63,26 % (se agregaron 2 tests: flujo Xtream y error del proveedor)
+- [x] C00.6 Revisión independiente del diff completo. Hallazgos: 1 bloqueante (intento ajeno invisible en `/ingest`), 3 menores (tests del aborto, timer de DONE, credenciales en el texto de error)
+  - [x] Tests que fallan
+  - [x] Corrección: propiedad del intento, filtro por `jobId`, timer, texto de error sin secretos
+  - [x] Tests del aborto que fallen si se quita la señal
+  - [x] Actualizar spec y política (819 tests, cobertura sobre la base)
+  - [x] Segunda pasada sin bloqueantes; corregidos además B, C y D de esa pasada
+- [ ] C00.7 Commit y CI local sobre el commit
 
 ---
 
