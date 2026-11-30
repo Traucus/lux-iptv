@@ -57,13 +57,37 @@ is_never_allowed() {
   local rel="$1"
   local base="${rel##*/}"
   case "$base" in
-    package.json|package-lock.json|.env|.env.*)
+    .env.example)
+      return 1
+      ;;
+    .env|.env.*)
       return 0
       ;;
   esac
   if [[ "$rel" == "openspec/config.yaml" ]]; then
     return 0
   fi
+  return 1
+}
+
+is_protected() {
+  local base="${1##*/}"
+  case "$base" in
+    package.json|package-lock.json|.env.example)
+      return 0
+      ;;
+  esac
+  return 1
+}
+
+is_named_exactly() {
+  local rel="$1"
+  local entry
+  for entry in "${ALLOWED[@]}"; do
+    if [[ "$rel" == "$entry" ]]; then
+      return 0
+    fi
+  done
   return 1
 }
 
@@ -126,17 +150,21 @@ while IFS= read -r rel || [[ -n "${rel:-}" ]]; do
     echo "pre-commit: never-allowed path: $rel" >&2
     exit 1
   fi
+  if is_protected "$rel" && ! is_named_exactly "$rel"; then
+    echo "pre-commit: protected path must be named exactly in current.yml: $rel" >&2
+    exit 1
+  fi
   if ! is_allowed "$rel"; then
     echo "pre-commit: path not in allowlist: $rel" >&2
     exit 1
   fi
   scan_staged_secrets "$rel"
   case "$rel" in
-    src/*|native/*|tests/*)
+    src/*|native/*|tests/*|package.json|package-lock.json)
       run_verify=1
       ;;
   esac
-done < <(git diff --cached --name-only)
+done < <(git diff --cached --name-only --no-renames)
 
 lint_staged() {
   local files=()

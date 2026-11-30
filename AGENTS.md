@@ -12,7 +12,9 @@ En este repo, verde significa, en este orden:
 - npm test
 
 No declares el trabajo terminado sin pegar esas salidas.
-No commitees ni hagas push salvo que el humano lo pida.
+No commitees ni hagas push salvo que el humano lo pida. La decisión vigente
+del harness sobre commits por paquete y push a la rama de trabajo cuenta como
+ese pedido.
 No mezcles un change de producto con cambios de proceso.
 
 En tareas de más de 2 pasos, el agente debe crear y mantener un archivo
@@ -28,7 +30,11 @@ alcance no ve esos comandos.
 
 Comandos de shell permitidos (inspección, diagnóstico y pruebas):
 `git status`, `git diff`, `git log`, `ls`, `cat`, `rg`,
-`npm run typecheck`, `npm run lint`, `npm test`, `npx vitest`.
+`npm run typecheck`, `npm run lint`, `npm test`, `npx vitest`,
+`bash scripts/ci-local.sh`. Para entregar: `git add`, `git commit`,
+`git push` solo a la rama de trabajo, y `git mv` / `git rm` cuando el
+paquete lo pida; estos dos son la excepción a la regla de herramientas
+nativas. Condiciones en "Decisiones vigentes" del harness.
 
 Comandos de shell prohibidos: `rm -rf`, `git commit --no-verify`,
 `git push --force`. `npm install <pkg>` y `npm uninstall <pkg>` solo si

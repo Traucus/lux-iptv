@@ -80,6 +80,43 @@ Estas frases registran decisiones ya autorizadas. No agregan controles.
   `agent.*.model`. La tabla inyectada en el prompt del orquestador es
   STALE y NON-AUTHORITATIVE.
 
+### Decisiones del 2026-11-30 (G0)
+
+Detalle en `docs/planning/G0-DESBLOQUEO-ARNES.md`. A diferencia de las
+anteriores, estas sí cambian controles.
+
+- Plan de remediación aprobado el 2026-11-26:
+  `docs/planning/PLAN-REMEDIACION.md`. Orden C00–C18, un paquete vivo a la
+  vez. La base pasa a `better-sqlite3` con WAL (sujeta a la prueba previa
+  de C03); la licencia se elimina y se rehace en F14; el refresh refleja al
+  proveedor; un cambio de dominio o usuario purga todo; navegación por
+  teclado propia; XMLTV entra en Lux Desktop. El milestone no cambia; el
+  checkpoint HWND / OSD lo atiende C04, después de C00–C03.
+- Regla 14, aprobación por fase: quedan aprobadas las specs de la fase en
+  curso que respeten el plan. La persona autoriza cada fase al empezarla.
+  El agente se detiene ante una dependencia no prevista, un borrado fuera
+  de la lista del plan o un cambio de decisión. La política de cada paquete
+  nombra sus rutas.
+- Commits: uno al cerrar cada paquete, anunciado y con las verificaciones
+  en verde. Push solo a la rama de trabajo `feat/lux-iptv-player-mpv`. Sin
+  push a `main`, merge, push forzado ni `--no-verify`.
+- Revisión (regla 6): un agente que no implementó revisa cada paquete antes
+  del commit. La persona valida al cerrar la fase.
+- `package.json`, `package-lock.json` y `.env.example` son rutas
+  protegidas: solo entran si `current.yml` las nombra con su ruta exacta.
+  La persona revisa esos cambios de política al cerrar la fase.
+- CI local en lugar de GitHub Actions. En Linux, `scripts/ci-local.sh`
+  verifica un commit en una copia limpia y `.githooks/pre-push` lo ejecuta
+  sobre la punta de cada rama que se publica. No revisa los commits
+  intermedios: el agente ejecuta el script sobre cada commit de paquete al
+  crearlo. El CI de Windows, también local, llega en C03. El registro queda
+  en `.ci-logs/`, fuera de git.
+- Comandos de shell que se suman a la regla 11, incluida la excepción para
+  mover y borrar con `git mv` y `git rm`: `git add`, `git commit`,
+  `git push` a la rama de trabajo, `git mv` y `git rm` cuando el paquete lo
+  pida, y `bash scripts/ci-local.sh`. El script borra con `rm -rf` solo la
+  carpeta temporal que él mismo crea.
+
 ## Qué cuenta como evidencia
 
 Un hallazgo o un “listo” sin comando pegado o sin ruta de archivo no cuenta.

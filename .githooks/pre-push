@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Ejecuta el CI local sobre la punta de cada rama o tag que se va a publicar.
+# Los commits intermedios no se verifican aquí.
+set -euo pipefail
+
+ROOT="$(git rev-parse --show-toplevel)"
+ZERO_SHA='^0+$'
+seen=" "
+
+while read -r _local_ref local_sha _remote_ref _remote_sha; do
+  # Borrar una rama remota no publica ningún commit.
+  [[ "$local_sha" =~ $ZERO_SHA ]] && continue
+  [[ "$seen" == *" $local_sha "* ]] && continue
+  seen+="$local_sha "
+  # El script que verifica debe ser el mismo que va en el commit publicado.
+  if ! git -C "$ROOT" diff --quiet "$local_sha" -- scripts/ci-local.sh; then
+    echo "pre-push: scripts/ci-local.sh difiere del commit $local_sha" >&2
+    exit 1
+  fi
+  bash "$ROOT/scripts/ci-local.sh" "$local_sha" </dev/null
+done

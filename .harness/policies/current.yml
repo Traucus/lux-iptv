@@ -1,11 +1,14 @@
-id: harness-v2.5
+id: harness-v2.6-g0
 allowed:
   - AGENTS.md
   - todo.md
   - docs/harness/**
+  - docs/planning/**
+  - docs/audits/**
   - .harness/policies/**
-  - .opencode/plugins/**
+  - .opencode/plugins/harness-scope.js
   - .githooks/**
   - .github/workflows/**
-  - .eslintrc.cjs
-  - vitest.config.ts
+  - scripts/ci-local.sh
+  - .gitignore
+  - openspec/changes/**

@@ -36,3 +36,46 @@ This checkpoint is not complete. Windows validation has not passed.
 ## Next human decision
 
 A person must validate the Windows HWND / OSD interaction. Until that result is recorded, the checkpoint stays open. Do not treat this file as permission to implement.
+
+---
+
+# Auditoría 2026-11-25 (solo lectura sobre producto)
+
+No cambia el milestone ni el checkpoint de arriba. No autoriza cambios de producto.
+
+- [x] 1. Gates: typecheck, lint, test, cobertura
+- [x] 2. Build y empaquetado (revisión estática; no se ejecutó `npm run build`)
+- [x] 3. Seguridad: Electron, IPC, secretos, licensing (el proxy va en el paso 4)
+- [x] 4. Revisión por área (main/datos, renderer, player nativo, licensing, diff sin commitear)
+- [x] 5. Verificar hallazgos principales y revisar vigencia de la auditoría 2026-11-01
+- [x] 6. Informe en `docs/audits/project-audit-2026-11-25.md`
+
+---
+
+# G0 — Arnés y CI local (aprobado el 2026-11-30)
+
+Aprobación: el usuario respondió "no respaldemos, sigamos adelante" a la propuesta recomendada (CI local, 1A, 2A, 3A, 5A, 6A). Sin respaldo por decisión suya. El push queda para el cierre de la fase.
+
+- [x] G0.1 Política `harness-v2.6-g0`
+- [x] G0.2 `pre-commit` y `harness-scope.js`: rutas protegidas
+- [x] G0.3 CI local: `scripts/ci-local.sh`, `.githooks/pre-push`, `.gitignore`
+- [x] G0.4 Decisiones en `docs/harness/README.md`, `AGENTS.md` y documento de G0
+- [x] G0.5 Archivar los tres changes antiguos
+- [x] G0.6 Probar los casos del hook en un repo desechable (6 de 6)
+- [x] G0.7 CI local ejecutado sobre `834ba98` (1ª corrida roja por `useClearTmdbKey`, 2ª y 3ª verdes) y `harness-ci.yml` borrado
+- [x] G0.8 Revisión por un agente que no implementó. Hallazgos: B1 (renombrados) y menores M1–M5, D1–D4
+  - [x] Corregir B1, M4, M5, D1–D4. M1–M3 ya existían y quedan reportados sin cambiar
+  - [x] Probar renombrado y borrado en el repo desechable (ambos rechazados)
+  - [x] Segunda pasada del revisor: sin bloqueantes
+- [ ] G0.9 Gates y commit local
+
+---
+
+# Propuestas G0 y C00 (solo documentos)
+
+No autorizaba cambios de producto ni de controles en ese momento.
+
+- [x] 1. Revisar el diff de `main`, sus tests y el formato de las specs
+- [x] 2. Redactar G0 en `docs/planning/G0-DESBLOQUEO-ARNES.md`
+- [x] 3. Redactar el change `openspec/changes/ingest-lifecycle-closeout/`
+- [x] 4. Gates: typecheck y lint en verde; test intermitente (`useClearTmdbKey`), anotado en la spec de C00

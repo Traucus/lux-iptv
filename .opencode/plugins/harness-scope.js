@@ -4,7 +4,7 @@ import path from "node:path"
 
 const WRITE_TOOLS = new Set(["write", "edit", "apply_patch"])
 const POLICY_REL = path.join(".harness", "policies", "current.yml")
-const NEVER_BASENAMES = new Set(["package.json", "package-lock.json"])
+const PROTECTED_BASENAMES = new Set(["package.json", "package-lock.json", ".env.example"])
 
 function parsePolicy(text) {
   let id = ""
@@ -87,8 +87,7 @@ function toRepoRelative(root, filePath) {
 
 function isNeverAllowed(root, rel, resolved) {
   const base = path.posix.basename(rel)
-  if (NEVER_BASENAMES.has(base)) return true
-  if (base === ".env" || base.startsWith(".env.")) return true
+  if (base === ".env" || (base.startsWith(".env.") && base !== ".env.example")) return true
   if (rel === "openspec/config.yaml") return true
   const homeOpencode = path.resolve(os.homedir(), ".config", "opencode")
   if (resolved === homeOpencode || resolved.startsWith(homeOpencode + path.sep)) return true
@@ -128,6 +127,9 @@ export const HarnessScope = async ({ directory, worktree }) => {
         const resolved = path.resolve(root, rel)
         if (isNeverAllowed(root, rel, resolved)) {
           throw new Error(`harness-scope: never-allowed path: ${rel}`)
+        }
+        if (PROTECTED_BASENAMES.has(path.posix.basename(rel)) && !policy.allowed.includes(rel)) {
+          throw new Error(`harness-scope: protected path must be named exactly in current.yml: ${rel}`)
         }
         if (!matchesAllowed(rel, policy.allowed)) {
           const globs =
