@@ -1,10 +1,21 @@
-id: harness-v2.7-hook-gaps
+id: c01-remove-licensing-api
 allowed:
   - todo.md
   - .harness/policies/current.yml
-  - .githooks/pre-commit
-  - .opencode/plugins/harness-scope.js
+  - openspec/changes/remove-licensing-api/**
+  - openspec/specs/00-initial-spec.md
+  - src/licensing-api/**
+  - src/shared/types/license.ts
+  - docker/**
+  - docker-compose.yml
+  - tsconfig.api.json
+  - tsconfig.json
+  - vitest.config.ts
+  - .eslintrc.cjs
+  - package.json
+  - package-lock.json
+  - .env.example
+  - README.md
+  # Solo para el commit de proceso posterior:
+  - AGENTS.md
   - docs/harness/README.md
-  - docs/planning/G0-DESBLOQUEO-ARNES.md
-  - openspec/changes/ingest-lifecycle-closeout/**
-  - openspec/changes/archive/2026-11-30-ingest-lifecycle-closeout/**
