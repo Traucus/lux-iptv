@@ -1,14 +1,28 @@
-id: harness-v2.6-g0
+id: c00-ingest-lifecycle-closeout
 allowed:
-  - AGENTS.md
   - todo.md
-  - docs/harness/**
-  - docs/planning/**
-  - docs/audits/**
-  - .harness/policies/**
-  - .opencode/plugins/harness-scope.js
-  - .githooks/**
-  - .github/workflows/**
-  - scripts/ci-local.sh
-  - .gitignore
-  - openspec/changes/**
+  - .harness/policies/current.yml
+  - openspec/changes/ingest-lifecycle-closeout/**
+  - src/main/ipc/handlers/ingest.ts
+  - src/main/services/ingest-orchestrator.ts
+  - src/main/services/m3u-client.ts
+  - src/main/services/xtream-client/catalogs.ts
+  - src/main/services/xtream-client/http.ts
+  - src/main/workers/ingest-worker.ts
+  - src/main/workers/ingest-worker/abort.ts
+  - src/main/workers/ingest-worker/messages.ts
+  - src/main/workers/ingest-worker/pipeline.ts
+  - src/renderer/components/molecules/ProgressOverlay.tsx
+  - src/renderer/features/ingest/IngestPage.tsx
+  - src/renderer/features/ingest/IngestProgressHost.tsx
+  - src/renderer/queries/use-ingest.ts
+  - src/shared/types/ingest.ts
+  - src/shared/types/ipc.ts
+  - tests/unit/components/molecules.test.tsx
+  - tests/unit/features/IngestPage.test.tsx
+  - tests/unit/features/IngestPage.lifecycle.test.tsx
+  - tests/unit/features/IngestProgressHost.test.tsx
+  - tests/unit/features/ingest-ownership.test.tsx
+  - tests/unit/ingest-lifecycle.test.ts
+  - tests/integration/ingest-lifecycle-persistence.test.ts
+  - tests/unit/queries/queries.test.tsx
