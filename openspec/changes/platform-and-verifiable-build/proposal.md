@@ -49,13 +49,24 @@ Limpieza:
 
 ## Permiso del instalador
 
-Electron 45 no arranca desde `AppData\Local\Programs` en el PC de pruebas (`prueba-previa.md`, sección 3). El instalador ejecuta `icacls <carpeta de la app> /grant *S-1-15-2-1:(OI)(CI)(RX) /T /Q`. No da escritura ni toca la carpeta de datos. Como el comando es recursivo, solo se ejecuta si el nombre de la carpeta de instalación es el de la app; así una ruta pasada a mano con `/D=` no abre una carpeta ajena. Si falla, el instalador avisa.
+Electron 45 no arranca desde `AppData\Local\Programs` en el PC de pruebas (`prueba-previa.md`, sección 3). El instalador ejecuta `icacls <carpeta de la app> /grant *S-1-15-2-1:(OI)(CI)(RX) /T /Q`. No da escritura ni toca la carpeta de datos. Como el comando es recursivo, solo se ejecuta si el nombre de la carpeta de instalación es el de la app; así una ruta pasada a mano con `/D=` hacia una carpeta con otro nombre no cambia sus permisos (ver "Límites conocidos"). Si falla, el instalador avisa.
 
 ## Controles afectados
 
-- Se agrega el CI local de Windows y su comando a la lista permitida del harness.
+- Se agrega el CI local de Windows. Su comando es el único que se suma a la lista permitida del harness.
+- `scripts/ci-local.sh` suma el build de la app y exige Node 24.
+- El CI de Windows borra, solo si termina en verde, la copia que creó y la carpeta temporal de su propio smoke.
 - `package.json` y `package-lock.json` entran en la política con su ruta exacta.
+- Rutas agregadas a la política durante el paquete: `src/main/entry.cjs` (el smoke fija su carpeta antes de que arranque Electron) y `scripts/ci-local.sh`.
 - Ningún control se apaga ni se relaja.
+
+## Límites conocidos
+
+- La protección del instalador compara el nombre de la carpeta. No exige la ruta literal bajo `AppData\Local\Programs` porque Windows permite redirigirla. Quien pase a mano `/D=` hacia una carpeta que ya existe y se llama como la app (`lux-iptv`) le daría ese permiso de lectura a todo su contenido.
+- El smoke no ejecuta el arranque normal (base de la persona, ingesta, handlers IPC) ni reproduce video. "La ventana dibuja" significa que React puso algo en la página. La ruta del worker de ingesta está repetida en el smoke y en el orquestador.
+- Una llamada nativa bloqueada solo la corta el límite externo del CI.
+- `scripts/dev-electron.sh` ya no sirve con Electron 45 (usa un binario que `npm ci` no descarga y no copia las migraciones). No se encontraron referencias a él. Borrarlo no está en la lista del plan, así que queda para decidir.
+- `@electron/rebuild` 3.x sigue en `devDependencies` sin que se encontrara un uso, y trae una dependencia desde git sin verificación de integridad (ya estaba antes de C03). `electron-builder` incluye su propia versión. Quitarlo queda para decidir.
 
 ## Risks
 

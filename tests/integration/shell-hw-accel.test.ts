@@ -58,8 +58,10 @@ describe('shouldDisableHwAccel (policy)', () => {
 });
 
 describe('readHwAccelOverride (reads process.env)', () => {
-  it('returns shouldDisable=true on Linux without override', () => {
-    expect(readHwAccelOverride({}).shouldDisable).toBe(process.platform === 'linux');
+  it('returns shouldDisable=true on Linux and Windows without override', () => {
+    expect(readHwAccelOverride({}).shouldDisable).toBe(
+      process.platform === 'linux' || process.platform === 'win32',
+    );
   });
 
   it('honors an explicit LUX_HW_ACCEL=true in the provided env', () => {

@@ -5,13 +5,12 @@ const path = require('node:path');
 
 const root = path.join(__dirname, '..');
 const electronPkg = require(path.join(root, 'node_modules', 'electron', 'package.json'));
-const isWin = process.platform === 'win32';
+const nodeGyp = require.resolve('node-gyp/bin/node-gyp.js', { paths: [root] });
 
 const result = spawnSync(
-  isWin ? 'npx.cmd' : 'npx',
+  process.execPath,
   [
-    '--yes',
-    'node-gyp@13',
+    nodeGyp,
     'rebuild',
     `--target=${electronPkg.version}`,
     '--dist-url=https://www.electronjs.org/headers',
@@ -19,7 +18,6 @@ const result = spawnSync(
   {
     cwd: path.join(root, 'native', 'lux-libmpv'),
     stdio: 'inherit',
-    shell: isWin,
   },
 );
 

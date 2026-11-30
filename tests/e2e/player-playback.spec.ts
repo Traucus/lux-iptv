@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { installLuxApiMock } from './fixtures/lux-api-mock';
 
 /**
  * Slice 1: mkv play in the Lux window via in-process libmpv.
@@ -8,6 +9,10 @@ import { test, expect } from '@playwright/test';
 const hasLibmpvDll = Boolean(process.env.LUX_LIBMPV_DIR);
 
 test.describe('Player Playback', () => {
+  test.beforeEach(async ({ page }) => {
+    await installLuxApiMock(page);
+  });
+
   test('mkv in Lux window via in-process libmpv (skip without DLL)', async ({ page }) => {
     test.skip(!hasLibmpvDll, 'libmpv DLL not available in this environment');
 

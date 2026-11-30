@@ -8,44 +8,6 @@
       content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; connect-src 'self' ws: http:; worker-src 'self' blob:; img-src 'self' data: http: https:;"
     />
     <title>Lux IPTV</title>
-    <script>
-      // Browser mock for window.luxAPI when running outside Electron
-      if (!window.luxAPI) {
-        var noop = function() { return Promise.resolve({ data: undefined }); };
-        var noopSub = function() { return function() {}; };
-        window.luxAPI = {
-          ingest: {
-            start: function() { return Promise.resolve({ data: { jobId: 'mock-job' } }); },
-            cancel: noop,
-            getProgress: function() { return Promise.resolve({ data: { phase: 'DONE', percent: 100, counts: { live: 0, movies: 0, series: 0, radio: 0, total: 0 } } }); },
-            onProgress: noopSub,
-          },
-          catalog: {
-            list: function() { return Promise.resolve({ data: { items: [], total: 0 } }); },
-            getById: function() { return Promise.resolve({ data: undefined }); },
-          },
-          enrichment: {
-            getStatus: function() { return Promise.resolve({ data: { queueLength: 0, lastEnrichedAt: null, isRunning: false } }); },
-          },
-          epg: {
-            nowNext: function() { return Promise.resolve({ data: { items: [] } }); },
-          },
-          tmdb: {
-            setKey: function() { return Promise.resolve({ data: { valid: false } }); },
-            hasKey: function() { return Promise.resolve({ data: false }); },
-            getKey: function() { return Promise.resolve({ data: null }); },
-            clearKey: noop,
-          },
-          player: {
-            getSource: noop,
-            reportError: noop,
-            reportProgress: noop,
-            getNextEpisode: function() { return Promise.resolve({ data: null }); },
-          },
-        };
-        console.info('[dev] luxAPI mock installed (browser mode)');
-      }
-    </script>
   </head>
   <body class="bg-surface text-white font-sans antialiased">
     <div id="root"></div>

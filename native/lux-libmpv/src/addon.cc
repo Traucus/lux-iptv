@@ -586,6 +586,8 @@ void OpenWaitWorker::OnError(const Napi::Error &error) {
   deferred_.Reject(error.Value());
 }
 
+#include "self_test.h"
+
 static Napi::FunctionReference g_ctor;
 
 static Napi::Value Create(const Napi::CallbackInfo &info) {
@@ -601,6 +603,7 @@ static Napi::Object InitAll(Napi::Env env, Napi::Object exports) {
   g_ctor = Napi::Persistent(Session::Init(env));
   g_ctor.SuppressDestruct();
   exports.Set("create", Napi::Function::New(env, Create));
+  exports.Set("selfTest", Napi::Function::New(env, SelfTest));
   return exports;
 }
 

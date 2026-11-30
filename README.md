@@ -4,8 +4,8 @@ Cinematic desktop IPTV player.
 
 ## Prerequisites
 
-- **Node.js** >= 20.0.0
-- **npm** >= 10.0.0
+- **Node.js** 24 (>= 24.15.0, see `.nvmrc`)
+- **npm** >= 11.0.0
 - **Git**
 
 ## Quick Start
@@ -30,10 +30,29 @@ This will start:
 - `npm run dev:main` — Start only Electron main process (with watch)
 
 ### Building
-- `npm run build` — Build everything for production
+- `npm run build` — Compile renderer, main and preload (Linux and Windows)
 - `npm run build:renderer` — Build React renderer with Vite
-- `npm run build:main` — Build Electron main process
+- `npm run build:main` — Compile main and preload and copy their assets
 - `npm start` — Run the built application
+
+Electron downloads its binary on first use. To fetch it ahead of time: `node node_modules/electron/install.js`.
+
+### Windows installer
+
+On Windows, with Visual Studio Build Tools (C++) and Python:
+
+```bash
+npm ci
+npm run package:win      # NSIS installer in release/
+```
+
+`package:win` runs `libmpv:fetch` (pinned LGPL libmpv, verified by SHA-256), `rebuild:libmpv` (native addon with the pinned node-gyp) and `build` before packaging. Only `libmpv-2.dll` and its source note are taken from `vendor/libmpv`.
+
+`libmpv:fetch` keeps a verified copy in `%LOCALAPPDATA%\lux-iptv\build-cache`. The pinned artifact is in `scripts/libmpv-artifact.json`.
+
+The installer is per user and needs no administrator. It grants `ALL APPLICATION PACKAGES` read and execute on the app folder only, because Electron's sandbox does not start under `AppData\Local\Programs` on some PCs without it. It is not code signed.
+
+The packaged app checks itself with `"Lux IPTV.exe" --smoke-test --smoke-report=<file>`. It uses a temporary data folder (`%TEMP%\lux-smoke-*`, left in place after a manual run) and exits with 0 only if every check passes. It does not run the normal startup or play any media.
 
 ### Testing
 - `npm test` — Run unit and integration tests (Vitest)
@@ -77,7 +96,7 @@ tests/
 
 ## Tech Stack
 
-- **Desktop**: Electron 33
+- **Desktop**: Electron 45
 - **Frontend**: React 18, TypeScript 5.6, Tailwind CSS 3.4
 - **Build**: Vite 6 (renderer), TypeScript (main)
 - **Testing**: Vitest (unit/integration), Playwright (E2E)

@@ -11,6 +11,12 @@ import { registerHandlers } from './ipc/index.js';
 import { IngestOrchestrator } from './services/ingest-orchestrator.js';
 import { createTmdbKeyVault } from './services/tmdb-key.js';
 import { ConfigService } from './services/config-service.js';
+import { createRequire } from 'node:module';
+import type { SmokeWindow } from './smoke/checks.js';
+import { productionChecks, runSmokeTest, SMOKE_CHECK_TIMEOUT_MS } from './smoke/index.js';
+import { parseSmokeArgs } from './smoke/run.js';
+
+const smoke = parseSmokeArgs(process.argv);
 
 let mainWindow: BrowserWindow | null = null;
 let dbHandle: ReturnType<typeof createDb> | null = null;
@@ -38,9 +44,10 @@ function resolveRendererTarget(): { kind: 'url'; url: string } | { kind: 'file';
   return { kind: 'file', file: join(__dirname, '..', 'renderer', 'index.html') };
 }
 
-function createWindow(): void {
+/** Single source of window options, shared by the app and the smoke test. */
+function buildWindow(): BrowserWindow {
   const preloadPath = resolvePreloadPath();
-  mainWindow = new BrowserWindow({
+  return new BrowserWindow({
     width: 1280,
     height: 800,
     minWidth: 800,
@@ -57,6 +64,49 @@ function createWindow(): void {
     show: false,
     autoHideMenuBar: true,
   });
+}
+
+async function openSmokeWindow(): Promise<SmokeWindow> {
+  const window = buildWindow();
+  const crashed = new Promise<never>((_resolve, reject) => {
+    window.webContents.once('render-process-gone', (_event, details) => {
+      reject(new Error(`renderer process gone: ${details.reason}`));
+    });
+  });
+  await Promise.race([window.loadFile(join(__dirname, '..', 'renderer', 'index.html')), crashed]);
+  return {
+    evaluate: (script) => Promise.race([window.webContents.executeJavaScript(script), crashed]),
+    destroy: () => window.destroy(),
+  };
+}
+
+function startSmokeTest(): Promise<void> {
+  const libmpvDir = process.env.LUX_LIBMPV_DIR ?? '';
+  return runSmokeTest({
+    reportPath: smoke.reportPath,
+    checks: productionChecks({
+      dataDir: app.getPath('userData'),
+      mainDir: __dirname,
+      libmpvDir,
+      load: createRequire(import.meta.url),
+      openWindow: openSmokeWindow,
+    }),
+    info: {
+      electron: process.versions.electron ?? '',
+      node: process.versions.node,
+      platform: process.platform,
+      packaged: app.isPackaged,
+      appPath: app.getAppPath(),
+      userData: app.getPath('userData'),
+      libmpvDir,
+    },
+    exit: (code) => app.exit(code),
+    timeoutMs: SMOKE_CHECK_TIMEOUT_MS,
+  });
+}
+
+function createWindow(): void {
+  mainWindow = buildWindow();
 
   // Load renderer (dev server or built file)
   const target = resolveRendererTarget();
@@ -77,6 +127,12 @@ function createWindow(): void {
 }
 
 app.whenReady().then(async () => {
+  if (smoke.enabled) {
+    // Self checks only: no user database, no IPC services, no visible window.
+    await startSmokeTest();
+    return;
+  }
+
   // Initialize sql.js WASM module before any database operations
   await initSqlJsModule();
 
@@ -130,7 +186,8 @@ app.on('before-quit', () => {
 });
 
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
+  // The smoke test closes its window before writing the report and exiting.
+  if (!smoke.enabled && process.platform !== 'darwin') {
     app.quit();
   }
 });

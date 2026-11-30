@@ -107,12 +107,16 @@ Autorización: "Repo privado, haz push. Autorizo la fase 1. Corrige las tres deb
     - [x] Prueba previa superada en Linux y Windows (`openspec/changes/platform-and-verifiable-build/prueba-previa.md`)
     - [x] Hallazgo: el instalador debe dar lectura a `ALL APPLICATION PACKAGES` sobre la carpeta de la app
     - [x] Decisiones confirmadas por el usuario: "1, ok" (permiso del instalador) y "2, ok version exacta" (libmpv)
-    - [ ] 3.a Spec (`proposal.md`, `tasks.md`, deltas) y registro de las decisiones
-    - [ ] 3.b Política con rutas exactas (commit de proceso)
-    - [ ] 3.c Tests que fallan, build portable, Electron 45 y Node 24
-    - [ ] 3.d `fetch-libmpv`, addon con `NAPI_VERSION`, `--smoke-test`, instalador NSIS
-    - [ ] 3.e CI local de Windows (commit de proceso) y verde en Windows
-    - [ ] 3.f Revisión independiente, commit y CI local de Linux
+    - [x] 3.a Spec (`proposal.md`, `tasks.md`, deltas) y registro de las decisiones (`dfcbdc3`)
+    - [x] 3.b Política con rutas exactas (commit de proceso `4736077`)
+    - [x] 3.c Tests que fallaban, build portable, Electron 45 y Node 24 (Linux: 749 tests y `npm run build` en verde)
+    - [x] 3.d `fetch-libmpv`, addon con `NAPI_VERSION`, `--smoke-test`, instalador NSIS (sin compilar aún en Windows). Se agregó `src/main/entry.cjs` a la política
+    - [x] 3.e CI local de Windows escrito y en verde sobre el árbol de trabajo (falta repetirlo sobre el commit)
+    - [ ] 3.f Revisión independiente, commit y CI local de Linux y Windows
+      - [x] Primera pasada: sin bloqueantes, 11 menores
+      - [x] Corregido: comandos permitidos de más, tests de aislamiento e instalador débiles, entrada por enlaces, empaquetado sin fijar `libmpv`, `LUX_LIBMPV_DIR` heredada, carga sin `catch`, `create()` sin probar, versión de Node en CI, documentos
+      - [x] Segunda pasada sin bloqueantes; corregidos sus 4 menores
+      - [ ] Commits en orden: controles de Windows, producto, controles de Linux. CI de Linux y Windows sobre la punta
     - [ ] 3.g Instalación probada por el usuario
 
 ---
