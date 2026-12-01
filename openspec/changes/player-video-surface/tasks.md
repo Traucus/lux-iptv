@@ -41,5 +41,5 @@
 - [x] 5.6 Idioma recordado
 - [x] 5.7 Info
 - [x] 5.8 Smoke: el chequeo comprueba que un archivo que termina se informa como `eof` (falta correrlo en Windows)
-- [ ] 5.9 Gates y cobertura sin bajar; revisión independiente; commit; CI de Linux y Windows; instalador
+- [x] 5.9 Gates y cobertura sin bajar (959 tests; 82,56 / 84,44 / 78,93 frente a 81,38 / 84,04 / 77,9). Revisión independiente sin bloqueantes; corregidos sus menores 1–4 y 6, el 5 no aplica (`stop_pump` hace `join` antes de `clear_end`). Commit `2416b0c`. Sobre él: `ci-local.sh` VERDE y `ci-windows.sh` VERDE, smoke `player-controls` con `endReported: true` contra la libmpv real, instalador con SHA-256 `8BD99FC5479B40137C7B073EF06639D8BA2AAEAAAB0BF54B20C5B8BEB2EFD987`
 - [ ] 5.10 Prueba de la persona: cortar la red con un canal en vivo, cambiar de canal y categoría, idioma recordado, Info
