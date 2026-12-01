@@ -15,6 +15,8 @@ allowed:
   - src/main/smoke/**
   - src/preload/index.ts
   - src/renderer/lib/api.ts
+  # Agregada tras la revisión: un mouse quieto no debe reabrir el OSD
+  - src/renderer/hooks/useIdleOSD.ts
   - src/shared/player-chrome.ts
   - src/shared/schemas/player.ts
   - src/renderer/features/player/PlayerPage.tsx
