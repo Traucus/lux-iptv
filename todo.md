@@ -163,6 +163,8 @@ Anotar aquí cada mejora o problema que informe, con su número. Se marca solo c
 - [ ] R8 Un solo desplazamiento en toda la app, incluido Inicio: el de Series, sin barra horizontal. Catálogo (A)
 - [ ] R9 "Recientes" muestra contenido antiguo. Catálogo (A); causas identificadas
 - [ ] R10 Toda la interfaz en español (decisión B)
+- R5, dato nuevo (2026-12-01): aparece "libmpv failed to open / The origin stream did not start". Hay `playback.log` en el PC (existe; no leído, falta el permiso). Candidato en el código, sin confirmar: el addon marca fallida la apertura ante cualquier `end-file` y no mira el motivo (redirect o stop incluidos). El texto del error además es técnico y no ofrece reintentar
+- [ ] R11 "Algunos canales no se ven en 16:9; solo con Zoom, que corta". En la captura la imagen mide 1562×880 (1,775, o sea 16:9); las franjas laterales aparecen porque las bandas del OSD quitan alto. Falta saber si al ocultarse los controles la imagen crece. Pendiente decisión: bandas más bajas, o controles flotando sobre el video (cambia D-14)
 
 ---
 
