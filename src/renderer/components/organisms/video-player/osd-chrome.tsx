@@ -14,6 +14,8 @@ export type VideoPlayerOsdChromeProps = Omit<OsdControlsProps, 'skipDisabled'> &
   notice?: string | null;
   onSeek: (time: number) => void;
   onBack: () => void;
+  /** Width the side panel takes at the right; the bands stop before it. */
+  rightInset?: number;
 };
 
 const band: React.CSSProperties = {
@@ -34,11 +36,12 @@ export function VideoPlayerOsdChrome({
   notice = null,
   onSeek,
   onBack,
+  rightInset = 0,
   ...controls
 }: VideoPlayerOsdChromeProps): React.ReactElement {
   return (
     <>
-      <div data-testid="osd-chrome-top" style={{ ...band, top: 0, height: OSD_HWND_INSET.top }}>
+      <div data-testid="osd-chrome-top" style={{ ...band, right: rightInset, top: 0, height: OSD_HWND_INSET.top }}>
         <OsdTopBar
           title={title}
           resolution={undefined}
@@ -67,7 +70,10 @@ export function VideoPlayerOsdChrome({
         )}
       </div>
 
-      <div data-testid="osd-chrome-bottom" style={{ ...band, bottom: 0, height: OSD_HWND_INSET.bottom }}>
+      <div
+        data-testid="osd-chrome-bottom"
+        style={{ ...band, right: rightInset, bottom: 0, height: OSD_HWND_INSET.bottom }}
+      >
         {sourceType !== 'live' && (
           <div style={{ padding: '12px 24px 0' }}>
             <SeekBar

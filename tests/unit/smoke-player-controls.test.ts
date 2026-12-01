@@ -5,13 +5,22 @@ import { join } from 'node:path';
 import { playerControlsCheck } from '../../src/main/smoke/player-controls';
 import type { LibmpvTrackListEntry } from '../../src/shared/player-chrome';
 
-type Fault = 'open' | 'audio-add' | 'sub-add' | 'ignore-aid' | 'ignore-sid' | 'ignore-aspect' | 'reject-aspect';
+type Fault =
+  | 'open'
+  | 'audio-add'
+  | 'sub-add'
+  | 'ignore-aid'
+  | 'ignore-sid'
+  | 'ignore-aspect'
+  | 'reject-aspect'
+  | 'no-end';
 
 /** A session that behaves like mpv for the calls the check makes. */
 function fakeAddon(fault?: Fault) {
   const calls: string[] = [];
   const tracks: LibmpvTrackListEntry[] = [];
   const properties = new Map<string, string>();
+  let end: { reason: number; error: number } | undefined;
   const select = (type: string, id: number | null) => {
     for (const track of tracks.filter((item) => item.type === type)) track.selected = track.id === id;
   };
@@ -37,8 +46,11 @@ function fakeAddon(fault?: Fault) {
       if (name === fault) return false;
       if (name === 'audio-add') add('audio');
       if (name === 'sub-add') select('sub', add('sub'));
+      // mpv reports end-file reason 0 once a seek reaches the end of a playing file.
+      if (name === 'seek' && fault !== 'no-end') end = { reason: 0, error: 0 };
       return true;
     },
+    getEndFile: () => end,
     getTrackList: () => tracks.map((track) => ({ ...track })),
     setProperty: (name: string, value: string | number) => {
       if (name === 'aid' && fault !== 'ignore-aid') select('audio', Number(value));
@@ -77,7 +89,12 @@ describe('player-controls smoke check', () => {
   it('drives the engine through tracks, subtitles and every aspect option', async () => {
     const { check, result, fake } = run();
     expect(check.name).toBe('player-controls');
-    await expect(result).resolves.toEqual({ audioTracks: 2, subtitleTracks: 1, aspectModes: 4 });
+    await expect(result).resolves.toEqual({
+      audioTracks: 2,
+      subtitleTracks: 1,
+      aspectModes: 4,
+      endReported: true,
+    });
     expect(fake.calls[0]).toBe('options ao,vo,pause');
     expect(fake.calls.at(-1)).toBe('stop');
   });
@@ -99,6 +116,7 @@ describe('player-controls smoke check', () => {
     ['ignore-sid', /subtitle off|subtitle track/],
     ['ignore-aspect', /aspect/],
     ['reject-aspect', /aspect/],
+    ['no-end', /end of the file/],
   ] as const)('fails and names the step when %s goes wrong', async (fault, message) => {
     const { result, fake } = run(fault);
     await expect(result).rejects.toThrow(message);

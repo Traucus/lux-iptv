@@ -226,7 +226,9 @@ describe('LibmpvEngine', () => {
       httpHeaders: { 'User-Agent': 'Lux/1' },
       profile: 'live',
     });
-    expect(binding.setOptions).toHaveBeenCalledWith(libmpvPlaybackOptions('live'));
+    expect(binding.setOptions).toHaveBeenCalledWith(
+      expect.objectContaining(libmpvPlaybackOptions('live')),
+    );
     expect(binding.play).toHaveBeenCalledWith(
       'https://origin.example/live.m3u8',
       { 'User-Agent': 'Lux/1' },

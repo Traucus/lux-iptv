@@ -62,6 +62,7 @@ const luxAPI = {
     pickSubtitle: () => ipcRenderer.invoke('player:pickSubtitle'),
     seek: (input: unknown) => ipcRenderer.invoke('player:seek', input),
     getStatus: () => ipcRenderer.invoke('player:getStatus'),
+    getStats: () => ipcRenderer.invoke('player:getStats'),
     setFullScreen: (input: unknown) => ipcRenderer.invoke('player:setFullScreen', input),
   },
   config: {

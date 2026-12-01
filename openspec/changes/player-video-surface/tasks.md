@@ -33,13 +33,13 @@
 
 ## 5. Ampliación del 2026-12-01
 
-- [ ] 5.1 Tests que fallan (motor, IPC, recuperación, cambio de canal, idioma, Info)
-- [ ] 5.2 Addon: último `end-file` tras abrir, borrado en `play` y `stop`
-- [ ] 5.3 Motor e IPC: `ended`, `stalled`, `player:getStats`, idiomas en `player:play`
-- [ ] 5.4 Interfaz: reconexión en vivo, mensajes en español, Reintentar y Volver, fin de película o episodio
-- [ ] 5.5 Canal anterior y siguiente, ↑ y ↓, panel de canales con selector de categoría y superficie `panel`
-- [ ] 5.6 Idioma recordado
-- [ ] 5.7 Info
-- [ ] 5.8 Smoke: el chequeo comprueba que un archivo que termina se informa como `eof`
+- [x] 5.1 Tests de motor, IPC, recuperación, cambio de canal, idioma e Info. **Desvío:** se escribieron junto con el código, no antes, así que no hay corrida que demuestre que fallaban
+- [x] 5.2 Addon: último `end-file` tras abrir, borrado en `play` y `stop`. Además ignora los `end-file` de stop y redirect mientras abre: antes, cambiar de canal sin `stop` podía marcar fallida la apertura nueva
+- [x] 5.3 Motor e IPC: `ended`, `stalled`, `player:getStats`, idiomas en `player:play`
+- [x] 5.4 Interfaz: reconexión en vivo, mensajes en español, Reintentar y Volver, fin de película o episodio
+- [x] 5.5 Canal anterior y siguiente, ↑ y ↓, panel de canales con selector de categoría y superficie `panel`
+- [x] 5.6 Idioma recordado
+- [x] 5.7 Info
+- [x] 5.8 Smoke: el chequeo comprueba que un archivo que termina se informa como `eof` (falta correrlo en Windows)
 - [ ] 5.9 Gates y cobertura sin bajar; revisión independiente; commit; CI de Linux y Windows; instalador
 - [ ] 5.10 Prueba de la persona: cortar la red con un canal en vivo, cambiar de canal y categoría, idioma recordado, Info

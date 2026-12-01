@@ -100,3 +100,35 @@ export const AspectIcon = () => (
     <path d="M6.5 11.5v-3h3M17.5 12.5v3h-3" />
   </Icon>
 );
+
+/** Chevron up: the channel before this one. */
+export const ChannelUpIcon = () => (
+  <Icon>
+    <path d="M6 15l6-6 6 6" />
+  </Icon>
+);
+
+/** Chevron down: the channel after this one. */
+export const ChannelDownIcon = () => (
+  <Icon>
+    <path d="M6 9l6 6 6-6" />
+  </Icon>
+);
+
+/** A list of rows: the channels of a category. */
+export const ChannelListIcon = () => (
+  <Icon>
+    <path d="M8 6h12M8 12h12M8 18h12" />
+    <circle cx="4" cy="6" r="1" />
+    <circle cx="4" cy="12" r="1" />
+    <circle cx="4" cy="18" r="1" />
+  </Icon>
+);
+
+/** An "i" in a circle. */
+export const InfoIcon = () => (
+  <Icon>
+    <circle cx="12" cy="12" r="9.5" />
+    <path d="M12 11v6M12 7.5v.01" />
+  </Icon>
+);

@@ -1,12 +1,17 @@
 import { createNativeLibmpvBinding, type LibmpvBinding } from './libmpv-binding.js';
 import {
   libmpvAspectProperties,
+  libmpvLanguageOptions,
   libmpvSid,
   mapLibmpvTracks,
   type AspectMode,
+  type PlayerStats,
+  type PlayerStatus,
   type PlayerTrack,
   type SurfaceRect,
+  type TrackLanguages,
 } from '../../shared/player-chrome.js';
+import { createStallTracker, playbackEndFrom } from './playback-health.js';
 
 export type { LibmpvBinding, PlayerTrack };
 
@@ -17,6 +22,7 @@ export type LibmpvPlayRequest = {
   httpHeaders: Record<string, string>;
   nativeWindowHandle?: Buffer;
   profile?: LibmpvPlaybackProfile;
+  languages?: TrackLanguages;
 };
 
 export type LibmpvPlayResult =
@@ -34,7 +40,8 @@ export type LibmpvEngine = {
   addSubtitle(path: string): boolean;
   setAspect(mode: AspectMode): boolean;
   seek(time: number): void;
-  getStatus(): { currentTime: number; duration: number; buffered: number };
+  getStatus(): Omit<PlayerStatus, 'fullscreen'>;
+  getStats(): PlayerStats;
   setSurface(rect: SurfaceRect): void;
   /** For the playback log. Raw text: redact before writing it anywhere. */
   readLog(): string[];
@@ -79,8 +86,25 @@ export function libmpvPlaybackOptions(
   return network;
 }
 
-export function createLibmpvEngine(binding: LibmpvBinding = createNativeLibmpvBinding()): LibmpvEngine {
+function numberOrNull(value: string | number | undefined): number | null {
+  if (value === undefined || value === '') return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function textOrNull(value: string | number | undefined): string | null {
+  return value === undefined || value === '' ? null : String(value);
+}
+
+export function createLibmpvEngine(
+  binding: LibmpvBinding = createNativeLibmpvBinding(),
+  now: () => number = Date.now,
+): LibmpvEngine {
   let loaded = false;
+  /** True from a successful open until the next play or stop. */
+  let opened = false;
+  const stall = createStallTracker(now);
+  const read = (name: string) => binding.getProperty?.(name);
 
   return {
     async play(request: LibmpvPlayRequest): Promise<LibmpvPlayResult> {
@@ -91,19 +115,27 @@ export function createLibmpvEngine(binding: LibmpvBinding = createNativeLibmpvBi
           error: { code: 'INTERNAL', details: { kind: 'libmpv-load-failed' } },
         };
       }
-      binding.setOptions?.(libmpvPlaybackOptions(request.profile ?? 'vod'));
-      const opened = await Promise.resolve(
+      opened = false;
+      stall.reset();
+      binding.setOptions?.({
+        ...libmpvPlaybackOptions(request.profile ?? 'vod'),
+        ...libmpvLanguageOptions(request.languages ?? {}),
+      });
+      const result = await Promise.resolve(
         binding.play(request.url, request.httpHeaders, request.nativeWindowHandle),
       );
-      if (opened === false) {
+      if (result === false) {
         return {
           ok: false,
           error: { code: 'INTERNAL', details: { kind: 'libmpv-open-failed' } },
         };
       }
+      opened = true;
       return { ok: true, engine: 'libmpv' };
     },
     async stop(): Promise<void> {
+      opened = false;
+      stall.reset();
       if (!loaded) return;
       binding.stop();
     },
@@ -137,10 +169,32 @@ export function createLibmpvEngine(binding: LibmpvBinding = createNativeLibmpvBi
       binding.command?.(['seek', time, 'absolute']);
     },
     getStatus() {
+      const ended = opened ? playbackEndFrom(binding.getEndFile?.()) : null;
+      const stalled =
+        opened && ended === null
+          ? stall.update({
+              pause: read('pause'),
+              pausedForCache: read('paused-for-cache'),
+              coreIdle: read('core-idle'),
+            })
+          : false;
       return {
-        currentTime: Number(binding.getProperty?.('time-pos') ?? 0),
-        duration: Number(binding.getProperty?.('duration') ?? 0),
-        buffered: Number(binding.getProperty?.('demuxer-cache-time') ?? 0),
+        currentTime: Number(read('time-pos') ?? 0),
+        duration: Number(read('duration') ?? 0),
+        buffered: Number(read('demuxer-cache-time') ?? 0),
+        ended,
+        stalled,
+      };
+    },
+    getStats(): PlayerStats {
+      return {
+        downloadBytesPerSecond: numberOrNull(read('cache-speed')),
+        bufferedSeconds: numberOrNull(read('demuxer-cache-duration')),
+        width: numberOrNull(read('width')),
+        height: numberOrNull(read('height')),
+        videoCodec: textOrNull(read('video-format')),
+        hardwareDecoding: textOrNull(read('hwdec-current')),
+        droppedFrames: numberOrNull(read('frame-drop-count')),
       };
     },
     setSurface(rect: SurfaceRect): void {

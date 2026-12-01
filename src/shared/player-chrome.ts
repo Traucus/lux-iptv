@@ -10,6 +10,49 @@ export type LibmpvTrackListEntry = {
 
 export const SUBTITLE_OFF_SID = -1;
 
+/** How the content ended after it opened: `null` while it plays. */
+export type PlaybackEnd = null | 'eof' | 'error';
+
+export type PlayerStatus = {
+  currentTime: number;
+  duration: number;
+  buffered: number;
+  fullscreen: boolean;
+  ended: PlaybackEnd;
+  /** Waiting for data for a while without a pause from the person. */
+  stalled: boolean;
+};
+
+/** What the Info box shows. No address and no account data. */
+export type PlayerStats = {
+  downloadBytesPerSecond: number | null;
+  bufferedSeconds: number | null;
+  width: number | null;
+  height: number | null;
+  videoCodec: string | null;
+  hardwareDecoding: string | null;
+  droppedFrames: number | null;
+};
+
+/** ISO 639 code as mpv reports it; for subtitles also `off`. */
+export const TRACK_LANG_PATTERN = /^[a-z]{2,3}$/i;
+export const SUBTITLE_LANG_OFF = 'off';
+
+export type TrackLanguages = { audioLang?: string; subtitleLang?: string };
+
+/** mpv options that open the next file with the remembered languages. */
+export function libmpvLanguageOptions(langs: TrackLanguages): Record<string, string> {
+  const options: Record<string, string> = { alang: langs.audioLang ?? '' };
+  if (langs.subtitleLang === SUBTITLE_LANG_OFF) {
+    options.sid = 'no';
+    options.slang = '';
+  } else {
+    options.sid = 'auto';
+    options.slang = langs.subtitleLang ?? '';
+  }
+  return options;
+}
+
 export function mapLibmpvTracks(
   list: LibmpvTrackListEntry[],
   type: 'audio' | 'sub',
@@ -68,10 +111,20 @@ export const NEXT_EPISODE_CARD = { width: 320, margin: 24 } as const;
 
 export type Insets = { top: number; right: number; bottom: number };
 
-export function surfaceInsets(state: { osdVisible: boolean; nextCardVisible: boolean }): Insets {
+/** Channels or Info panel at the right edge. The video shrinks beside it. */
+export const SIDE_PANEL_WIDTH = 360;
+/** Below this window width the panel leaves no useful room: the video hides. */
+export const SIDE_PANEL_MIN_WINDOW = 900;
+
+export function surfaceInsets(state: {
+  osdVisible: boolean;
+  nextCardVisible: boolean;
+  panelOpen?: boolean;
+}): Insets {
+  const cardRight = state.nextCardVisible ? NEXT_EPISODE_CARD.width + 2 * NEXT_EPISODE_CARD.margin : 0;
   return {
     top: state.osdVisible ? OSD_HWND_INSET.top : 0,
-    right: state.nextCardVisible ? NEXT_EPISODE_CARD.width + 2 * NEXT_EPISODE_CARD.margin : 0,
+    right: Math.max(cardRight, state.panelOpen ? SIDE_PANEL_WIDTH : 0),
     bottom: state.osdVisible ? OSD_HWND_INSET.bottom : 0,
   };
 }

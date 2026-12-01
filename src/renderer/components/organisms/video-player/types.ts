@@ -9,6 +9,8 @@ export type PlaybackSource = {
   engine?: 'libmpv';
   /** Content name shown in the top bar. */
   title?: string;
+  /** Catalog id of what plays; live channels use it to find their neighbours. */
+  id?: number;
 };
 
 export type EngineState = 'idle' | 'loading' | 'playing' | 'recovering' | 'error';
@@ -36,6 +38,12 @@ export interface VideoPlayerProps {
   obscured?: boolean;
   /** Leave the player. Defaults to going back in history. */
   onBack?: () => void;
+  /** Opens the same content again after a cut. Resolves to `true` when it plays. */
+  onReopen?: () => Promise<boolean>;
+  /** Tries the first open again after it failed. */
+  onRetryOpen?: () => void;
+  /** Plays another live channel in place of this one. */
+  onSelectChannel?: (id: number) => void;
   /** Custom className */
   className?: string;
 }

@@ -3,6 +3,7 @@ import { Spinner } from '../../atoms/Spinner';
 import { NextEpisodeCard } from '../../molecules/osd/NextEpisodeCard';
 import type { Episode } from '../../../../shared/types/ipc';
 import type { EngineState } from './types';
+import { OpenFailedOverlay } from './recovery-overlay';
 
 export function VideoPlayerOverlays({
   engineState,
@@ -14,7 +15,11 @@ export function VideoPlayerOverlays({
   nextEpisode,
   onWatchNow,
   onDismiss,
+  onBack,
+  onRetryOpen,
 }: {
+  onBack: () => void;
+  onRetryOpen?: () => void;
   engineState: EngineState;
   diagnosis: { kind: string } | null;
   errorMessage: string | null;
@@ -48,31 +53,12 @@ export function VideoPlayerOverlays({
       )}
 
       {(diagnosis?.kind === 'libmpv-load-failed' || diagnosis?.kind === 'libmpv-open-failed') && (
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: 'rgba(0,0,0,0.9)',
-            color: '#fff',
-            padding: '24px',
-            textAlign: 'center',
-            zIndex: 12,
-          }}
-          data-testid="libmpv-diagnosis"
-        >
-          <h3 style={{ margin: '0 0 8px', fontSize: '1.25rem' }}>
-            {diagnosis.kind === 'libmpv-open-failed' ? 'libmpv failed to open' : 'libmpv failed to load'}
-          </h3>
-          <p style={{ margin: 0, color: '#888' }}>
-            {diagnosis.kind === 'libmpv-open-failed'
-              ? 'The origin stream did not start. Chromium playback is not a fallback.'
-              : 'In-process libmpv is unavailable. Chromium playback is not a fallback.'}
-          </p>
-        </div>
+        <OpenFailedOverlay
+          kind={diagnosis.kind}
+          onBack={onBack}
+          // A missing library does not come back by retrying.
+          {...(diagnosis.kind === 'libmpv-open-failed' && onRetryOpen ? { onRetry: onRetryOpen } : {})}
+        />
       )}
 
       {engineState === 'error' && !diagnosis && (

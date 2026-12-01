@@ -26,7 +26,11 @@ export interface LibmpvBinding {
   setSurface?(rect: SurfaceRect): void;
   /** Messages mpv produced since the last call. They may contain addresses. */
   drainLog?(): string[];
+  /** Last end-file after a successful open (mpv reason and error), if any. */
+  getEndFile?(): LibmpvEndFile | undefined;
 }
+
+export type LibmpvEndFile = { reason: number; error: number };
 
 export type NativeSession = {
   drainLog?: NonNullable<LibmpvBinding['drainLog']>;
@@ -38,6 +42,7 @@ export type NativeSession = {
   getProperty?: NonNullable<LibmpvBinding['getProperty']>;
   command?: NonNullable<LibmpvBinding['command']>;
   setSurface?: NonNullable<LibmpvBinding['setSurface']>;
+  getEndFile?: NonNullable<LibmpvBinding['getEndFile']>;
 };
 
 type NativeAddon = NativeSession & {
@@ -83,6 +88,7 @@ function sessionFromAddon(addon: NativeAddon): NativeSession | null {
       command: addon.command,
       setSurface: addon.setSurface,
       drainLog: addon.drainLog,
+      getEndFile: addon.getEndFile,
     };
   }
   return null;
@@ -124,6 +130,9 @@ export function createForwardingBinding(getSession: () => NativeSession | null):
     },
     drainLog(): string[] {
       return getSession()?.drainLog?.() ?? [];
+    },
+    getEndFile(): LibmpvEndFile | undefined {
+      return getSession()?.getEndFile?.();
     },
   };
 }

@@ -97,18 +97,26 @@ describe('Production VideoPlayer libmpv host', () => {
       />,
     );
     expect(screen.getByTestId('libmpv-diagnosis')).toBeInTheDocument();
-    expect(screen.getByTestId('libmpv-diagnosis')).toHaveTextContent(/libmpv/i);
+    expect(screen.getByTestId('libmpv-diagnosis')).toHaveTextContent('No se pudo iniciar el reproductor');
+    // A missing library does not come back by retrying.
+    expect(screen.queryByTestId('recovery-retry')).not.toBeInTheDocument();
   });
 
   it('shows diagnosis UI when libmpv failed to open the origin', () => {
+    const onRetryOpen = vi.fn();
     render(
       <ProductionVideoPlayer
         source={source}
         diagnosis={{ kind: 'libmpv-open-failed' }}
+        onRetryOpen={onRetryOpen}
       />,
     );
-    expect(screen.getByTestId('libmpv-diagnosis')).toBeInTheDocument();
-    expect(screen.getByTestId('libmpv-diagnosis')).toHaveTextContent(/failed to open/i);
+    const box = screen.getByTestId('libmpv-diagnosis');
+    expect(box).toHaveTextContent('No se pudo abrir');
+    expect(box).toHaveTextContent('no esté disponible en el proveedor');
+    expect(box).not.toHaveTextContent(/libmpv|origin|Chromium/i);
+    fireEvent.click(screen.getByTestId('recovery-retry'));
+    expect(onRetryOpen).toHaveBeenCalledTimes(1);
   });
 
   it('does not stop libmpv when the OSD effect re-runs', () => {

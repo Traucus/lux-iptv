@@ -8,6 +8,8 @@ import { Season, resolveFirstEpisode } from './next-episode';
 import type { Episode, CatalogItem } from '../../../shared/types/ipc';
 import { createLuxAPI } from '../../lib/api';
 import { Button } from '../../components/atoms/Button';
+import { readTrackLanguages } from '../../components/organisms/video-player/track-language';
+import { useReopen } from '../../components/organisms/video-player/use-reopen';
 
 /**
  * PlayerPage — Route handler for `/watch/:type/:id`.
@@ -25,6 +27,7 @@ interface PlaybackSource {
   type: 'live' | 'movie' | 'episode';
   engine?: 'libmpv';
   title?: string;
+  id?: number;
 }
 
 interface ResumeDialogProps {
@@ -112,6 +115,7 @@ export const PlayerPage: React.FC = () => {
   const [showResumeDialog, setShowResumeDialog] = useState(false);
   const [seasons, setSeasons] = useState<Season[]>([]);
   const [currentEpisode, setCurrentEpisode] = useState<Episode | null>(null);
+  const [openAttempt, setOpenAttempt] = useState(0);
   const throttlerRef = useRef(createPositionThrottler());
 
   // Validate content type
@@ -189,7 +193,7 @@ export const PlayerPage: React.FC = () => {
 
       const [meta, played] = await Promise.all([
         luxAPI.player.getSource({ type: playType, id: playId }),
-        luxAPI.player.play({ type: playType, id: playId }),
+        luxAPI.player.play({ type: playType, id: playId, ...readTrackLanguages() }),
       ]);
       if (cancelled) return;
       const loadKind = (played.error?.details as { kind?: string } | undefined)?.kind;
@@ -201,6 +205,7 @@ export const PlayerPage: React.FC = () => {
           type: playType,
           engine: 'libmpv',
           title: meta.data?.title,
+          id: playId,
         });
         return;
       }
@@ -212,6 +217,7 @@ export const PlayerPage: React.FC = () => {
         type: playType,
         engine: 'libmpv',
         title: meta.data.title,
+        id: playId,
       });
     })().catch(() => {
       if (!cancelled) {
@@ -225,7 +231,9 @@ export const PlayerPage: React.FC = () => {
       cancelled = true;
       void createLuxAPI().player.stop();
     };
-  }, [catalogItem, contentType, contentId]);
+  }, [catalogItem, contentType, contentId, openAttempt]);
+
+  const reopen = useReopen(playbackSource);
 
   // Check resume position for VOD
   useEffect(() => {
@@ -308,6 +316,9 @@ export const PlayerPage: React.FC = () => {
           throttler.throttle(playbackSource.type, id, pos, dur);
         }}
         onNextEpisode={(episode) => leave.playEpisode(episode.id)}
+        onSelectChannel={leave.playChannel}
+        onReopen={reopen}
+        onRetryOpen={() => setOpenAttempt((attempt) => attempt + 1)}
         onBack={leave.goBack}
         obscured={showResumeDialog}
         seasons={seasons}

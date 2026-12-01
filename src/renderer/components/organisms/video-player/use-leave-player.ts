@@ -21,6 +21,13 @@ export function useLeavePlayer(contentType: string) {
       if (openedDirectly) navigate(LIST_ROUTES[contentType] ?? '/');
       else navigate(-1);
     },
+    /** Same rule as the next episode: Back keeps leading where the person came from. */
+    playChannel: (channelId: number) => {
+      navigate(`/watch/live/${channelId}`, {
+        replace: true,
+        state: { direct: openedDirectly },
+      });
+    },
     playEpisode: (episodeId: number) => {
       navigate(`/watch/episode/${episodeId}`, {
         replace: true,

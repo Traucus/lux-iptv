@@ -257,6 +257,7 @@ class Session : public Napi::ObjectWrap<Session> {
       InstanceMethod("command", &Session::Command),
       InstanceMethod("setSurface", &Session::SetSurface),
       InstanceMethod("drainLog", &Session::DrainLog),
+      InstanceMethod("getEndFile", &Session::GetEndFile),
     });
   }
 
@@ -292,6 +293,18 @@ class Session : public Napi::ObjectWrap<Session> {
   std::mutex mu_;
   std::condition_variable cv_;
   OpenState open_ = OpenState::Idle;
+  // Last end-file after a successful open; -1 while none. Guarded by mu_.
+  int end_reason_ = -1;
+  int end_error_ = 0;
+  static constexpr int kEndReasonError = 4;
+  static constexpr int kEndReasonStop = 2;
+  static constexpr int kEndReasonRedirect = 5;
+
+  void clear_end() {
+    std::lock_guard<std::mutex> lock(mu_);
+    end_reason_ = -1;
+    end_error_ = 0;
+  }
   // Where the app wants the video, in physical pixels of the parent client area.
   // It outlives the window, which is recreated on every stop.
   struct Surface {
@@ -409,10 +422,17 @@ class Session : public Napi::ObjectWrap<Session> {
           open_ = OpenState::Loaded;
           cv_.notify_all();
         } else if (ev->event_id == 7) {
+          const auto *end = static_cast<const mpv_event_end_file *>(ev->data);
+          const int reason = end ? end->reason : kEndReasonError;
+          // A stop or redirect is the previous file making room, not a failure.
+          if (reason == kEndReasonStop || reason == kEndReasonRedirect) continue;
           std::lock_guard<std::mutex> lock(mu_);
           if (open_ == OpenState::Pending) {
             open_ = OpenState::Failed;
             cv_.notify_all();
+          } else if (open_ == OpenState::Loaded) {
+            end_reason_ = reason;
+            end_error_ = end ? end->error : 0;
           }
         }
       }
@@ -507,6 +527,8 @@ class Session : public Napi::ObjectWrap<Session> {
     {
       std::lock_guard<std::mutex> lock(mu_);
       open_ = OpenState::Pending;
+      end_reason_ = -1;
+      end_error_ = 0;
     }
     const char *cmd[] = {"loadfile", url.c_str(), nullptr};
     const int loaded = g_api.command(ctx_, cmd);
@@ -521,7 +543,19 @@ class Session : public Napi::ObjectWrap<Session> {
 
   Napi::Value Stop(const Napi::CallbackInfo &info) {
     recreate_handle();
+    clear_end();
     return info.Env().Undefined();
+  }
+
+  /** `{reason, error}` of the last end-file after a successful open, or undefined. */
+  Napi::Value GetEndFile(const Napi::CallbackInfo &info) {
+    Napi::Env env = info.Env();
+    std::lock_guard<std::mutex> lock(mu_);
+    if (end_reason_ < 0) return env.Undefined();
+    Napi::Object out = Napi::Object::New(env);
+    out.Set("reason", Napi::Number::New(env, end_reason_));
+    out.Set("error", Napi::Number::New(env, end_error_));
+    return out;
   }
 
   Napi::Value SetOptions(const Napi::CallbackInfo &info) {

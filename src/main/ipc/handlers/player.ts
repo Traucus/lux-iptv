@@ -135,7 +135,7 @@ export function registerPlayerHandlers(ipcMain: IpcMain, deps: PlayerHandlerDeps
     if (!parsed.success) {
       return invalidInput(parsed.error.issues);
     }
-    const { type, id } = parsed.data;
+    const { type, id, audioLang, subtitleLang } = parsed.data;
     const row = type === 'episode' ? loadEpisodeRow(deps.db, id) : loadRowByContentId(deps.db, type, id);
     if (!row) {
       return notFound(`${type} id ${id} not found`);
@@ -148,6 +148,10 @@ export function registerPlayerHandlers(ipcMain: IpcMain, deps: PlayerHandlerDeps
       url: playUrl,
       httpHeaders,
       profile: type === 'live' ? 'live' : 'vod',
+      languages: {
+        ...(audioLang ? { audioLang } : {}),
+        ...(subtitleLang ? { subtitleLang } : {}),
+      },
       ...(nativeWindowHandle ? { nativeWindowHandle } : {}),
     });
     recorded?.opened(result.ok, result.ok ? undefined : result.error.details.kind);

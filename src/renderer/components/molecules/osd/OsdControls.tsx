@@ -44,6 +44,8 @@ export interface OsdControlsProps {
   onToggleFullscreen: () => void;
   onLoadSubtitle: () => void;
   onListOpenChange?: (open: boolean) => void;
+  /** More buttons at the end of the bar (channel switching, Info). */
+  extraButtons?: React.ReactNode;
 }
 
 type OpenList = 'audio' | 'subtitle' | 'aspect' | null;
@@ -154,6 +156,7 @@ export const OsdControls: React.FC<OsdControlsProps> = (props) => {
         testId="osd-fullscreen"
         onClick={props.onToggleFullscreen}
       />
+      {props.extraButtons}
 
       {openList === 'audio' &&
         !onlyOneAudio &&

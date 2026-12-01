@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useIdleOSD } from '../../../hooks/useIdleOSD';
 import { createLuxAPI } from '../../../lib/api';
 import {
@@ -9,6 +9,8 @@ import {
 import type { Episode, IpcResult } from '../../../../shared/types/ipc';
 import type { EngineState, VideoPlayerProps } from './types';
 import { usePlayerWindow } from './use-player-window';
+import { usePlaybackRecovery } from './use-playback-recovery';
+import { rememberAudioTrack, rememberSubtitleTrack } from './track-language';
 
 const NOTICE_MS = 5000;
 
@@ -19,6 +21,7 @@ export function useVideoPlayer({
   currentEpisode,
   showNextEpisodeCard = false,
   onBack,
+  onReopen,
 }: VideoPlayerProps) {
   const [engineState, setEngineState] = useState<EngineState>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -35,6 +38,21 @@ export function useVideoPlayer({
 
   const playerWindow = usePlayerWindow(onBack);
   const { syncFullscreen } = playerWindow;
+  const seekTo = useCallback((time: number) => {
+    try {
+      void createLuxAPI().player.seek({ time });
+    } catch {
+      // Seek is best-effort when luxAPI is incomplete.
+    }
+  }, []);
+  const markPlaying = useCallback(() => setIsPlaying(true), []);
+  const { recovery, report, retry } = usePlaybackRecovery({
+    sourceType: source.type,
+    ...(onReopen ? { onReopen } : {}),
+    onSeek: seekTo,
+    onFinished: playerWindow.handleBack,
+    onRecovered: markPlaying,
+  });
   const { visible: idleVisible } = useIdleOSD(4000);
   // An open list must not vanish because the mouse stopped moving, and a notice
   // must be seen even if the OSD idled out behind a native dialog.
@@ -57,6 +75,15 @@ export function useVideoPlayer({
         setBuffered([{ start: 0, end: status.data.buffered }]);
         if (typeof status.data.fullscreen === 'boolean') syncFullscreen(status.data.fullscreen);
         onTimeUpdate?.(pos, dur);
+        // The next-episode card owns the end of an episode while it counts down.
+        const cardOwnsEnd = showNextEpisodeCardRef.current && status.data.ended === 'eof';
+        if (!diagnosis && !cardOwnsEnd) {
+          report({
+            ended: status.data.ended ?? null,
+            stalled: status.data.stalled ?? false,
+            currentTime: pos,
+          });
+        }
         if (
           showNextEpisodeCard &&
           source.type === 'episode' &&
@@ -74,7 +101,10 @@ export function useVideoPlayer({
     } catch {
       // Renderer tests and unload without luxAPI must still mount.
     }
-  }, [onTimeUpdate, showNextEpisodeCard, source.type, currentEpisode, syncFullscreen]);
+  }, [onTimeUpdate, showNextEpisodeCard, source.type, currentEpisode, syncFullscreen, diagnosis, report]);
+
+  const showNextEpisodeCardRef = useRef(false);
+  showNextEpisodeCardRef.current = showNextEpisodeCardState;
 
   // Only a new playback resets the controls; mpv starts each one from scratch.
   useEffect(() => {
@@ -148,24 +178,26 @@ export function useVideoPlayer({
 
   const handleAudioTrackChange = useCallback(
     async (aid: number) => {
-      await requestChange(
+      const changed = await requestChange(
         () => createLuxAPI().player.setAudioTrack({ aid }),
         'Could not change the audio track',
       );
+      if (changed) rememberAudioTrack(aid, audioTracks);
       await refreshTracks();
     },
-    [requestChange, refreshTracks],
+    [requestChange, refreshTracks, audioTracks],
   );
 
   const handleSubtitleTrackChange = useCallback(
     async (sid: number) => {
-      await requestChange(
+      const changed = await requestChange(
         () => createLuxAPI().player.setSubtitleTrack({ sid }),
         'Could not change the subtitle',
       );
+      if (changed) rememberSubtitleTrack(sid, subtitleTracks);
       await refreshTracks();
     },
-    [requestChange, refreshTracks],
+    [requestChange, refreshTracks, subtitleTracks],
   );
 
   const handleAspectChange = useCallback(
@@ -200,6 +232,8 @@ export function useVideoPlayer({
     showNextEpisodeCardState,
     setShowNextEpisodeCardState,
     osdVisible,
+    recovery,
+    retryRecovery: retry,
     handleSeek,
     handleRewind10,
     handleForward10,

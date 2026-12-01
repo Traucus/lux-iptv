@@ -1,6 +1,12 @@
 import type { IpcResult, IngestStartInput, IngestStartOutput, IngestCancelInput, IngestProgressInput, IngestProgress, CatalogListInput, CatalogListOutput, CatalogGetByIdInput, CatalogItem, CatalogType, CatalogGroupedInput, CatalogGroupedOutput, SeriesDetail, EnrichmentStatus,   TmdbKeyInput, TmdbKeyOutput, TmdbKeyPlainOutput, EpgNowNextInput, EpgNowNextOutput, HasSource, SourceSummary, Episode } from '../../shared/types/ipc';
 import type { MediaFormat } from '../../shared/types/player';
-import type { AspectMode, PlayerTrack, SurfaceRect } from '../../shared/player-chrome';
+import type {
+  AspectMode,
+  PlayerStats,
+  PlayerStatus,
+  PlayerTrack,
+  SurfaceRect,
+} from '../../shared/player-chrome';
 import type {
   PlayerGetSourceInputParsed,
   PlayerReportErrorInputParsed,
@@ -63,9 +69,8 @@ export type TypedLuxAPI = {
     /** `null` when the person cancels the native dialog. */
     pickSubtitle: () => Promise<IpcResult<{ name: string } | null>>;
     seek: (input: { time: number }) => Promise<IpcResult<true>>;
-    getStatus: () => Promise<
-      IpcResult<{ currentTime: number; duration: number; buffered: number; fullscreen: boolean }>
-    >;
+    getStatus: () => Promise<IpcResult<PlayerStatus>>;
+    getStats: () => Promise<IpcResult<PlayerStats>>;
     setFullScreen: (input: { fullscreen: boolean }) => Promise<IpcResult<{ fullscreen: boolean }>>;
   };
 };

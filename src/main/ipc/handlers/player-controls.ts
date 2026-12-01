@@ -90,6 +90,8 @@ export function registerPlayerControlHandlers(ipcMain: IpcMain, deps: PlayerCont
     data: { ...engine.getStatus(), fullscreen: deps.mainWindow?.isFullScreen() ?? false },
   }));
 
+  ipcMain.handle('player:getStats', async () => ({ data: engine.getStats() }));
+
   ipcMain.handle('player:setFullScreen', async (_event, input: unknown) => {
     const parsed = PlayerSetFullScreenInputSchema.safeParse(input);
     if (!parsed.success) return invalidInput(parsed.error.issues);

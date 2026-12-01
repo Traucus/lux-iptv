@@ -97,7 +97,8 @@ describe('player IPC channels (registration + play)', () => {
     expect(channels).not.toContain('player:getProxiedUrl');
     expect(channels).not.toContain('player:setEmbedVisible');
     expect(channels).not.toContain('player:addSubtitle');
-    expect(channels).toHaveLength(16);
+    expect(channels).toContain('player:getStats');
+    expect(channels).toHaveLength(17);
   });
 
   describe('player:play', () => {
@@ -123,6 +124,7 @@ describe('player IPC channels (registration + play)', () => {
         url: 'https://origin.example/movie.mkv',
         httpHeaders: { Referer: 'https://panel.example' },
         profile: 'vod',
+        languages: {},
       });
       expect(play.mock.calls[0][0].url).not.toContain('127.0.0.1');
     });
@@ -136,12 +138,13 @@ describe('player IPC channels (registration + play)', () => {
       const { ipc, captured } = captureIpcMain();
       registerPlayerHandlers(ipc, { db, libmpvEngine: { play, stop: vi.fn() } as never });
       const fn = captured.find((c) => c.channel === 'player:play')!.fn;
-      const result = await fn({}, { type: 'live', id: 1 });
+      const result = await fn({}, { type: 'live', id: 1, audioLang: 'spa', subtitleLang: 'off' });
       expect(result).toEqual({ data: { engine: 'libmpv' } });
       expect(play).toHaveBeenCalledWith({
         url: 'https://origin.example/live.m3u8',
         httpHeaders: { 'User-Agent': 'Lux/1' },
         profile: 'live',
+        languages: { audioLang: 'spa', subtitleLang: 'off' },
       });
       expect(play.mock.calls[0][0].url).not.toContain('127.0.0.1');
     });
@@ -171,6 +174,7 @@ describe('player IPC channels (registration + play)', () => {
         url: 'https://origin.example/ep101.mkv',
         httpHeaders: { Referer: 'https://panel.example' },
         profile: 'vod',
+        languages: {},
       });
       expect(play.mock.calls[0][0].url).not.toContain('127.0.0.1');
     });

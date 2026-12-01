@@ -118,11 +118,22 @@ async function exercise(
     );
   }
 
-  return {
+  const result = {
     audioTracks: engine.getTracks().audio.length,
     subtitleTracks: engine.getTracks().subtitles.length,
     aspectModes: ASPECT_OPTIONS.length,
   };
+
+  // The end of the file must reach the app: that is what starts a reconnect.
+  expectStep(engine.getStatus().ended === null, 'report no end while the file plays');
+  session.setProperty?.('pause', 'no');
+  expectStep(session.command?.(['seek', 100, 'absolute-percent']) !== false, 'seek to the end');
+  await until(
+    () => engine.getStatus().ended === 'eof',
+    () => `report the end of the file (ended=${String(engine.getStatus().ended)})`,
+    waitMs,
+  );
+  return { ...result, endReported: true };
 }
 
 export function playerControlsCheck({ dir, waitMs = 5000, ...native }: Deps): SmokeCheck {

@@ -26,6 +26,12 @@ export function usePlayerWindow(onBack?: () => void) {
     setListOpen(open);
   }, []);
 
+  // A side panel also owns Escape, but it does not hide the video like a list.
+  const panelOpenRef = useRef(false);
+  const setPanelOpen = useCallback((open: boolean) => {
+    panelOpenRef.current = open;
+  }, []);
+
   const handleBack = useCallback(() => {
     setFullscreen(false);
     if (onBack) onBack();
@@ -35,7 +41,7 @@ export function usePlayerWindow(onBack?: () => void) {
   useEffect(() => {
     const onEscape = (event: KeyboardEvent) => {
       // With a list open, Escape belongs to the list.
-      if (event.key === 'Escape' && !listOpenRef.current) setFullscreen(false);
+      if (event.key === 'Escape' && !listOpenRef.current && !panelOpenRef.current) setFullscreen(false);
     };
     // Capture phase: this runs before the list closes itself on the same key.
     window.addEventListener('keydown', onEscape, true);
@@ -49,6 +55,7 @@ export function usePlayerWindow(onBack?: () => void) {
     toggleFullscreen: () => setFullscreen(!isFullscreen),
     listOpen,
     handleListOpenChange,
+    setPanelOpen,
     handleBack,
   };
 }

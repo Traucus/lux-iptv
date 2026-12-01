@@ -140,12 +140,16 @@ Autorización: "Repo privado, haz push. Autorizo la fase 1. Corrige las tres deb
       - [x] Permiso del usuario para leer solo `playback.log` (2026-12-01). Causa: el corte en vivo no llega a la app (ver R5)
     - [ ] 4.j Ampliación de C04 aprobada el 2026-12-01 ("oka los 3", más cambio de canal, categorías, idioma, Info). Adelanta la reconexión de C11
       - [x] Spec: proposal, tasks y deltas (escrita por el agente; la aprobación es la del 2026-12-01)
-      - [ ] Tests que fallan
-      - [ ] Addon y motor: fin de la reproducción visible para la app; datos para Info
-      - [ ] Reconexión en vivo (3 intentos), espera larga sin datos, mensajes en español, Reintentar y Volver
-      - [ ] Canal anterior y siguiente; panel de canales con selector de categoría (el video se achica, no se tapa)
-      - [ ] Recordar el idioma de audio y subtítulos
-      - [ ] Botón Info
+      - [x] Tests (escritos junto con el código, no antes: queda dicho en tasks)
+      - [x] Addon y motor: fin de la reproducción visible para la app; datos para Info (tests del motor escritos después del código)
+      - [x] Reconexión en vivo (3 intentos), espera larga sin datos, mensajes en español, Reintentar y Volver
+      - [x] Canal anterior y siguiente; panel de canales con selector de categoría (el video se achica, no se tapa)
+      - [x] Recordar el idioma de audio y subtítulos
+      - [x] Botón Info
+      - [x] Smoke `player-controls`: el fin del archivo llega como `eof`
+      - [x] Linux: typecheck, lint (0 errores, 17 advertencias previas), 955 tests; cobertura 82,52 / 84,44 / 78,87 (base `640fc42`: 81,38 / 84,04 / 77,9)
+      - [x] Revisión independiente: sin bloqueantes, 6 menores. Corregidos 1 (flechas con lista abierta), 2 (respuesta tardía tras reconectar), 3 (vivo en pausa queda como reproduciendo), 4 (ancho de ventana) y 6 (tests). El 5 no aplica: `recreate_handle` espera el hilo de eventos (`stop_pump` hace `join`) antes de `clear_end`. 959 tests; cobertura 82,56 / 84,44 / 78,93
+      - [ ] Commit, CI de Linux y Windows, instalador
       - [ ] Gates, revisión independiente, commit, CI de Linux y Windows, instalador
   - Decisiones del 2026-11-30 ("a. ok b, ok c, ok d, ok"):
     - A: adelantar los arreglos de catálogo justo después de C04 (antes de C05). Incluye:
