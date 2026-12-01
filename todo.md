@@ -126,11 +126,11 @@ Autorización: "Repo privado, haz push. Autorizo la fase 1. Corrige las tres deb
     - [x] 4.d Pistas, formato de pantalla y subtítulo desde archivo
     - [x] 4.e Controles: iconos con texto, listas grandes, pantalla completa, Volver y título real
     - [x] 4.f Smoke `player-controls`: pasó en Windows contra la libmpv real sobre el árbol anterior a las correcciones de la revisión (falta repetirlo sobre el commit)
-    - [ ] 4.g Gates, revisión independiente, commit, CI Linux y Windows
+    - [x] 4.g Gates, revisión independiente, commit, CI Linux y Windows
       - [x] Primera pasada de la revisión: sin bloqueantes, 9 puntos
       - [x] Corregir: salida nula del smoke, "Watch Now" tapado, aviso que no se ve, lista que queda abierta sin pistas, mouse quieto que reabre el OSD, tests débiles
       - [x] Segunda pasada sin bloqueantes; corregidos sus textos
-      - [ ] Commit y CI de Linux y Windows sobre el commit
+      - [x] Commit y CI de Linux y Windows sobre el commit (VERDE los dos sobre `b290be5`)
     - [ ] 4.h Prueba del usuario en Windows
 
 ---
