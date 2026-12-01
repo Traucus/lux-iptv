@@ -149,6 +149,23 @@ Autorización: "Repo privado, haz push. Autorizo la fase 1. Corrige las tres deb
 
 ---
 
+# Pedidos y reportes del usuario (lista viva)
+
+Anotar aquí cada mejora o problema que informe, con su número. Se marca solo cuando el usuario confirma en Windows que quedó bien.
+
+- [ ] R1 Cambiar el audio no funciona (canales, series, películas). Corregido en C04; falta su prueba
+- [ ] R2 Cambiar el tamaño de pantalla no funciona. Corregido en C04; falta su prueba
+- [ ] R3 Elegir subtítulos no funciona. Corregido en C04; falta su prueba
+- [ ] R4 Los iconos del reproductor no se entienden. Rehechos con texto en C04; falta su opinión
+- [ ] R5 Muchos canales, series y películas no se ven; otros se congelan antes de 2 segundos. Abierto, causa sin determinar; entregado el instalador de diagnóstico `640fc42`
+- [ ] R6 Falta una lista de categorías en texto para navegar. Catálogo (decisión A)
+- [ ] R7 Las tarjetas de canales en vivo se superponen. Catálogo (A)
+- [ ] R8 Un solo desplazamiento en toda la app, incluido Inicio: el de Series, sin barra horizontal. Catálogo (A)
+- [ ] R9 "Recientes" muestra contenido antiguo. Catálogo (A); causas identificadas
+- [ ] R10 Toda la interfaz en español (decisión B)
+
+---
+
 # Propuestas G0 y C00 (solo documentos)
 
 No autorizaba cambios de producto ni de controles en ese momento.
