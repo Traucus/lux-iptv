@@ -251,6 +251,10 @@ Orden lineal, un paquete vivo a la vez. **W** = necesita validación en Windows 
 - `catalog:grouped` limitado en SQL (`ROW_NUMBER`), grupos incrementales y filas virtualizadas.
 - "Ver todo": filtro dentro de la categoría (no es F13) y paginación con los `search` y `offset` existentes; identificador propio para "Sin grupo".
 - Resto de pantallas según 2.1 y 2.2; reutilizar `useCatalogGroups`, `ContentCarousel` y `useHasSource`.
+- Pedido del usuario al probar el instalador (2026-11-30):
+  - Lista de categorías en texto para navegar en Vivo, Películas y Series.
+  - Las tarjetas de canal se superponen: `CategoryRow` les reserva como máximo 180 px y `ChannelCard` mide 224.
+  - Un solo modo de desplazamiento: Inicio usa `ContentCarousel` (barra de desplazamiento) y las otras pantallas `CategoryRow` (flechas al pasar el mouse).
 - *Verifica:* fixture grande con presupuestos de tiempo y nodos del DOM.
 
 **C15 `epg-xtream-now-next`** · M · **W**

@@ -103,8 +103,8 @@ Autorización: "Repo privado, haz push. Autorizo la fase 1. Corrige las tres deb
 - [ ] F1 Fase 1: C01, C02, C03, C04 y C05, un paquete vivo a la vez
   - [x] C01 `remove-licensing-api`: `fb7ad66`, CI local verde (detalle en `openspec/changes/remove-licensing-api/tasks.md`)
   - [x] C02 `remove-dead-playback-stacks`: revisado y commiteado; CI local sobre el commit
-  - [ ] C03 `platform-and-verifiable-build` (necesita Windows)
-    - [x] Prueba previa superada en Linux y Windows (`openspec/changes/platform-and-verifiable-build/prueba-previa.md`)
+  - [x] C03 `platform-and-verifiable-build` (instalación reportada sin problemas; máquina limpia queda para C18)
+    - [x] Prueba previa superada en Linux y Windows (`openspec/changes/archive/2026-11-30-platform-and-verifiable-build/prueba-previa.md`)
     - [x] Hallazgo: el instalador debe dar lectura a `ALL APPLICATION PACKAGES` sobre la carpeta de la app
     - [x] Decisiones confirmadas por el usuario: "1, ok" (permiso del instalador) y "2, ok version exacta" (libmpv)
     - [x] 3.a Spec (`proposal.md`, `tasks.md`, deltas) y registro de las decisiones (`dfcbdc3`)
@@ -117,7 +117,9 @@ Autorización: "Repo privado, haz push. Autorizo la fase 1. Corrige las tres deb
       - [x] Corregido: comandos permitidos de más, tests de aislamiento e instalador débiles, entrada por enlaces, empaquetado sin fijar `libmpv`, `LUX_LIBMPV_DIR` heredada, carga sin `catch`, `create()` sin probar, versión de Node en CI, documentos
       - [x] Segunda pasada sin bloqueantes; corregidos sus 4 menores
       - [x] Commits en orden: controles de Windows, producto, controles de Linux. CI de Linux y Windows sobre la punta
-    - [ ] 3.g Instalación probada por el usuario
+    - [x] 3.g Instalación probada por el usuario: se instaló sin problemas y reprodujo video
+    - [x] 3.h Registrar la prueba, anotar sus hallazgos en el plan y archivar C03 (commit de proceso)
+  - [ ] C04 `player-video-surface` (spec, política, tests, implementación, revisión, CI Linux y Windows, instalador para probar)
 
 ---
 

@@ -3,6 +3,9 @@ allowed:
   - todo.md
   - .harness/policies/current.yml
   - openspec/changes/platform-and-verifiable-build/**
+  # Cierre: destino del archivado y registro de los hallazgos de la prueba
+  - openspec/changes/archive/2026-11-30-platform-and-verifiable-build/**
+  - docs/planning/PLAN-REMEDIACION.md
   - openspec/specs/desktop-shell/spec.md
   - openspec/specs/windows-build/spec.md
   - openspec/specs/SPEC-HEALTH.md
