@@ -68,13 +68,13 @@ type ProbedAddon = {
   selfTest: () => SelfTestResult;
 };
 
-type NativeDeps = {
+export type NativeDeps = {
   libmpvDir: string;
   load: (path: string) => unknown;
 };
 
 /** No fallback paths: the packaged app must find the addon where it ships it. */
-function loadAddon({ libmpvDir, load }: NativeDeps): ProbedAddon {
+export function loadAddon({ libmpvDir, load }: NativeDeps): ProbedAddon {
   if (!libmpvDir) {
     throw new Error('LUX_LIBMPV_DIR is not set');
   }

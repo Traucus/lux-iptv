@@ -150,6 +150,12 @@ static bool load_libmpv() {
 #ifdef _WIN32
 static ATOM g_embed_atom = 0;
 static const char kEmbedClass[] = "LuxLibmpvEmbed";
+// A hidden surface is parked outside the parent: nothing is drawn or clipped,
+// and mpv keeps a real size instead of a 0x0 one.
+static constexpr int kParkedX = -32000;
+static constexpr int kParkedY = -32000;
+static constexpr int kParkedWidth = 640;
+static constexpr int kParkedHeight = 360;
 
 static HWND create_embed_hwnd(HWND parent) {
   if (!parent) return nullptr;
@@ -164,33 +170,23 @@ static HWND create_embed_hwnd(HWND parent) {
   }
   const LONG_PTR style = GetWindowLongPtrA(parent, GWL_STYLE);
   SetWindowLongPtrA(parent, GWL_STYLE, style | WS_CLIPCHILDREN);
-  RECT rc{};
-  GetClientRect(parent, &rc);
-  // Must match src/shared/player-chrome.ts OSD_HWND_INSET.
-  const int kOsdTop = 88;
-  const int kOsdBottom = 168;
-  const int width = rc.right - rc.left;
-  const int fullHeight = rc.bottom - rc.top;
-  const int height = fullHeight > kOsdTop + kOsdBottom + 1
-                         ? fullHeight - kOsdTop - kOsdBottom
-                         : fullHeight;
+  // WS_DISABLED: Windows hands mouse input over a disabled child to its parent,
+  // so the application keeps receiving it and the video never takes focus.
+  // The app places the window afterwards through setSurface.
   HWND hwnd = CreateWindowExA(
-      WS_EX_TRANSPARENT | WS_EX_NOACTIVATE,
+      WS_EX_NOACTIVATE,
       kEmbedClass,
       "",
-      WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS,
-      0,
-      kOsdTop,
-      width,
-      height,
+      WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_DISABLED,
+      kParkedX,
+      kParkedY,
+      kParkedWidth,
+      kParkedHeight,
       parent,
       nullptr,
       GetModuleHandleA(nullptr),
       nullptr);
-  if (hwnd) {
-    SetWindowPos(hwnd, HWND_TOP, 0, kOsdTop, width, height, SWP_SHOWWINDOW);
-  }
-  std::fprintf(stderr, "[lux-libmpv] embed hwnd=%p parent=%p size=%dx%d y=%d\n", hwnd, parent, width, height, kOsdTop);
+  std::fprintf(stderr, "[lux-libmpv] embed hwnd=%p parent=%p\n", hwnd, parent);
   std::fflush(stderr);
   return hwnd;
 }
@@ -240,7 +236,7 @@ class Session : public Napi::ObjectWrap<Session> {
       InstanceMethod("setProperty", &Session::SetProperty),
       InstanceMethod("getProperty", &Session::GetProperty),
       InstanceMethod("command", &Session::Command),
-      InstanceMethod("setEmbedVisible", &Session::SetEmbedVisible),
+      InstanceMethod("setSurface", &Session::SetSurface),
     });
   }
 
@@ -276,8 +272,29 @@ class Session : public Napi::ObjectWrap<Session> {
   std::mutex mu_;
   std::condition_variable cv_;
   OpenState open_ = OpenState::Idle;
+  // Where the app wants the video, in physical pixels of the parent client area.
+  // It outlives the window, which is recreated on every stop.
+  struct Surface {
+    int x = 0;
+    int y = 0;
+    int width = 0;
+    int height = 0;
+    bool visible = false;
+  };
+  Surface surface_;
 #ifdef _WIN32
   HWND embed_ = nullptr;
+
+  void apply_surface() {
+    if (!embed_) return;
+    if (!surface_.visible || surface_.width <= 0 || surface_.height <= 0) {
+      SetWindowPos(embed_, HWND_BOTTOM, kParkedX, kParkedY, kParkedWidth, kParkedHeight,
+                   SWP_NOACTIVATE);
+      return;
+    }
+    SetWindowPos(embed_, HWND_TOP, surface_.x, surface_.y, surface_.width, surface_.height,
+                 SWP_NOACTIVATE | SWP_SHOWWINDOW);
+  }
 
   void destroy_embed() {
     if (embed_) {
@@ -293,6 +310,10 @@ class Session : public Napi::ObjectWrap<Session> {
     g_api.set_option_string(ctx_, "load-scripts", "no");
     g_api.set_option_string(ctx_, "ytdl", "no");
     g_api.set_option_string(ctx_, "osc", "no");
+    // The application owns the mouse and the keyboard.
+    g_api.set_option_string(ctx_, "input-default-bindings", "no");
+    g_api.set_option_string(ctx_, "input-vo-keyboard", "no");
+    g_api.set_option_string(ctx_, "input-cursor", "no");
     g_api.set_option_string(ctx_, "user-agent",
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36");
   }
@@ -358,7 +379,7 @@ class Session : public Napi::ObjectWrap<Session> {
     if (!ctx_) return false;
     if (initialized_) {
 #ifdef _WIN32
-      if (embed_) ShowWindow(embed_, SW_SHOW);
+      apply_surface();
 #else
       (void)parent_hwnd;
 #endif
@@ -370,12 +391,16 @@ class Session : public Napi::ObjectWrap<Session> {
       destroy_embed();
       embed_ = create_embed_hwnd(parent);
       if (embed_) {
+        apply_surface();
         int64_t wid = reinterpret_cast<int64_t>(embed_);
         g_api.set_option(ctx_, "wid", MPV_FORMAT_INT64, &wid);
       }
     }
     if (g_api.set_option_string) {
-      g_api.set_option_string(ctx_, "vo", "gpu");
+      // Without a window the caller's output stays: the smoke test asks for none.
+      if (embed_) {
+        g_api.set_option_string(ctx_, "vo", "gpu");
+      }
       g_api.set_option_string(ctx_, "terminal", "yes");
       g_api.set_option_string(ctx_, "msg-level", "all=v,curl=debug,ffmpeg=debug");
       g_api.set_option_string(ctx_, "network-timeout", std::to_string(kNetworkTimeoutSec).c_str());
@@ -470,12 +495,11 @@ class Session : public Napi::ObjectWrap<Session> {
   Napi::Value SetProperty(const Napi::CallbackInfo &info) {
     Napi::Env env = info.Env();
     if (!ctx_ || !g_api.set_property_string || info.Length() < 2 || !info[0].IsString()) {
-      return env.Undefined();
+      return Napi::Boolean::New(env, false);
     }
     std::string name = info[0].As<Napi::String>().Utf8Value();
     std::string val = info[1].ToString().Utf8Value();
-    g_api.set_property_string(ctx_, name.c_str(), val.c_str());
-    return env.Undefined();
+    return Napi::Boolean::New(env, g_api.set_property_string(ctx_, name.c_str(), val.c_str()) >= 0);
   }
 
   Napi::Value GetProperty(const Napi::CallbackInfo &info) {
@@ -491,36 +515,24 @@ class Session : public Napi::ObjectWrap<Session> {
     return out;
   }
 
-  Napi::Value SetEmbedVisible(const Napi::CallbackInfo &info) {
+  Napi::Value SetSurface(const Napi::CallbackInfo &info) {
     Napi::Env env = info.Env();
+    if (info.Length() < 1 || !info[0].IsObject()) return env.Undefined();
+    Napi::Object rect = info[0].As<Napi::Object>();
+    surface_.x = rect.Get("x").ToNumber().Int32Value();
+    surface_.y = rect.Get("y").ToNumber().Int32Value();
+    surface_.width = rect.Get("width").ToNumber().Int32Value();
+    surface_.height = rect.Get("height").ToNumber().Int32Value();
+    surface_.visible = rect.Get("visible").ToBoolean();
 #ifdef _WIN32
-    if (!embed_ || info.Length() < 1) return env.Undefined();
-    const bool visible = info[0].ToBoolean();
-    // SW_HIDE still reserves the client hole in Electron; 0x0 releases hit-testing.
-    if (!visible) {
-      SetWindowPos(embed_, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOACTIVATE);
-      return env.Undefined();
-    }
-    HWND parent = GetParent(embed_);
-    if (parent) {
-      RECT rc{};
-      GetClientRect(parent, &rc);
-      const int kOsdTop = 88;
-      const int kOsdBottom = 168;
-      const int width = rc.right - rc.left;
-      const int fullHeight = rc.bottom - rc.top;
-      const int height = fullHeight > kOsdTop + kOsdBottom + 1
-                             ? fullHeight - kOsdTop - kOsdBottom
-                             : fullHeight;
-      SetWindowPos(embed_, HWND_TOP, 0, kOsdTop, width, height, SWP_SHOWWINDOW);
-    }
+    apply_surface();
 #endif
     return env.Undefined();
   }
 
   Napi::Value Command(const Napi::CallbackInfo &info) {
     Napi::Env env = info.Env();
-    if (!ctx_ || info.Length() < 1 || !info[0].IsArray()) return env.Undefined();
+    if (!ctx_ || info.Length() < 1 || !info[0].IsArray()) return Napi::Boolean::New(env, false);
     Napi::Array arr = info[0].As<Napi::Array>();
     std::vector<std::string> owned;
     std::vector<const char *> args;
@@ -530,8 +542,7 @@ class Session : public Napi::ObjectWrap<Session> {
     }
     for (const auto &s : owned) args.push_back(s.c_str());
     args.push_back(nullptr);
-    g_api.command(ctx_, args.data());
-    return env.Undefined();
+    return Napi::Boolean::New(env, g_api.command(ctx_, args.data()) >= 0);
   }
 
   Napi::Value GetTrackList(const Napi::CallbackInfo &info) {
@@ -560,6 +571,8 @@ class Session : public Napi::ObjectWrap<Session> {
             track.Set("title", Napi::String::New(env, val.u.string));
           } else if (std::strcmp(key, "lang") == 0 && val.format == MPV_FORMAT_STRING && val.u.string) {
             track.Set("lang", Napi::String::New(env, val.u.string));
+          } else if (std::strcmp(key, "selected") == 0 && val.format == MPV_FORMAT_FLAG) {
+            track.Set("selected", Napi::Boolean::New(env, val.u.flag != 0));
           }
         }
         out.Set(n++, track);

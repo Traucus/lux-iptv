@@ -27,11 +27,11 @@ const playerMocks = vi.hoisted(() => {
     })),
     mockSetAudioTrack: vi.fn().mockResolvedValue({ data: true }),
     mockSetSubtitleTrack: vi.fn().mockResolvedValue({ data: true }),
-    mockAddSubtitle: vi.fn(async (input: { path: string }) => {
-      const name = input.path.replace(/^.*[/\\]/, '');
+    mockPickSubtitle: vi.fn(async () => {
       const id = Math.max(0, ...state.subtitles.map((track) => track.id)) + 1;
+      const name = `loaded-${id}.srt`;
       state.subtitles.push({ id, name });
-      return { data: { id, name } };
+      return { data: { name } };
     }),
     mockSeek: vi.fn().mockResolvedValue({ data: true }),
     mockGetStatus: vi.fn(async () => ({
@@ -56,7 +56,7 @@ vi.mock('../../../src/renderer/lib/api', () => ({
       getTracks: playerMocks.mockGetTracks,
       setAudioTrack: playerMocks.mockSetAudioTrack,
       setSubtitleTrack: playerMocks.mockSetSubtitleTrack,
-      addSubtitle: playerMocks.mockAddSubtitle,
+      pickSubtitle: playerMocks.mockPickSubtitle,
       seek: playerMocks.mockSeek,
       getStatus: playerMocks.mockGetStatus,
       getNextEpisode: vi.fn().mockResolvedValue({ data: null }),
@@ -147,15 +147,13 @@ describe('Production VideoPlayer tracks (slice 3)', () => {
     expect(playerMocks.mockSetSubtitleTrack).toHaveBeenCalledWith({ sid: -1 });
   });
 
-  it('keeps a visible OSD control to open the subtitle file picker', () => {
+  it('keeps a visible OSD control to open the subtitle dialog', () => {
     render(<ProductionVideoPlayer source={source} />);
-    const input = screen.getByTestId('osd-add-subtitle') as HTMLInputElement;
-    const click = vi.spyOn(input, 'click');
     const load = screen.getByTestId('osd-load-subtitle');
     expect(load).toBeVisible();
     expect(load).not.toBeDisabled();
     fireEvent.click(load);
-    expect(click).toHaveBeenCalled();
+    expect(playerMocks.mockPickSubtitle).toHaveBeenCalled();
   });
 
   it('opens the subtitle picker when no embedded tracks exist', async () => {
@@ -167,22 +165,15 @@ describe('Production VideoPlayer tracks (slice 3)', () => {
     expect(screen.getByText('Off')).toBeInTheDocument();
   });
 
-  it('makes loaded .srt and .ass files selectable', async () => {
+  it('makes loaded subtitle files selectable', async () => {
     render(<ProductionVideoPlayer source={source} />);
-    const input = await screen.findByTestId('osd-add-subtitle');
-    fireEvent.change(input, {
-      target: { files: [new File(['x'], 'movie.srt', { type: 'text/plain' })] },
-    });
-    fireEvent.change(input, {
-      target: { files: [new File(['x'], 'movie.ass', { type: 'text/plain' })] },
-    });
-    await waitFor(() => {
-      expect(playerMocks.mockAddSubtitle).toHaveBeenCalledWith({ path: 'movie.srt' });
-      expect(playerMocks.mockAddSubtitle).toHaveBeenCalledWith({ path: 'movie.ass' });
-    });
+    const load = await screen.findByTestId('osd-load-subtitle');
+    fireEvent.click(load);
+    fireEvent.click(load);
+    await waitFor(() => expect(playerMocks.mockGetTracks.mock.calls.length).toBeGreaterThan(2));
     fireEvent.click(screen.getByTestId('osd-subtitle-button'));
-    expect(screen.getByText('movie.srt')).toBeInTheDocument();
-    expect(screen.getByText('movie.ass')).toBeInTheDocument();
+    expect(await screen.findByText('loaded-2.srt')).toBeInTheDocument();
+    expect(screen.getByText('loaded-3.srt')).toBeInTheDocument();
   });
 
   it('seeks libmpv when SeekBar drags to 75%', async () => {

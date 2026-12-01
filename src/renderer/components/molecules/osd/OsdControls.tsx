@@ -1,294 +1,182 @@
-import React, { useState, useEffect } from 'react';
-import { TrackSelectorModal } from './TrackSelectorModal';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  OSD_CONTROL_TITLES,
+  SUBTITLE_OFF_SID,
+  type AspectMode,
+  type PlayerTrack,
+} from '../../../../shared/player-chrome';
 import { AspectRatioSelector } from './AspectRatioSelector';
-import { OSD_CONTROL_TITLES } from '../../../../shared/player-chrome';
+import {
+  AudioIcon,
+  ExitFullscreenIcon,
+  ForwardIcon,
+  FullscreenIcon,
+  OpenFileIcon,
+  PauseIcon,
+  PlayIcon,
+  RewindIcon,
+  SubtitlesIcon,
+} from './icons';
+import { OSD_BUTTON_STYLES, OsdButton } from './OsdButton';
+import { TrackSelectorModal } from './TrackSelectorModal';
 
 /**
- * OsdControls — Bottom controls bar with playback controls and track selectors.
- *
- * Design §7.5: OsdControls — rewind-10, play/pause, fwd-10, audio, subtitle, aspect buttons
- * No parental lock button (deferred to Slice 4)
+ * OsdControls — bottom bar: skip, play/pause, audio, subtitles, fullscreen and
+ * picture size. No parental lock button (deferred to F12).
  */
-
 export interface OsdControlsProps {
-  /** Current playback state */
   isPlaying: boolean;
-  /** Current audio track index */
-  audioTrackIndex: number;
-  /** Available audio tracks */
-  audioTracks: Array<{ id: number; name: string; lang?: string }>;
-  /** Current subtitle track index (-1 for off) */
-  subtitleTrackIndex: number;
-  /** Available subtitle tracks */
-  subtitleTracks: Array<{ id: number; name: string; lang?: string }>;
-  /** Current aspect ratio */
-  aspectRatio: '16:9' | '4:3' | 'zoom' | 'fit';
-  /** Whether OSD is visible */
-  visible: boolean;
-  /** Event handlers */
+  isFullscreen: boolean;
+  audioTracks: PlayerTrack[];
+  subtitleTracks: PlayerTrack[];
+  aspectRatio: AspectMode;
+  /** Live streams have no ±10 s. */
+  skipDisabled?: boolean;
+  /** Element the lists are drawn into; inline when `null`. */
+  menuHost: HTMLElement | null;
   onRewind10: () => void;
   onPlayPause: () => void;
   onForward10: () => void;
-  onAudioTrackChange: (index: number) => void;
-  onSubtitleTrackChange: (index: number) => void;
-  onAspectRatioChange: (ratio: '16:9' | '4:3' | 'zoom' | 'fit') => void;
-  onFullscreen?: () => void;
-  onLoadSubtitle?: () => void;
+  onAudioTrackChange: (id: number) => void;
+  onSubtitleTrackChange: (id: number) => void;
+  onAspectRatioChange: (mode: AspectMode) => void;
+  onToggleFullscreen: () => void;
+  onLoadSubtitle: () => void;
   onListOpenChange?: (open: boolean) => void;
-  rewindDisabled?: boolean;
-  /** Custom className */
-  className?: string;
 }
 
-export const OsdControls: React.FC<OsdControlsProps> = ({
-  isPlaying,
-  audioTrackIndex,
-  audioTracks,
-  subtitleTrackIndex,
-  subtitleTracks,
-  aspectRatio,
-  visible,
-  onRewind10,
-  onPlayPause,
-  onForward10,
-  onAudioTrackChange,
-  onSubtitleTrackChange,
-  onAspectRatioChange,
-  onFullscreen,
-  onLoadSubtitle,
-  onListOpenChange,
-  rewindDisabled = false,
-  className = '',
-}) => {
-  const [showAudioModal, setShowAudioModal] = useState(false);
-  const [showSubtitleModal, setShowSubtitleModal] = useState(false);
-  const [showAspectMenu, setShowAspectMenu] = useState(false);
+type OpenList = 'audio' | 'subtitle' | 'aspect' | null;
+
+const selectedId = (tracks: PlayerTrack[]): number | null =>
+  tracks.find((track) => track.selected)?.id ?? null;
+
+const skipTitle = (title: string, disabled: boolean): string =>
+  disabled ? `${title} (not available on live TV)` : title;
+
+export const OsdControls: React.FC<OsdControlsProps> = (props) => {
+  const { audioTracks, subtitleTracks, menuHost, onListOpenChange, skipDisabled = false } = props;
+  const [openList, setOpenList] = useState<OpenList>(null);
+  const close = React.useCallback(() => setOpenList(null), []);
+  const toggle = (list: Exclude<OpenList, null>) =>
+    setOpenList((current) => (current === list ? null : list));
 
   useEffect(() => {
-    const open = showAudioModal || showSubtitleModal || showAspectMenu;
-    onListOpenChange?.(open);
+    onListOpenChange?.(openList !== null);
     return () => onListOpenChange?.(false);
-  }, [showAudioModal, showSubtitleModal, showAspectMenu, onListOpenChange]);
+  }, [openList, onListOpenChange]);
 
-  // Close modals on Escape
+  const inHost = (menu: React.ReactElement) => (menuHost ? createPortal(menu, menuHost) : menu);
+  const onlyOneAudio = audioTracks.length <= 1;
+
+  // Tracks can disappear under an open list (next episode, a dropped stream). A
+  // list that is not drawn must not stay "open": it would keep the video hidden.
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setShowAudioModal(false);
-        setShowSubtitleModal(false);
-      }
-    };
-
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
-  const buttonStyle = {
-    background: 'rgba(255,255,255,0.2)',
-    border: 'none',
-    borderRadius: '50%',
-    width: '48px',
-    height: '48px',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    cursor: 'pointer',
-    color: '#fff',
-    transition: 'background 0.2s, transform 0.1s',
-  } as React.CSSProperties;
-
-  const activeButtonStyle = {
-    ...buttonStyle,
-    background: 'rgba(255,255,255,0.4)',
-  };
+    if (onlyOneAudio) setOpenList((current) => (current === 'audio' ? null : current));
+  }, [onlyOneAudio]);
 
   return (
     <div
-      className={`osd-controls ${visible ? 'visible' : 'hidden'} ${className}`.trim()}
       style={{
         position: 'absolute',
         bottom: 0,
         left: 0,
         right: 0,
-        padding: '24px',
+        padding: '12px 16px 16px',
         display: 'flex',
-        alignItems: 'center',
+        alignItems: 'flex-end',
         justifyContent: 'center',
-        gap: '16px',
-        background: 'linear-gradient(0deg, rgba(0,0,0,0.8) 0%, transparent 100%)',
-        opacity: visible ? 1 : 0,
-        transform: visible ? 'translateY(0)' : 'translateY(100%)',
-        transition: 'opacity 0.2s ease, transform 0.2s ease',
-        pointerEvents: visible ? 'auto' : 'none',
-        zIndex: 10,
+        gap: 12,
       }}
       data-testid="osd-controls"
     >
-      {/* Rewind 10s */}
-      <button
-        onClick={onRewind10}
-        style={buttonStyle}
-        onMouseOver={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.4)')}
-        onMouseOut={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.2)')}
-        onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.95)')}
-        onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
-        data-testid="osd-rewind10"
-        title={OSD_CONTROL_TITLES.rewind}
-        aria-label={OSD_CONTROL_TITLES.rewind}
-        disabled={rewindDisabled}
-      >
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <polygon points="19 20 9 12 19 4 19 20" />
-          <line x1="5" y1="19" x2="5" y2="5" />
-        </svg>
-      </button>
-
-      {/* Play/Pause */}
-      <button
-        onClick={onPlayPause}
-        style={{
-          ...buttonStyle,
-          width: '64px',
-          height: '64px',
-          background: 'rgba(255,255,255,0.3)',
-        }}
-        onMouseOver={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.5)')}
-        onMouseOut={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.3)')}
-        onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.95)')}
-        onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
-        data-testid="osd-play-pause"
+      <style>{OSD_BUTTON_STYLES}</style>
+      <OsdButton
+        icon={<RewindIcon />}
+        label="-10 s"
+        title={skipTitle(OSD_CONTROL_TITLES.rewind, skipDisabled)}
+        testId="osd-rewind10"
+        onClick={props.onRewind10}
+        disabled={skipDisabled}
+      />
+      <OsdButton
+        primary
+        icon={props.isPlaying ? <PauseIcon /> : <PlayIcon />}
+        label={props.isPlaying ? 'Pause' : 'Play'}
         title={OSD_CONTROL_TITLES.playPause}
-        aria-label={isPlaying ? 'Pause' : 'Play'}
-      >
-        {isPlaying ? (
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
-            <rect x="6" y="4" width="4" height="16" />
-            <rect x="14" y="4" width="4" height="16" />
-          </svg>
-        ) : (
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M8 5v14l11-7z" />
-          </svg>
-        )}
-      </button>
-
-      {/* Forward 10s */}
-      <button
-        onClick={onForward10}
-        style={buttonStyle}
-        onMouseOver={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.4)')}
-        onMouseOut={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.2)')}
-        onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.95)')}
-        onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
-        data-testid="osd-forward10"
-        title={OSD_CONTROL_TITLES.forward}
-        aria-label={OSD_CONTROL_TITLES.forward}
-      >
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <polygon points="5 4 15 12 5 20 5 4" />
-          <line x1="19" y1="5" x2="19" y2="19" />
-        </svg>
-      </button>
-
-      {/* Audio Track Selector */}
-      <div>
-        <button
-          onClick={() => setShowAudioModal(!showAudioModal)}
-          style={audioTracks.length > 1 ? activeButtonStyle : buttonStyle}
-          onMouseOver={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.4)')}
-          onMouseOut={(e) => (e.currentTarget.style.background = audioTracks.length > 1 ? 'rgba(255,255,255,0.4)' : 'rgba(255,255,255,0.2)')}
-          data-testid="osd-audio-button"
-          title={OSD_CONTROL_TITLES.audio}
-          aria-label={OSD_CONTROL_TITLES.audio}
-          aria-expanded={showAudioModal}
-          disabled={audioTracks.length <= 1}
-        >
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M11 5L6 9 2 9 2 15 6 15 11 19 11 5z" />
-            <path d="M19 9l6 6-6 6-4-4 6-6-6-6z" />
-          </svg>
-        </button>
-        </div>
-
-      {/* Subtitle Track Selector */}
-      <div>
-        <button
-          onClick={() => setShowSubtitleModal(!showSubtitleModal)}
-          style={subtitleTracks.length > 0 ? activeButtonStyle : buttonStyle}
-          onMouseOver={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.4)')}
-          onMouseOut={(e) => (e.currentTarget.style.background = subtitleTracks.length > 0 ? 'rgba(255,255,255,0.4)' : 'rgba(255,255,255,0.2)')}
-          data-testid="osd-subtitle-button"
-          title={OSD_CONTROL_TITLES.subtitle}
-          aria-label={OSD_CONTROL_TITLES.subtitle}
-          aria-expanded={showSubtitleModal}
-        >
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M4 19h16M4 15h16M10 5v14" />
-          </svg>
-        </button>
-        </div>
-
-      {onLoadSubtitle && (
-        <button
-          onClick={onLoadSubtitle}
-          style={buttonStyle}
-          onMouseOver={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.4)')}
-          onMouseOut={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.2)')}
-          data-testid="osd-load-subtitle"
-          title={OSD_CONTROL_TITLES.loadSubtitle}
-          aria-label={OSD_CONTROL_TITLES.loadSubtitle}
-        >
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-            <polyline points="14 2 14 8 20 8" />
-            <line x1="12" y1="18" x2="12" y2="12" />
-            <polyline points="9 15 12 12 15 15" />
-          </svg>
-        </button>
-      )}
-
-      <button
-        onClick={onFullscreen}
-        style={buttonStyle}
-        data-testid="osd-fullscreen"
-        title={OSD_CONTROL_TITLES.fullscreen}
-        aria-label={OSD_CONTROL_TITLES.fullscreen}
-      >
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <polyline points="15 3 21 3 21 9" />
-          <polyline points="9 21 3 21 3 15" />
-          <line x1="21" y1="3" x2="14" y2="10" />
-          <line x1="3" y1="21" x2="10" y2="14" />
-        </svg>
-      </button>
-
-      {/* Aspect Ratio Selector */}
+        ariaLabel={props.isPlaying ? 'Pause' : 'Play'}
+        testId="osd-play-pause"
+        onClick={props.onPlayPause}
+      />
+      <OsdButton
+        icon={<ForwardIcon />}
+        label="+10 s"
+        title={skipTitle(OSD_CONTROL_TITLES.forward, skipDisabled)}
+        testId="osd-forward10"
+        onClick={props.onForward10}
+        disabled={skipDisabled}
+      />
+      <OsdButton
+        icon={<AudioIcon />}
+        label="Audio"
+        title={onlyOneAudio ? `${OSD_CONTROL_TITLES.audio} (only one available)` : OSD_CONTROL_TITLES.audio}
+        testId="osd-audio-button"
+        expanded={openList === 'audio'}
+        onClick={() => toggle('audio')}
+        disabled={onlyOneAudio}
+      />
+      <OsdButton
+        icon={<SubtitlesIcon />}
+        label="Subtitles"
+        title={OSD_CONTROL_TITLES.subtitle}
+        testId="osd-subtitle-button"
+        expanded={openList === 'subtitle'}
+        onClick={() => toggle('subtitle')}
+      />
+      <OsdButton
+        icon={<OpenFileIcon />}
+        label="Open .srt"
+        title={OSD_CONTROL_TITLES.loadSubtitle}
+        testId="osd-load-subtitle"
+        onClick={props.onLoadSubtitle}
+      />
       <AspectRatioSelector
-        current={aspectRatio}
-        onChange={onAspectRatioChange}
-        onOpenChange={setShowAspectMenu}
-        disabled={!visible}
+        current={props.aspectRatio}
+        onChange={props.onAspectRatioChange}
+        open={openList === 'aspect'}
+        onOpenChange={(open) => setOpenList(open ? 'aspect' : null)}
+        menuHost={menuHost}
+      />
+      <OsdButton
+        icon={props.isFullscreen ? <ExitFullscreenIcon /> : <FullscreenIcon />}
+        label={props.isFullscreen ? 'Exit' : 'Fullscreen'}
+        title={props.isFullscreen ? OSD_CONTROL_TITLES.exitFullscreen : OSD_CONTROL_TITLES.fullscreen}
+        testId="osd-fullscreen"
+        onClick={props.onToggleFullscreen}
       />
 
-      {showAudioModal && audioTracks.length > 1 && (
-        <TrackSelectorModal
-          tracks={audioTracks}
-          selectedIndex={audioTrackIndex}
-          onSelect={onAudioTrackChange}
-          onClose={() => setShowAudioModal(false)}
-          title="Audio Track"
-        />
-      )}
-      {showSubtitleModal && (
-        <TrackSelectorModal
-          tracks={subtitleTracks}
-          selectedIndex={subtitleTrackIndex}
-          onSelect={onSubtitleTrackChange}
-          onClose={() => setShowSubtitleModal(false)}
-          title="Subtitles"
-          showOffOption={true}
-        />
-      )}
+      {openList === 'audio' &&
+        !onlyOneAudio &&
+        inHost(
+          <TrackSelectorModal
+            title="Audio track"
+            tracks={audioTracks}
+            selectedId={selectedId(audioTracks)}
+            onSelect={props.onAudioTrackChange}
+            onClose={close}
+          />,
+        )}
+      {openList === 'subtitle' &&
+        inHost(
+          <TrackSelectorModal
+            title="Subtitles"
+            tracks={subtitleTracks}
+            selectedId={selectedId(subtitleTracks) ?? SUBTITLE_OFF_SID}
+            onSelect={props.onSubtitleTrackChange}
+            onClose={close}
+            showOffOption
+          />,
+        )}
     </div>
   );
 };

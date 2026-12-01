@@ -70,6 +70,7 @@ export const OsdTopBar: React.FC<OsdTopBarProps> = ({
         onMouseOut={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.2)')}
         data-testid="osd-back-button"
         aria-label="Back"
+        title="Back"
       >
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M19 12H5M12 19l-7-7 7-7" />

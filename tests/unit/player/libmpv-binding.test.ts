@@ -25,12 +25,22 @@ describe('createForwardingBinding', () => {
     expect(native.command).toHaveBeenCalledWith(['sub-add', 'movie.srt']);
   });
 
-  it('forwards setEmbedVisible to the native session', () => {
+  it('forwards the surface rectangle to the native session', () => {
     const native = session();
-    native.setEmbedVisible = vi.fn();
+    native.setSurface = vi.fn();
     const binding = createForwardingBinding(() => native);
-    binding.setEmbedVisible?.(false);
-    expect(native.setEmbedVisible).toHaveBeenCalledWith(false);
+    const rect = { x: 0, y: 88, width: 800, height: 400, visible: true };
+    binding.setSurface?.(rect);
+    expect(native.setSurface).toHaveBeenCalledWith(rect);
+  });
+
+  it('returns what mpv answers to a property or command', () => {
+    const native = session();
+    (native.setProperty as ReturnType<typeof vi.fn>).mockReturnValue(false);
+    (native.command as ReturnType<typeof vi.fn>).mockReturnValue(true);
+    const binding = createForwardingBinding(() => native);
+    expect(binding.setProperty?.('aid', 9)).toBe(false);
+    expect(binding.command?.(['sub-add', 'a.srt'])).toBe(true);
   });
 
   it('returns empty tracks when no session is loaded', () => {

@@ -1,5 +1,5 @@
 import type { BrowserWindow } from 'electron';
-import { ipcMain } from 'electron';
+import { dialog, ipcMain } from 'electron';
 import type { IngestOrchestrator } from '../services/ingest-orchestrator.js';
 import type { TmdbKeyVault } from '../services/tmdb-key.js';
 import type { SqlJsCompatDb } from '../db/sqljs-adapter.js';
@@ -31,6 +31,15 @@ export interface HandlerDeps {
   configService: ConfigService;
 }
 
+async function showSubtitleDialog(window: BrowserWindow): Promise<string | null> {
+  const result = await dialog.showOpenDialog(window, {
+    title: 'Load subtitle file',
+    properties: ['openFile'],
+    filters: [{ name: 'Subtitles', extensions: ['srt', 'ass'] }],
+  });
+  return result.canceled ? null : (result.filePaths[0] ?? null);
+}
+
 /**
  * Registers every IPC channel in one place. This is the single entry point
  * main/index.ts calls at startup. It replaces the old `notImplemented()`
@@ -52,6 +61,7 @@ export function registerHandlers(deps: HandlerDeps): void {
   registerPlayerHandlers(ipcMain, {
     db: deps.db,
     mainWindow: deps.mainWindow,
+    pickSubtitleFile: () => showSubtitleDialog(deps.mainWindow),
   });
   registerConfigHandlers(ipcMain, deps.configService);
   registerEpgHandlers(ipcMain, {

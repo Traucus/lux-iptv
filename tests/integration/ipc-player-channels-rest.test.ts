@@ -87,7 +87,7 @@ describe('player IPC channels (source, reports, next)', () => {
       const fn = captured.find((c) => c.channel === 'player:getSource')!.fn;
       const result = await fn({}, { type: 'live', id: 1 });
       const data = (result as { data: Record<string, unknown> }).data;
-      expect(data).toEqual({ type: 'live', id: 1, mediaFormat: 'hls' });
+      expect(data).toEqual({ type: 'live', id: 1, mediaFormat: 'hls', title: 'CNN' });
       expect(data).not.toHaveProperty('url');
       expect(data).not.toHaveProperty('httpHeaders');
     });
@@ -116,7 +116,7 @@ describe('player IPC channels (source, reports, next)', () => {
       const fn = captured.find((c) => c.channel === 'player:getSource')!.fn;
       const result = await fn({}, { type: 'episode', id: 1 });
       const data = (result as { data: Record<string, unknown> }).data;
-      expect(data).toEqual({ type: 'episode', id: 1, mediaFormat: 'hls' });
+      expect(data).toEqual({ type: 'episode', id: 1, mediaFormat: 'hls', title: 'Pilot' });
       expect(data).not.toHaveProperty('url');
     });
 

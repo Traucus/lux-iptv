@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
+import { surfaceInsets } from '../../features/player/player-chrome';
 import { VideoPlayerOsdChrome } from './video-player/osd-chrome';
 import { VideoPlayerOverlays } from './video-player/overlays';
 import type { VideoPlayerProps } from './video-player/types';
 import { useVideoPlayer } from './video-player/use-video-player';
+import { useVideoSurface } from './video-player/use-video-surface';
 
 /**
  * VideoPlayer — Fullscreen video player organism with OSD overlay.
@@ -14,24 +16,21 @@ import { useVideoPlayer } from './video-player/use-video-player';
 export type { PlaybackSource, VideoPlayerProps } from './video-player/types';
 
 export const VideoPlayer: React.FC<VideoPlayerProps> = (props) => {
-  const { source, diagnosis = null, onNextEpisode, className = '' } = props;
+  const { source, diagnosis = null, onNextEpisode, obscured = false, className = '' } = props;
   const player = useVideoPlayer(props);
+  const stageRef = useRef<HTMLDivElement>(null);
+  // Lists are drawn over the whole player, not inside the bottom band.
+  const [menuHost, setMenuHost] = useState<HTMLDivElement | null>(null);
 
-  const videoStyle: React.CSSProperties = {
-    position: 'absolute',
-    inset: 0,
-    width: '100%',
-    height: '100%',
-    objectFit: player.aspectRatio === 'zoom' ? 'cover' : 'contain',
-    background: '#000',
-  };
-
-  if (player.aspectRatio === '4:3') {
-    videoStyle.aspectRatio = '4/3';
-  }
+  const nextCardVisible = player.showNextEpisodeCardState && player.nextEpisode !== null;
+  const insets = surfaceInsets({ osdVisible: player.osdVisible, nextCardVisible });
+  // Chromium cannot paint above the native video, so it moves out of the way.
+  const covered = obscured || diagnosis !== null || player.engineState === 'error' || player.listOpen;
+  useVideoSurface(stageRef, !covered);
 
   return (
     <div
+      ref={setMenuHost}
       className={`video-player ${className}`.trim()}
       style={{
         position: 'relative',
@@ -41,27 +40,12 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = (props) => {
         overflow: 'hidden',
       }}
       data-testid="video-player"
-      onMouseMove={() => {}} // Keep OSD visible on mouse move (handled by useIdleOSD)
     >
       <div
-        style={videoStyle}
+        ref={stageRef}
+        style={{ position: 'absolute', left: 0, ...insets, background: '#000' }}
         data-testid="libmpv-surface"
         aria-label="libmpv surface"
-      />
-      <input
-        ref={player.subtitleFileInputRef}
-        type="file"
-        accept=".srt,.ass"
-        data-testid="osd-add-subtitle"
-        title="Add subtitle"
-        style={{ display: 'none' }}
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          if (!file) return;
-          const path =
-            'path' in file && typeof file.path === 'string' ? file.path : file.name;
-          player.handleAddSubtitle(path);
-        }}
       />
 
       <VideoPlayerOverlays
@@ -82,23 +66,26 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = (props) => {
       {player.osdVisible && (
         <VideoPlayerOsdChrome
           sourceType={source.type}
+          title={source.title ?? (source.type === 'live' ? 'Live TV' : 'Video')}
           currentTime={player.currentTime}
           duration={player.duration}
           buffered={player.buffered}
+          notice={player.notice}
           isPlaying={player.isPlaying}
-          audioTrackIndex={player.audioTrackIndex}
+          isFullscreen={player.isFullscreen}
           audioTracks={player.audioTracks}
-          subtitleTrackIndex={player.subtitleTrackIndex}
           subtitleTracks={player.subtitleTracks}
           aspectRatio={player.aspectRatio}
+          menuHost={menuHost}
           onSeek={player.handleSeek}
+          onBack={player.handleBack}
           onRewind10={player.handleRewind10}
           onPlayPause={player.handlePlayPause}
           onForward10={player.handleForward10}
           onAudioTrackChange={player.handleAudioTrackChange}
           onSubtitleTrackChange={player.handleSubtitleTrackChange}
-          onAspectRatioChange={player.setAspectRatio}
-          onFullscreen={player.handleFullscreen}
+          onAspectRatioChange={player.handleAspectChange}
+          onToggleFullscreen={player.toggleFullscreen}
           onLoadSubtitle={player.handleLoadSubtitle}
           onListOpenChange={player.handleListOpenChange}
         />

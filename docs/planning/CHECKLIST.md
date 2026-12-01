@@ -10,9 +10,9 @@ Freeze 2026-08-30 had **50** items. Closed work is **out of this file**. This li
 
 | ID | Class | Item | Evidence |
 | --- | --- | --- | --- |
-| FA-17 | PARCIAL | OSD chrome lives in HWND inset bands (88/168). Not a Chromium overlay (D-14 GPU off). Windows click-test still required. | `0204b9c`; `OSD_HWND_INSET` in `src/shared/player-chrome.ts` |
+| FA-17 | PARCIAL | The renderer places the video window (`player:setSurface`, physical pixels): between the OSD bands while the OSD shows, full player when hidden, out of the way for lists and dialogs. Lists open over the whole player. First Windows test (2026-11-30, before C04) failed: audio, subtitle and picture size could not be changed. Windows must prove clicks, mouse over the video, fullscreen and display scales. | C04; `use-video-surface.ts`; `SetSurface` in `native/lux-libmpv/src/addon.cc` |
 | FA-18 | PARCIAL | `player:play` loads catalog origin URL (no `.m3u8`→`.ts` rewrite) plus live HLS reconnect. Windows must prove libmpv does not curl-abort. | `242a36e`; `src/main/ipc/handlers/player.ts` |
-| FA-03 | PARCIAL | Visible OSD control opens `.srt`/`.ass` picker; subtitle button stays enabled with zero embedded tracks. Windows must prove Electron `file.path` reaches libmpv `sub-add`. | `osd-load-subtitle` in `OsdControls.tsx`; hidden input in `VideoPlayer.tsx` |
+| FA-03 | PARCIAL | Main opens a native `.srt`/`.ass` dialog and passes the path to libmpv `sub-add` (`File.path` no longer exists since Electron 32). The packaged smoke test loads a subtitle with a non-ASCII name through the engine; Windows must prove the dialog with a non-ASCII path. | C04; `player:pickSubtitle`; `src/main/smoke/player-controls.ts` |
 
 ## F3 — vault / refresh (0)
 

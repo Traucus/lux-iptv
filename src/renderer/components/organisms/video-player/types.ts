@@ -7,11 +7,11 @@ export type PlaybackSource = {
   httpHeaders?: Record<string, string>;
   type: 'live' | 'movie' | 'episode';
   engine?: 'libmpv';
+  /** Content name shown in the top bar. */
+  title?: string;
 };
 
 export type EngineState = 'idle' | 'loading' | 'playing' | 'recovering' | 'error';
-
-export type AspectRatio = '16:9' | '4:3' | 'zoom' | 'fit';
 
 export interface VideoPlayerProps {
   /** Playback source (URL, format, headers) */
@@ -32,6 +32,10 @@ export interface VideoPlayerProps {
   currentEpisode?: Episode | null;
   /** Whether to show next-episode card */
   showNextEpisodeCard?: boolean;
+  /** Something outside the player must be seen above it: hide the video. */
+  obscured?: boolean;
+  /** Leave the player. Defaults to going back in history. */
+  onBack?: () => void;
   /** Custom className */
   className?: string;
 }

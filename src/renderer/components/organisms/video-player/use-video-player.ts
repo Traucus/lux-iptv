@@ -1,24 +1,24 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useIdleOSD } from '../../../hooks/useIdleOSD';
 import { createLuxAPI } from '../../../lib/api';
 import {
-  exclusiveFullscreenPayload,
-  isExternalSubtitleFile,
   isLiveRewindEnabled,
+  type AspectMode,
   type PlayerTrack,
 } from '../../../features/player/player-chrome';
-import type { Episode } from '../../../../shared/types/ipc';
-import type { AspectRatio, EngineState, VideoPlayerProps } from './types';
+import type { Episode, IpcResult } from '../../../../shared/types/ipc';
+import type { EngineState, VideoPlayerProps } from './types';
+import { usePlayerWindow } from './use-player-window';
+
+const NOTICE_MS = 5000;
 
 export function useVideoPlayer({
   source,
   diagnosis = null,
-  onEnded,
-  onError,
   onTimeUpdate,
-  seasons,
   currentEpisode,
   showNextEpisodeCard = false,
+  onBack,
 }: VideoPlayerProps) {
   const [engineState, setEngineState] = useState<EngineState>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -26,16 +26,19 @@ export function useVideoPlayer({
   const [duration, setDuration] = useState(0);
   const [buffered, setBuffered] = useState<Array<{ start: number; end: number }>>([]);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [audioTrackIndex, setAudioTrackIndex] = useState(0);
-  const [subtitleTrackIndex, setSubtitleTrackIndex] = useState(-1);
   const [audioTracks, setAudioTracks] = useState<PlayerTrack[]>([]);
   const [subtitleTracks, setSubtitleTracks] = useState<PlayerTrack[]>([]);
-  const [aspectRatio, setAspectRatio] = useState<AspectRatio>('16:9');
+  const [aspectRatio, setAspectRatio] = useState<AspectMode>('fit');
+  const [notice, setNotice] = useState<string | null>(null);
   const [nextEpisode, setNextEpisode] = useState<Episode | null>(null);
   const [showNextEpisodeCardState, setShowNextEpisodeCardState] = useState(false);
-  const subtitleFileInputRef = useRef<HTMLInputElement>(null);
 
-  const { visible: osdVisible } = useIdleOSD(4000);
+  const playerWindow = usePlayerWindow(onBack);
+  const { syncFullscreen } = playerWindow;
+  const { visible: idleVisible } = useIdleOSD(4000);
+  // An open list must not vanish because the mouse stopped moving, and a notice
+  // must be seen even if the OSD idled out behind a native dialog.
+  const osdVisible = idleVisible || playerWindow.listOpen || notice !== null;
 
   const refreshTracks = useCallback(async () => {
     try {
@@ -52,6 +55,7 @@ export function useVideoPlayer({
         setCurrentTime(pos);
         setDuration(dur);
         setBuffered([{ start: 0, end: status.data.buffered }]);
+        if (typeof status.data.fullscreen === 'boolean') syncFullscreen(status.data.fullscreen);
         onTimeUpdate?.(pos, dur);
         if (
           showNextEpisodeCard &&
@@ -70,32 +74,45 @@ export function useVideoPlayer({
     } catch {
       // Renderer tests and unload without luxAPI must still mount.
     }
-  }, [onTimeUpdate, showNextEpisodeCard, source.type, currentEpisode]);
+  }, [onTimeUpdate, showNextEpisodeCard, source.type, currentEpisode, syncFullscreen]);
 
+  // Only a new playback resets the controls; mpv starts each one from scratch.
   useEffect(() => {
     setEngineState(diagnosis ? 'error' : 'playing');
     setIsPlaying(!diagnosis);
-    if (diagnosis) {
-      setErrorMessage('libmpv failed to load');
-    }
+    setAspectRatio('fit');
+    setNotice(null);
+    setErrorMessage(diagnosis ? 'libmpv failed to load' : null);
+  }, [source, diagnosis]);
+
+  useEffect(() => {
     void refreshTracks();
     const poll = setInterval(() => {
       void refreshTracks();
     }, 1000);
-    const onEscape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
+    return () => clearInterval(poll);
+  }, [source, refreshTracks]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  /** Runs a change in main and tells the person when it was not applied. */
+  const requestChange = useCallback(
+    async (request: () => Promise<IpcResult<unknown>>, failure: string): Promise<boolean> => {
       try {
-        void createLuxAPI().player.setFullScreen(exclusiveFullscreenPayload(false));
+        const result = await request();
+        if (!result?.error) return true;
       } catch {
-        // Escape without luxAPI is a no-op in unit tests without the mock.
+        // An unavailable bridge is reported like a rejected change.
       }
-    };
-    window.addEventListener('keydown', onEscape);
-    return () => {
-      clearInterval(poll);
-      window.removeEventListener('keydown', onEscape);
-    };
-  }, [source, diagnosis, onEnded, onError, onTimeUpdate, seasons, currentEpisode, showNextEpisodeCard, refreshTracks]);
+      setNotice(failure);
+      return false;
+    },
+    [],
+  );
 
   const handleSeek = useCallback((time: number) => {
     setCurrentTime(time);
@@ -111,18 +128,11 @@ export function useVideoPlayer({
     handleSeek(Math.max(0, currentTime - 10));
   }, [currentTime, handleSeek, source.type]);
 
-  const handleFullscreen = useCallback(() => {
-    try {
-      void createLuxAPI().player.setFullScreen(exclusiveFullscreenPayload(true));
-    } catch {
-      // Exclusive fullscreen is main-process only.
-    }
-  }, []);
-
   const handleForward10 = useCallback(() => {
+    if (!isLiveRewindEnabled(source.type)) return;
     const next = currentTime + 10;
     handleSeek(duration > 0 ? Math.min(duration, next) : next);
-  }, [currentTime, duration, handleSeek]);
+  }, [currentTime, duration, handleSeek, source.type]);
 
   const handlePlayPause = useCallback(() => {
     setIsPlaying((playing) => {
@@ -136,78 +146,67 @@ export function useVideoPlayer({
     });
   }, []);
 
-  const handleAudioTrackChange = useCallback((aid: number) => {
-    setAudioTrackIndex(aid);
-    try {
-      void createLuxAPI().player.setAudioTrack({ aid });
-    } catch {
-      // Tests without a full luxAPI still change the selected track.
-    }
-  }, []);
-
-  const handleSubtitleTrackChange = useCallback((sid: number) => {
-    setSubtitleTrackIndex(sid);
-    try {
-      void createLuxAPI().player.setSubtitleTrack({ sid });
-    } catch {
-      // Tests without a full luxAPI still change the selected track.
-    }
-  }, []);
-
-  const handleLoadSubtitle = useCallback(() => {
-    subtitleFileInputRef.current?.click();
-  }, []);
-
-  const handleListOpenChange = useCallback((open: boolean) => {
-    try {
-      void createLuxAPI().player.setEmbedVisible({ visible: !open });
-    } catch {
-      // jsdom has no luxAPI; Windows HWND hide is the runtime proof.
-    }
-  }, []);
-
-  const handleAddSubtitle = useCallback(
-    (path: string) => {
-      if (!isExternalSubtitleFile(path)) return;
-      void (async () => {
-        try {
-          await createLuxAPI().player.addSubtitle({ path });
-          await refreshTracks();
-        } catch {
-          // External subtitle load is best-effort in unit tests.
-        }
-      })();
+  const handleAudioTrackChange = useCallback(
+    async (aid: number) => {
+      await requestChange(
+        () => createLuxAPI().player.setAudioTrack({ aid }),
+        'Could not change the audio track',
+      );
+      await refreshTracks();
     },
-    [refreshTracks],
+    [requestChange, refreshTracks],
   );
 
+  const handleSubtitleTrackChange = useCallback(
+    async (sid: number) => {
+      await requestChange(
+        () => createLuxAPI().player.setSubtitleTrack({ sid }),
+        'Could not change the subtitle',
+      );
+      await refreshTracks();
+    },
+    [requestChange, refreshTracks],
+  );
+
+  const handleAspectChange = useCallback(
+    async (mode: AspectMode) => {
+      const changed = await requestChange(
+        () => createLuxAPI().player.setAspect({ mode }),
+        'Could not change the picture size',
+      );
+      if (changed) setAspectRatio(mode);
+    },
+    [requestChange],
+  );
+
+  const handleLoadSubtitle = useCallback(async () => {
+    await requestChange(() => createLuxAPI().player.pickSubtitle(), 'Could not load the subtitle file');
+    await refreshTracks();
+  }, [requestChange, refreshTracks]);
+
   return {
+    ...playerWindow,
     engineState,
     errorMessage,
     currentTime,
     duration,
     buffered,
     isPlaying,
-    audioTrackIndex,
-    subtitleTrackIndex,
     audioTracks,
     subtitleTracks,
     aspectRatio,
-    setAspectRatio,
+    notice,
     nextEpisode,
     showNextEpisodeCardState,
     setShowNextEpisodeCardState,
     osdVisible,
-    subtitleFileInputRef,
     handleSeek,
     handleRewind10,
-    handleFullscreen,
     handleForward10,
     handlePlayPause,
     handleAudioTrackChange,
     handleSubtitleTrackChange,
+    handleAspectChange,
     handleLoadSubtitle,
-    handleAddSubtitle,
-    handleListOpenChange,
   };
 }

@@ -120,13 +120,17 @@ Autorización: "Repo privado, haz push. Autorizo la fase 1. Corrige las tres deb
     - [x] 3.g Instalación probada por el usuario: se instaló sin problemas y reprodujo video
     - [x] 3.h Registrar la prueba, anotar sus hallazgos en el plan y archivar C03 (commit de proceso)
   - [ ] C04 `player-video-surface`
-    - [ ] 4.a Política y spec
-    - [ ] 4.b Tests que fallan
-    - [ ] 4.c Superficie de video: addon, motor, IPC y hook del renderer
-    - [ ] 4.d Pistas, formato de pantalla y subtítulo desde archivo
-    - [ ] 4.e Controles: iconos con texto, listas grandes, pantalla completa, Volver y título real
-    - [ ] 4.f Smoke `player-controls` (cambia pistas y formato en la libmpv real)
+    - [x] 4.a Política y spec (`f433a54`, `ace79a2`)
+    - [x] 4.b Tests que fallan
+    - [x] 4.c Superficie de video: addon, motor, IPC y hook del renderer
+    - [x] 4.d Pistas, formato de pantalla y subtítulo desde archivo
+    - [x] 4.e Controles: iconos con texto, listas grandes, pantalla completa, Volver y título real
+    - [x] 4.f Smoke `player-controls`: pasó en Windows contra la libmpv real sobre el árbol anterior a las correcciones de la revisión (falta repetirlo sobre el commit)
     - [ ] 4.g Gates, revisión independiente, commit, CI Linux y Windows
+      - [x] Primera pasada de la revisión: sin bloqueantes, 9 puntos
+      - [x] Corregir: salida nula del smoke, "Watch Now" tapado, aviso que no se ve, lista que queda abierta sin pistas, mouse quieto que reabre el OSD, tests débiles
+      - [x] Segunda pasada sin bloqueantes; corregidos sus textos
+      - [ ] Commit y CI de Linux y Windows sobre el commit
     - [ ] 4.h Prueba del usuario en Windows
 
 ---

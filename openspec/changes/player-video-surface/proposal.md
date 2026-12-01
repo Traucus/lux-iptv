@@ -58,14 +58,21 @@ Verificación:
 
 ## Controles afectados
 
-Ninguno. Política con rutas del paquete.
+Ningún control se apaga ni se relaja. Durante el paquete se agregó a la política `src/renderer/hooks/useIdleOSD.ts`, tras la revisión.
+
+## Límites conocidos
+
+- El smoke abre solo audio: demuestra que mpv guarda las opciones de formato, no que la imagen cambie. Tampoco llama a `setSurface`, porque no crea ventana.
+- Es probable (no comprobado) que mpv acepte sin error un número de pista inexistente o una pista que luego no puede decodificar. En ese caso no habría aviso; la marca de la lista sigue lo que informa mpv.
+- La tarjeta de siguiente episodio reaparece después de "Dismiss" y, cuando su cuenta llega a cero, **reproduce el siguiente episodio**: la persona no puede cancelarlo (puede salir del reproductor). La lógica ya estaba antes; ahora la tarjeta se ve. Se corrige en C12, como dice el plan.
+- Sin comprobar: la barra de menú que muestra la tecla Alt podría desplazar la página sin desplazar el video. Va en la prueba de la persona.
 
 ## Risks
 
 | Riesgo | Mitigación |
 |---|---|
 | El mouse sobre la ventana nativa no llega a la aplicación y el OSD no reaparece | Ventana deshabilitada (Windows entrega el mouse a la ventana padre) y `input-cursor=no`. El teclado también muestra el OSD. Lo confirma la persona |
-| mpv no repinta bien al ocultar o cambiar el tamaño | Se reutiliza el tamaño 0×0 que ya se usaba. Lo confirma la persona |
+| mpv no repinta bien al ocultar o cambiar el tamaño | Para ocultarla, la ventana se estaciona fuera del área visible a 640×360, sin tamaño 0×0. No está probado en pantalla; lo confirma la persona |
 | El smoke no cubre la imagen | Cubre pistas y propiedades; posición, escala y dibujo los prueba la persona |
 
 ## Verificación

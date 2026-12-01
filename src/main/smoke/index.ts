@@ -7,6 +7,7 @@ import {
   rendererCheck,
   type SmokeWindow,
 } from './checks.js';
+import { playerControlsCheck } from './player-controls.js';
 import { runSmokeChecks, type SmokeCheck, type SmokeDetails } from './run.js';
 import { awaitWorkerMessage, databaseWorkerVerdict, ingestWorkerVerdict } from './workers.js';
 
@@ -43,6 +44,7 @@ export function productionChecks(deps: ProductionDeps): SmokeCheck[] {
     },
     addonCheck(native),
     libmpvCheck(native),
+    playerControlsCheck({ ...native, dir: deps.dataDir }),
     rendererCheck({ open: deps.openWindow }),
   ];
 }

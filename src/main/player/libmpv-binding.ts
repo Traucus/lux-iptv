@@ -6,6 +6,7 @@
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { LibmpvTrackListEntry, SurfaceRect } from '../../shared/player-chrome.js';
 
 const require = createRequire(import.meta.url);
 const here = dirname(fileURLToPath(import.meta.url));
@@ -17,11 +18,12 @@ export interface LibmpvBinding {
   play(url: string, headers: Record<string, string>, wid?: Buffer): LibmpvPlayOpened;
   stop(): void;
   setOptions?(options: Record<string, string | number>): void;
-  getTrackList?(): Array<{ id: number; type: string; title?: string; lang?: string }>;
-  setProperty?(name: string, value: string | number): void;
+  getTrackList?(): LibmpvTrackListEntry[];
+  /** `false` means mpv rejected it. The addon answers; test doubles may stay silent. */
+  setProperty?(name: string, value: string | number): boolean | void;
   getProperty?(name: string): string | number | undefined;
-  command?(args: Array<string | number>): void;
-  setEmbedVisible?(visible: boolean): void;
+  command?(args: Array<string | number>): boolean | void;
+  setSurface?(rect: SurfaceRect): void;
 }
 
 export type NativeSession = {
@@ -32,7 +34,7 @@ export type NativeSession = {
   setProperty?: NonNullable<LibmpvBinding['setProperty']>;
   getProperty?: NonNullable<LibmpvBinding['getProperty']>;
   command?: NonNullable<LibmpvBinding['command']>;
-  setEmbedVisible?: NonNullable<LibmpvBinding['setEmbedVisible']>;
+  setSurface?: NonNullable<LibmpvBinding['setSurface']>;
 };
 
 type NativeAddon = NativeSession & {
@@ -76,7 +78,7 @@ function sessionFromAddon(addon: NativeAddon): NativeSession | null {
       setProperty: addon.setProperty,
       getProperty: addon.getProperty,
       command: addon.command,
-      setEmbedVisible: addon.setEmbedVisible,
+      setSurface: addon.setSurface,
     };
   }
   return null;
@@ -104,17 +106,17 @@ export function createForwardingBinding(getSession: () => NativeSession | null):
     getTrackList() {
       return getSession()?.getTrackList?.() ?? [];
     },
-    setProperty(name: string, value: string | number): void {
-      getSession()?.setProperty?.(name, value);
+    setProperty(name: string, value: string | number): boolean | void {
+      return getSession()?.setProperty?.(name, value);
     },
     getProperty(name: string): string | number | undefined {
       return getSession()?.getProperty?.(name);
     },
-    command(args: Array<string | number>): void {
-      getSession()?.command?.(args);
+    command(args: Array<string | number>): boolean | void {
+      return getSession()?.command?.(args);
     },
-    setEmbedVisible(visible: boolean): void {
-      getSession()?.setEmbedVisible?.(visible);
+    setSurface(rect: SurfaceRect): void {
+      getSession()?.setSurface?.(rect);
     },
   };
 }

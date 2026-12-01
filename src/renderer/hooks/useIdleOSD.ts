@@ -29,7 +29,16 @@ export function useIdleOSD(timeoutMs: number = 4000): { visible: boolean } {
     }, timeoutMsRef.current);
   }, []);
 
-  const handleActivity = useCallback(() => {
+  const pointerRef = useRef<string | null>(null);
+
+  const handleActivity = useCallback((event?: Event) => {
+    if (event?.type === 'mousemove') {
+      // A window that changes size under a still cursor also sends a move.
+      const { screenX, screenY } = event as MouseEvent;
+      const position = `${screenX},${screenY}`;
+      if (position === pointerRef.current) return;
+      pointerRef.current = position;
+    }
     setVisible(true);
     resetTimer();
   }, [resetTimer]);

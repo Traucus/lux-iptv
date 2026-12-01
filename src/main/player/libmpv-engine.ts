@@ -1,8 +1,11 @@
 import { createNativeLibmpvBinding, type LibmpvBinding } from './libmpv-binding.js';
 import {
+  libmpvAspectProperties,
   libmpvSid,
   mapLibmpvTracks,
+  type AspectMode,
   type PlayerTrack,
+  type SurfaceRect,
 } from '../../shared/player-chrome.js';
 
 export type { LibmpvBinding, PlayerTrack };
@@ -25,12 +28,14 @@ export type LibmpvEngine = {
   stop(): Promise<void>;
   setPaused(paused: boolean): void;
   getTracks(): { audio: PlayerTrack[]; subtitles: PlayerTrack[] };
-  setAudioTrack(aid: number): void;
-  setSubtitleTrack(sid: number): void;
-  addSubtitle(path: string): void;
+  /** The four below return `false` when mpv rejects the change. */
+  setAudioTrack(aid: number): boolean;
+  setSubtitleTrack(sid: number): boolean;
+  addSubtitle(path: string): boolean;
+  setAspect(mode: AspectMode): boolean;
   seek(time: number): void;
   getStatus(): { currentTime: number; duration: number; buffered: number };
-  setEmbedVisible(visible: boolean): void;
+  setSurface(rect: SurfaceRect): void;
 };
 
 export function libmpvPlaybackOptions(
@@ -92,14 +97,20 @@ export function createLibmpvEngine(binding: LibmpvBinding = createNativeLibmpvBi
         subtitles: mapLibmpvTracks(list, 'sub'),
       };
     },
-    setAudioTrack(aid: number): void {
-      binding.setProperty?.('aid', aid);
+    setAudioTrack(aid: number): boolean {
+      return binding.setProperty?.('aid', aid) !== false;
     },
-    setSubtitleTrack(sid: number): void {
-      binding.setProperty?.('sid', libmpvSid(sid));
+    setSubtitleTrack(sid: number): boolean {
+      return binding.setProperty?.('sid', libmpvSid(sid)) !== false;
     },
-    addSubtitle(path: string): void {
-      binding.command?.(['sub-add', path]);
+    addSubtitle(path: string): boolean {
+      return binding.command?.(['sub-add', path]) !== false;
+    },
+    setAspect(mode: AspectMode): boolean {
+      const results = libmpvAspectProperties(mode).map(([name, value]) =>
+        binding.setProperty?.(name, value),
+      );
+      return results.every((result) => result !== false);
     },
     seek(time: number): void {
       binding.command?.(['seek', time, 'absolute']);
@@ -111,8 +122,8 @@ export function createLibmpvEngine(binding: LibmpvBinding = createNativeLibmpvBi
         buffered: Number(binding.getProperty?.('demuxer-cache-time') ?? 0),
       };
     },
-    setEmbedVisible(visible: boolean): void {
-      binding.setEmbedVisible?.(visible);
+    setSurface(rect: SurfaceRect): void {
+      binding.setSurface?.(rect);
     },
   };
 }

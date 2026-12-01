@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useLeavePlayer } from '../../components/organisms/video-player/use-leave-player';
 import { useQuery } from '@tanstack/react-query';
 import { VideoPlayer } from '../../components/organisms/VideoPlayer';
 import { getPosition, createPositionThrottler } from '../../db/playback-resume';
@@ -23,6 +24,7 @@ interface PlaybackSource {
   httpHeaders?: Record<string, string>;
   type: 'live' | 'movie' | 'episode';
   engine?: 'libmpv';
+  title?: string;
 }
 
 interface ResumeDialogProps {
@@ -100,6 +102,7 @@ export const PlayerPage: React.FC = () => {
   const navigate = useNavigate();
   const contentType = type as 'live' | 'movie' | 'series' | 'episode';
   const contentId = parseInt(id ?? '0', 10);
+  const leave = useLeavePlayer(contentType);
 
   const [playbackSource, setPlaybackSource] = useState<PlaybackSource | null>(null);
   const [playFailed, setPlayFailed] = useState(false);
@@ -121,7 +124,10 @@ export const PlayerPage: React.FC = () => {
 
   useEffect(() => {
     return () => {
-      void createLuxAPI().player.stop();
+      const player = createLuxAPI().player;
+      void player.stop();
+      // Leaving the player never leaves the window in fullscreen.
+      void player.setFullScreen?.({ fullscreen: false });
     };
   }, []);
 
@@ -194,6 +200,7 @@ export const PlayerPage: React.FC = () => {
           mediaFormat: meta.data?.mediaFormat ?? 'unknown',
           type: playType,
           engine: 'libmpv',
+          title: meta.data?.title,
         });
         return;
       }
@@ -204,6 +211,7 @@ export const PlayerPage: React.FC = () => {
         mediaFormat: meta.data.mediaFormat,
         type: playType,
         engine: 'libmpv',
+        title: meta.data.title,
       });
     })().catch(() => {
       if (!cancelled) {
@@ -299,9 +307,9 @@ export const PlayerPage: React.FC = () => {
               : contentId;
           throttler.throttle(playbackSource.type, id, pos, dur);
         }}
-        onNextEpisode={(episode) => {
-          navigate(`/watch/episode/${episode.id}`);
-        }}
+        onNextEpisode={(episode) => leave.playEpisode(episode.id)}
+        onBack={leave.goBack}
+        obscured={showResumeDialog}
         seasons={seasons}
         currentEpisode={currentEpisode}
         showNextEpisodeCard={playbackSource.type === 'episode'}

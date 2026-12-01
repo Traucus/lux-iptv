@@ -1,5 +1,6 @@
 import type { IpcResult, IngestStartInput, IngestStartOutput, IngestCancelInput, IngestProgressInput, IngestProgress, CatalogListInput, CatalogListOutput, CatalogGetByIdInput, CatalogItem, CatalogType, CatalogGroupedInput, CatalogGroupedOutput, SeriesDetail, EnrichmentStatus,   TmdbKeyInput, TmdbKeyOutput, TmdbKeyPlainOutput, EpgNowNextInput, EpgNowNextOutput, HasSource, SourceSummary, Episode } from '../../shared/types/ipc';
 import type { MediaFormat } from '../../shared/types/player';
+import type { AspectMode, PlayerTrack, SurfaceRect } from '../../shared/player-chrome';
 import type {
   PlayerGetSourceInputParsed,
   PlayerReportErrorInputParsed,
@@ -12,6 +13,7 @@ export type PlayerSourceMeta = {
   type: CatalogType;
   id: number;
   mediaFormat: MediaFormat;
+  title: string;
 };
 
 export type TypedLuxAPI = {
@@ -53,13 +55,17 @@ export type TypedLuxAPI = {
     play: (input: PlayerPlayInputParsed) => Promise<IpcResult<{ engine: 'libmpv' }>>;
     stop: () => Promise<IpcResult<{ stopped: true }>>;
     setPaused: (input: { paused: boolean }) => Promise<IpcResult<{ paused: boolean }>>;
-    setEmbedVisible: (input: { visible: boolean }) => Promise<IpcResult<{ visible: boolean }>>;
-    getTracks: () => Promise<IpcResult<{ audio: Array<{ id: number; name: string; lang?: string }>; subtitles: Array<{ id: number; name: string; lang?: string }> }>>;
+    setSurface: (input: SurfaceRect) => Promise<IpcResult<true>>;
+    getTracks: () => Promise<IpcResult<{ audio: PlayerTrack[]; subtitles: PlayerTrack[] }>>;
     setAudioTrack: (input: { aid: number }) => Promise<IpcResult<true>>;
     setSubtitleTrack: (input: { sid: number }) => Promise<IpcResult<true>>;
-    addSubtitle: (input: { path: string }) => Promise<IpcResult<{ id: number; name: string }>>;
+    setAspect: (input: { mode: AspectMode }) => Promise<IpcResult<true>>;
+    /** `null` when the person cancels the native dialog. */
+    pickSubtitle: () => Promise<IpcResult<{ name: string } | null>>;
     seek: (input: { time: number }) => Promise<IpcResult<true>>;
-    getStatus: () => Promise<IpcResult<{ currentTime: number; duration: number; buffered: number }>>;
+    getStatus: () => Promise<
+      IpcResult<{ currentTime: number; duration: number; buffered: number; fullscreen: boolean }>
+    >;
     setFullScreen: (input: { fullscreen: boolean }) => Promise<IpcResult<{ fullscreen: boolean }>>;
   };
 };

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import type { Episode } from '../../../../shared/types/ipc';
+import { NEXT_EPISODE_CARD, OSD_HWND_INSET } from '../../../../shared/player-chrome';
 
 /**
  * NextEpisodeCard — Overlay shown at 95% playback progress for series episodes.
@@ -72,9 +73,11 @@ export const NextEpisodeCard: React.FC<NextEpisodeCardProps> = ({
       className="next-episode-card"
       style={{
         position: 'fixed',
-        bottom: '120px',
-        right: '24px',
-        width: '320px',
+        // Above the bottom OSD band, which would otherwise take the clicks.
+        bottom: OSD_HWND_INSET.bottom + NEXT_EPISODE_CARD.margin,
+        // The video surface leaves this space free on the right.
+        right: NEXT_EPISODE_CARD.margin,
+        width: NEXT_EPISODE_CARD.width,
         background: 'rgba(20,20,30,0.95)',
         border: '1px solid rgba(255,255,255,0.1)',
         borderRadius: '12px',

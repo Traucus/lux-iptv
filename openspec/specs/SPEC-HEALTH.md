@@ -29,7 +29,7 @@ Do **not** copy this file or `docs/planning/` into product source PRs.
 | Source | Role | Health |
 | --- | --- | --- |
 | `docs/planning/*` | Product freeze 2026-08-30 + D-14 HWND clarify 2026-09-13 | CURRENT |
-| `openspec/specs/player-core/spec.md` | Live player contract | CURRENT (libmpv + HWND child + GPU off) |
+| `openspec/specs/player-core/spec.md` | Live player contract | CURRENT (libmpv + HWND child + GPU off). C04 surface and controls: in code; Windows test by a person pending |
 | `openspec/specs/desktop-shell/spec.md` | Shell + Chromium GPU policy | CURRENT for HW accel; other rows still delta-shaped |
 | `openspec/specs/windows-build/spec.md` | Platform, build, libmpv artifact, installer, local Windows CI (C03) | CURRENT in code; install reported OK on the development PC (2026-11-30); clean-machine install pending (C18) |
 | `openspec/specs/media-harness/`, `openspec/specs/stream-proxy/` | hls.js test mocks and stream proxy | REMOVED in C02 (2026-11-30) |

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ASPECT_MODES } from '../player-chrome.js';
 
 /**
  * Zod schemas for player IPC channel inputs. These are the single source of
@@ -76,8 +77,19 @@ export type PlayerStopInputParsed = z.infer<typeof PlayerStopInputSchema>;
 
 export const PlayerSetAudioTrackInputSchema = z.object({ aid: z.number().int() });
 export const PlayerSetSubtitleTrackInputSchema = z.object({ sid: z.number().int() });
-export const PlayerAddSubtitleInputSchema = z.object({ path: z.string().min(1) });
+export const PlayerSetAspectInputSchema = z.object({ mode: z.enum(ASPECT_MODES) });
 export const PlayerSeekInputSchema = z.object({ time: z.number().min(0) });
 export const PlayerSetFullScreenInputSchema = z.object({ fullscreen: z.boolean() });
 export const PlayerSetPausedInputSchema = z.object({ paused: z.boolean() });
-export const PlayerSetEmbedVisibleInputSchema = z.object({ visible: z.boolean() });
+
+/** Physical pixels relative to the window content. Bounds keep Win32 coordinates sane. */
+const SurfaceCoordinate = z.number().int().min(-32767).max(32767);
+const SurfaceSize = z.number().int().min(0).max(32767);
+
+export const PlayerSetSurfaceInputSchema = z.object({
+  x: SurfaceCoordinate,
+  y: SurfaceCoordinate,
+  width: SurfaceSize,
+  height: SurfaceSize,
+  visible: z.boolean(),
+});

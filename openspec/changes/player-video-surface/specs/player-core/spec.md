@@ -71,7 +71,7 @@ Main MUST open the file dialog, limited to `.srt` and `.ass`, and pass the chose
 
 ### Requirement: Readable OSD And Exits
 
-Every OSD button MUST show an icon, a visible text label and a `title`. A disabled button MUST look disabled. Lists MUST be large enough to show several options, and the OSD MUST NOT hide while one is open. A button MUST enter and leave exclusive fullscreen; Escape MUST close an open list, or otherwise leave fullscreen. Back MUST leave fullscreen and return to the previous screen, or to the list of that content type when there is none. The top bar MUST show the content title.
+Every OSD button MUST show an icon, a visible text label and a `title`. A disabled button MUST look disabled. Lists MUST be large enough to show several options, and the OSD MUST NOT hide while one is open or while a notice is shown. A move event that repeats the last known pointer position MUST NOT show the OSD. A list whose options disappear MUST close. A button MUST enter and leave exclusive fullscreen; Escape MUST close an open list, or otherwise leave fullscreen. Back MUST leave fullscreen and return to the previous screen, or to the list of that content type when there is none. The top bar MUST show the content title.
 
 #### Scenario: Live skip buttons
 

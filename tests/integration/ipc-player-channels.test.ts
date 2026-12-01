@@ -89,11 +89,15 @@ describe('player IPC channels (registration + play)', () => {
         'player:play',
         'player:stop',
         'player:setPaused',
-        'player:setEmbedVisible',
+        'player:setSurface',
+        'player:setAspect',
+        'player:pickSubtitle',
       ]),
     );
     expect(channels).not.toContain('player:getProxiedUrl');
-    expect(channels).toHaveLength(15);
+    expect(channels).not.toContain('player:setEmbedVisible');
+    expect(channels).not.toContain('player:addSubtitle');
+    expect(channels).toHaveLength(16);
   });
 
   describe('player:play', () => {

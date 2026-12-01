@@ -128,6 +128,7 @@ describe('production checks', () => {
       'ingest-worker',
       'native-addon',
       'libmpv',
+      'player-controls',
       'renderer',
     ]);
   });

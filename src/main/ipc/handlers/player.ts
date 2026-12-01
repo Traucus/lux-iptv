@@ -9,20 +9,13 @@ import {
   PlayerGetNextEpisodeInputSchema,
   PlayerPlayInputSchema,
   PlayerStopInputSchema,
-  PlayerSetAudioTrackInputSchema,
-  PlayerSetSubtitleTrackInputSchema,
-  PlayerAddSubtitleInputSchema,
-  PlayerSeekInputSchema,
-  PlayerSetFullScreenInputSchema,
-  PlayerSetPausedInputSchema,
-  PlayerSetEmbedVisibleInputSchema,
 } from '../../../shared/schemas/player.js';
 import { createLibmpvEngine, type LibmpvEngine } from '../../player/libmpv-engine.js';
+import { invalidInput, registerPlayerControlHandlers } from './player-controls.js';
 
 /**
- * Player IPC handlers.
- *
- * The five channels in this file split into three flavors:
+ * Player IPC handlers. Controls of the running playback live in
+ * `player-controls.ts`. The channels here split into three flavors:
  *  - **Resolvers** (`getSource`, `getNextEpisode`): read
  *    catalog/episode state and return a payload. The renderer's React Query
  *    cache keys off the resolved payload, so caching is implicitly safe.
@@ -38,10 +31,7 @@ export interface PlayerHandlerDeps {
   db: SqlJsCompatDb;
   mainWindow?: BrowserWindow;
   libmpvEngine?: LibmpvEngine;
-}
-
-function invalidInput(details: unknown): IpcResult<never> {
-  return { error: { code: 'INVALID_INPUT', message: 'Invalid input', details } };
+  pickSubtitleFile?: () => Promise<string | null>;
 }
 
 function notFound(message: string): IpcResult<never> {
@@ -127,6 +117,7 @@ export function registerPlayerHandlers(ipcMain: IpcMain, deps: PlayerHandlerDeps
         type,
         id,
         mediaFormat: resolveMediaFormat(row.media_format),
+        title: row.name,
       },
     };
   });
@@ -174,59 +165,10 @@ export function registerPlayerHandlers(ipcMain: IpcMain, deps: PlayerHandlerDeps
     return { data: { stopped: true } };
   });
 
-  ipcMain.handle('player:setPaused', async (_event, input: unknown) => {
-    const parsed = PlayerSetPausedInputSchema.safeParse(input);
-    if (!parsed.success) {
-      return invalidInput(parsed.error.issues);
-    }
-    engine.setPaused(parsed.data.paused);
-    return { data: { paused: parsed.data.paused } };
-  });
-
-  ipcMain.handle('player:setEmbedVisible', async (_event, input: unknown) => {
-    const parsed = PlayerSetEmbedVisibleInputSchema.safeParse(input);
-    if (!parsed.success) return invalidInput(parsed.error.issues);
-    engine.setEmbedVisible(parsed.data.visible);
-    return { data: { visible: parsed.data.visible } };
-  });
-
-  ipcMain.handle('player:getTracks', async () => ({ data: engine.getTracks() }));
-
-  ipcMain.handle('player:setAudioTrack', async (_event, input: unknown) => {
-    const parsed = PlayerSetAudioTrackInputSchema.safeParse(input);
-    if (!parsed.success) return invalidInput(parsed.error.issues);
-    engine.setAudioTrack(parsed.data.aid);
-    return { data: true };
-  });
-
-  ipcMain.handle('player:setSubtitleTrack', async (_event, input: unknown) => {
-    const parsed = PlayerSetSubtitleTrackInputSchema.safeParse(input);
-    if (!parsed.success) return invalidInput(parsed.error.issues);
-    engine.setSubtitleTrack(parsed.data.sid);
-    return { data: true };
-  });
-
-  ipcMain.handle('player:addSubtitle', async (_event, input: unknown) => {
-    const parsed = PlayerAddSubtitleInputSchema.safeParse(input);
-    if (!parsed.success) return invalidInput(parsed.error.issues);
-    engine.addSubtitle(parsed.data.path);
-    return { data: { id: 0, name: parsed.data.path.replace(/^.*[/\\]/, '') } };
-  });
-
-  ipcMain.handle('player:seek', async (_event, input: unknown) => {
-    const parsed = PlayerSeekInputSchema.safeParse(input);
-    if (!parsed.success) return invalidInput(parsed.error.issues);
-    engine.seek(parsed.data.time);
-    return { data: true };
-  });
-
-  ipcMain.handle('player:getStatus', async () => ({ data: engine.getStatus() }));
-
-  ipcMain.handle('player:setFullScreen', async (_event, input: unknown) => {
-    const parsed = PlayerSetFullScreenInputSchema.safeParse(input);
-    if (!parsed.success) return invalidInput(parsed.error.issues);
-    deps.mainWindow?.setFullScreen(parsed.data.fullscreen);
-    return { data: { fullscreen: parsed.data.fullscreen } };
+  registerPlayerControlHandlers(ipcMain, {
+    engine,
+    ...(deps.mainWindow ? { mainWindow: deps.mainWindow } : {}),
+    ...(deps.pickSubtitleFile ? { pickSubtitleFile: deps.pickSubtitleFile } : {}),
   });
 
   // ─── player:reportError ────────────────────────────────────────────────
