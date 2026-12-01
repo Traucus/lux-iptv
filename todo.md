@@ -137,7 +137,16 @@ Autorización: "Repo privado, haz push. Autorizo la fase 1. Corrige las tres deb
       - [x] Registro de reproducción redactado; `terminal=no`; sin URLs en consola
       - [x] Revisión independiente (dos pasadas; rediseño a lista cerrada)
       - [x] Commit `640fc42`, CI de Linux y Windows VERDE e instalador de diagnóstico
-      - [ ] Permiso del usuario para leer solo `playback.log` y respuestas sobre el síntoma
+      - [x] Permiso del usuario para leer solo `playback.log` (2026-12-01). Causa: el corte en vivo no llega a la app (ver R5)
+    - [ ] 4.j Ampliación de C04 aprobada el 2026-12-01 ("oka los 3", más cambio de canal, categorías, idioma, Info). Adelanta la reconexión de C11
+      - [x] Spec: proposal, tasks y deltas (escrita por el agente; la aprobación es la del 2026-12-01)
+      - [ ] Tests que fallan
+      - [ ] Addon y motor: fin de la reproducción visible para la app; datos para Info
+      - [ ] Reconexión en vivo (3 intentos), espera larga sin datos, mensajes en español, Reintentar y Volver
+      - [ ] Canal anterior y siguiente; panel de canales con selector de categoría (el video se achica, no se tapa)
+      - [ ] Recordar el idioma de audio y subtítulos
+      - [ ] Botón Info
+      - [ ] Gates, revisión independiente, commit, CI de Linux y Windows, instalador
   - Decisiones del 2026-11-30 ("a. ok b, ok c, ok d, ok"):
     - A: adelantar los arreglos de catálogo justo después de C04 (antes de C05). Incluye:
       - Tarjetas superpuestas y lista de categorías en texto
@@ -166,7 +175,18 @@ Anotar aquí cada mejora o problema que informe, con su número. Se marca solo c
 - R5, dato nuevo (2026-12-01): aparece "libmpv failed to open / The origin stream did not start". Hay `playback.log` en el PC (existe; no leído, falta el permiso). Candidato en el código, sin confirmar: el addon marca fallida la apertura ante cualquier `end-file` y no mira el motivo (redirect o stop incluidos). El texto del error además es técnico y no ofrece reintentar
 - R5, log leído con permiso (2026-12-01, 10 reproducciones de 03:15 a 03:41 UTC; el usuario dice que ya no se le congelan): 8 sin congelarse (1 película, 1 episodio, 6 en vivo), 0 cuadros perdidos, decodificación por hardware (d3d11va). Las 2 que fallaron (en vivo 7509 y 7515) recibieron HTTP 404 del proveedor: el canal no existe en el servidor, no es un error de la app. Las 4 pausas para cargar (de 1 a 4 s) vinieron justo después de un salto o de cambiar el audio o el subtítulo, y son normales. Queda descartado el candidato del addon para estos casos. Lo que sí se debe cambiar: el error "libmpv failed to open" tiene que decir "Este canal no está disponible en el proveedor" y ofrecer reintentar (va a C05 o al catálogo)
 - R5, causa encontrada (2026-12-01, Warner Channel, en vivo 2700, de 03:46 a 03:59 UTC): abrió y se reprodujo 40 s. A las 03:46:49 el proveedor respondió 404 al recargar la lista HLS (dos veces). mpv consumió los ~15 s que tenía cargados y terminó la reproducción a las 03:47:06 (`end-file reason=0`). Durante los 12 minutos siguientes la app mostró negro con el botón Pausa, porque el addon solo escribe el `end-file` en el log y no avisa al motor ni a la pantalla (`addon.cc:327`). Es un error de la app: falta reconectar en vivo y avisar si no se puede. Propuesta de change pendiente de aprobación
-- [ ] R11 "Algunos canales no se ven en 16:9; solo con Zoom, que corta". En la captura la imagen mide 1562×880 (1,775, o sea 16:9); las franjas laterales aparecen porque las bandas del OSD quitan alto. Según el log, el área de video mide 2560×1113 o 1184 con los controles visibles, 2560×1369 con la ventana maximizada y 2560×1440 (16:9 exacto) en pantalla completa. O sea, la imagen sí crece al ocultarse los controles, y las franjas desaparecen solo en pantalla completa. Pendiente decisión: bandas más bajas, o controles flotando sobre el video (cambia D-14)
+- [ ] R11 "Algunos canales no se ven en 16:9; solo con Zoom, que corta". En la captura la imagen mide 1562×880 (1,775, o sea 16:9); las franjas laterales aparecen porque las bandas del OSD quitan alto. Según el log, el área de video mide 2560×1113 o 1184 con los controles visibles, 2560×1369 con la ventana maximizada y 2560×1440 (16:9 exacto) en pantalla completa. O sea, la imagen sí crece al ocultarse los controles, y las franjas desaparecen solo en pantalla completa. Pendiente decisión: bandas más bajas, o controles flotando sobre el video (cambia D-14). Ojo: el video es una ventana nativa y la interfaz no se puede dibujar encima; flotar exige una ventana transparente aparte (cambio grande)
+- [ ] R12 Favoritos. Catálogo
+- [ ] R13 Ocultar canales y categorías. Catálogo
+- [ ] R14 Ficha de serie con temporadas, puntaje y tráiler (C13/C14)
+- [ ] R15 Etiquetas de calidad (4K, FHD) por el nombre. Catálogo
+- [ ] R16 Ajustar el desfase del subtítulo
+- [ ] R17 Vistos recientemente. Catálogo
+- [ ] R18 Buscador en canales, películas y series. Catálogo
+- [ ] R19 Cambiar de canal y navegar categorías desde el reproductor. C04 (4.j)
+- [ ] R20 Recordar idioma de audio y subtítulos. C04 (4.j)
+- [ ] R21 Botón Info con datos de la conexión. C04 (4.j)
+- Fuera del plan por decisión del 2026-12-01: grabación
 
 ---
 

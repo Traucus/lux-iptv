@@ -29,4 +29,17 @@
 - [x] 4.1 Registro de reproducción redactado, `terminal=no` y sin direcciones en consola
   - Revisión independiente, dos pasadas. La primera encontró filtraciones reales del primer diseño (servidores `.cc`, IPv6, contraseñas con espacios, nombres de contenido, rutas de Windows): se rediseñó a lista cerrada. La segunda no encontró una filtración alcanzable de la cuenta ni del servidor; sí de fragmentos de etiquetas, corregida junto con sus puntos menores. Esas últimas correcciones no tuvieron una tercera pasada
 - [x] 4.2 Commit `640fc42`. Sobre él: `ci-local.sh` VERDE y `ci-windows.sh` VERDE, con 922 tests en cada uno, smoke en `win-unpacked` (incluido `playback-log`: mpv citó la cuenta en sus mensajes y el archivo conservó `curl error: HTTP error 403` sin ella) e instalador con SHA-256 `BA78051E71DB91F07AB7BEE6026D3918BFA412CEF06ADBE4A40E2811CCFF13EB`
-- [ ] 4.3 Leer el registro de una reproducción que falle y corregir la causa
+- [x] 4.3 Leer el registro de una reproducción que falle: el corte en vivo no llega a la app (ver la ampliación del 2026-12-01). La corrección es la sección 5
+
+## 5. Ampliación del 2026-12-01
+
+- [ ] 5.1 Tests que fallan (motor, IPC, recuperación, cambio de canal, idioma, Info)
+- [ ] 5.2 Addon: último `end-file` tras abrir, borrado en `play` y `stop`
+- [ ] 5.3 Motor e IPC: `ended`, `stalled`, `player:getStats`, idiomas en `player:play`
+- [ ] 5.4 Interfaz: reconexión en vivo, mensajes en español, Reintentar y Volver, fin de película o episodio
+- [ ] 5.5 Canal anterior y siguiente, ↑ y ↓, panel de canales con selector de categoría y superficie `panel`
+- [ ] 5.6 Idioma recordado
+- [ ] 5.7 Info
+- [ ] 5.8 Smoke: el chequeo comprueba que un archivo que termina se informa como `eof`
+- [ ] 5.9 Gates y cobertura sin bajar; revisión independiente; commit; CI de Linux y Windows; instalador
+- [ ] 5.10 Prueba de la persona: cortar la red con un canal en vivo, cambiar de canal y categoría, idioma recordado, Info

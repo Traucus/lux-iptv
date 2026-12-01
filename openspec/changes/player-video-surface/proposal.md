@@ -73,6 +73,61 @@ Se agrega un registro de diagnóstico. Adelanta los logs redactados y `terminal=
 
 No cambia ninguna opción de red ni de decodificación: primero hay que ver qué falla.
 
+## Ampliación del 2026-12-01: reconexión, cambio de canal, idioma e Info
+
+**Aprobación:** la persona respondió "oka los 3" (reconexión, 3 intentos, mensajes en español) y pidió "poder cambiarse entre canales, y poder navegar entre otras subcategorias". Después confirmó recordar el idioma y el botón Info dentro de este alcance. Esto adelanta parte de C11 (canal de eventos, reconexión y reintento) a C04, que sigue siendo el único paquete abierto.
+
+### Evidencia
+
+`playback.log` del 2026-12-01, leído con permiso. En vivo 2700 (Warner Channel) abrió y se reprodujo 40 s. A las 03:46:49 el proveedor respondió `HTTP error 404` al recargar la lista HLS (`hls: Failed to reload playlist 0`, dos veces). mpv gastó lo que tenía cargado y a las 03:47:06 escribió `event end-file reason=0 error=0`. Los 12 minutos siguientes, el estado fue `core-idle=yes` y la pantalla siguió en negro con "Pause". El addon solo escribe el `end-file` en el registro (`addon.cc`, `record_event`): ni el motor ni la interfaz se enteran. Otros dos canales en vivo (7509 y 7515) fallaron al abrir con `HTTP error 404`, y la interfaz mostró "libmpv failed to open".
+
+### In Scope
+
+Fin de la reproducción:
+
+- El addon guarda el último `end-file` que llega después de abrir (motivo y código) y lo entrega con un método nuevo. `play` y `stop` lo borran. Los `end-file` de `stop` y de una nueva apertura no cuentan.
+- `player:getStatus` agrega `ended: null | 'eof' | 'error'` y `stalled: boolean`. `stalled` vale `true` cuando, con el contenido abierto, `paused-for-cache` o `core-idle` siguen activos durante 15 s sin que la persona haya pausado.
+
+Recuperación (la conduce la interfaz):
+
+- **En vivo**, `ended` distinto de `null` o `stalled` dispara la reconexión: vuelve a llamar a `player:play` con el mismo contenido, hasta 3 intentos separados por 2, 4 y 8 s. Mientras tanto se muestra "Reconectando… (intento N de 3)". Si se recupera, el contador vuelve a cero. Si los 3 fallan: "Se perdió la señal del canal", con **Reintentar** y **Volver**.
+- **Película o episodio** con `ended = 'eof'`: el reproductor sale como con Volver, salvo que la tarjeta de siguiente episodio ya esté en curso (no cambia su lógica actual). Con `ended = 'error'` o `stalled`: "Se cortó la reproducción", con **Reintentar** (reabre y vuelve a la última posición conocida) y **Volver**.
+- **Falla al abrir** (`libmpv-open-failed`): "No se pudo abrir. Puede que el canal o el video no esté disponible en el proveedor", con **Reintentar** y **Volver**. En vivo, la apertura fallida no reintenta sola: un 404 al abrir no se arregla esperando.
+- Los mensajes nuevos van en español, aunque el resto del reproductor siga en inglés hasta R10. El texto técnico deja de mostrarse.
+- No cambia ninguna opción de red de mpv. El registro muestra que la red pasa por libcurl (`curl v: Opening`), así que es probable que `stream-lavf-o` con `reconnect` no actúe, pero no está comprobado. Se decide cuando haya evidencia.
+
+Cambio de canal (solo en vivo):
+
+- Botones **Canal anterior** y **Canal siguiente** en el OSD, y las teclas ↑ y ↓. Recorren la categoría del canal actual, en el orden de `catalog:list` y en forma circular. Cambiar de canal reemplaza la entrada del historial, para que Volver siga llevando a donde estaba la persona.
+- Botón **Canales**: abre un panel a la derecha con los canales de la categoría actual y, arriba, un selector con las categorías (`catalog:groups`). Elegir otra categoría muestra sus canales sin cortar lo que se reproduce; elegir un canal lo reproduce. Escape o el mismo botón lo cierran.
+- Con el panel abierto, el video se achica al espacio libre a la izquierda (modo de superficie nuevo, `panel`). La interfaz no se puede dibujar sobre la ventana nativa del video.
+- Se reutilizan `catalog:list` (con `groupTitle`, hasta 1000) y `catalog:groups`. No hay IPC de catálogo nuevo.
+
+Idioma recordado:
+
+- Al elegir una pista de audio o de subtítulos que trae idioma, la interfaz guarda ese idioma en `localStorage` (`lux.player.audioLang`, `lux.player.subtitleLang`). Elegir "Off" en subtítulos guarda que no se quieren.
+- `player:play` recibe esos idiomas opcionales y el motor los pasa como `alang` y `slang` (o `sid=no`) antes de abrir. Si el contenido no trae ese idioma, mpv elige como hoy.
+
+Info:
+
+- Botón **Info** en el OSD: un recuadro con velocidad de descarga, segundos cargados, resolución, códec de video, decodificación por hardware y cuadros perdidos. Se actualiza cada segundo con un IPC nuevo, `player:getStats`, que lee propiedades de mpv. No muestra direcciones ni datos de la cuenta. Tampoco muestra RAM: no ayuda a saber si el corte es de la red o del proveedor.
+
+### Out of Scope
+
+- Controles que flotan sobre el video (R11): requieren una ventana transparente encima de la ventana nativa. Se decide aparte.
+- Guía de programación y "ahora / después" (C15). Favoritos, ocultar, buscador y vistos recientemente (catálogo).
+- Cambiar automáticamente a otra fuente del mismo canal.
+- Navegación por teclado entre los controles (C17). Solo se agregan ↑ y ↓ para cambiar de canal.
+
+### Riesgos
+
+| Riesgo | Mitigación |
+|---|---|
+| Reconectar en bucle contra un proveedor que limita conexiones | 3 intentos con espera creciente y después se detiene. `stop` antes de cada intento |
+| `stalled` confunde una pausa de la persona con un corte | Solo cuenta con `pause=no` y el contenido abierto |
+| Un `end-file` viejo dispara una reconexión falsa | El addon lo borra en `play` y `stop`, y descarta los que no siguen a una apertura exitosa |
+| El panel deja poco espacio al video en ventanas angostas | Ancho fijo del panel. Por debajo de 900 px CSS, el panel oculta el video (modo oculto existente) |
+
 ## Controles afectados
 
 Ningún control se apaga ni se relaja. Durante el paquete se agregó a la política `src/renderer/hooks/useIdleOSD.ts`, tras la revisión.

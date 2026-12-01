@@ -100,3 +100,73 @@ Every OSD button MUST show an icon, a visible text label and a `title`. A disabl
 - GIVEN the player is the first screen in history
 - WHEN Back is activated
 - THEN the router MUST navigate to `/movies`
+
+### Requirement: Playback End Reaches The App
+
+The native session MUST keep the last `end-file` that follows a successful open, and `play` and `stop` MUST clear it. `player:getStatus` MUST report `ended` as `null`, `'eof'` or `'error'`, and `stalled` as `true` when the content is open, not paused by the person, and `paused-for-cache` or `core-idle` has stayed active for 15 s.
+
+#### Scenario: Live playlist disappears
+
+- GIVEN a live channel that opened
+- WHEN mpv reports `end-file` with reason 0
+- THEN `player:getStatus` MUST report `ended: 'eof'`
+
+#### Scenario: Stop is not an end
+
+- GIVEN content that opened
+- WHEN the person leaves the player
+- THEN no `ended` value MUST be reported for the next playback
+
+### Requirement: Live Reconnect And Clear Errors
+
+For live content, `ended` or `stalled` MUST start a reconnect: up to 3 new `player:play` calls for the same channel, after 2, 4 and 8 s, while "Reconectando… (intento N de 3)" is shown. A recovery MUST reset the count. After 3 failures the player MUST show "Se perdió la señal del canal" with Reintentar and Volver. A failed open MUST NOT reconnect by itself and MUST show "No se pudo abrir. Puede que el canal o el video no esté disponible en el proveedor" with Reintentar and Volver. For a movie or episode, `'eof'` MUST leave the player unless the next-episode card is running, and `'error'` or `stalled` MUST offer Reintentar, which reopens at the last known position. Technical engine text MUST NOT be shown.
+
+#### Scenario: Three failed reconnects
+
+- GIVEN a live channel that ended
+- WHEN three reconnects fail
+- THEN the player MUST show "Se perdió la señal del canal" with Reintentar and Volver
+- AND it MUST NOT try again by itself
+
+#### Scenario: Paused by the person
+
+- GIVEN live content paused by the person for a minute
+- THEN no reconnect MUST start
+
+### Requirement: Channel Switching From The Player
+
+For live content the OSD MUST offer previous channel, next channel and a Channels panel. Previous and next, and the Up and Down keys, MUST move through the current channel's category in `catalog:list` order and wrap around, replacing the history entry. The panel MUST list the category's channels with a category selector from `catalog:groups`; choosing a category MUST NOT stop playback and choosing a channel MUST play it. While the panel is open, the video surface MUST shrink to the free area beside it.
+
+#### Scenario: Next on the last channel
+
+- GIVEN the last channel of its category
+- WHEN next channel is activated
+- THEN the first channel of that category MUST play
+- AND Back MUST return to the screen before the player
+
+#### Scenario: Browse another category
+
+- GIVEN the Channels panel is open
+- WHEN the person selects another category
+- THEN the panel MUST list that category's channels
+- AND the current channel MUST keep playing
+
+### Requirement: Remembered Track Language
+
+Choosing an audio or subtitle track with a language MUST store that language, and choosing no subtitles MUST store that choice. `player:play` MUST pass the stored values so that mpv opens with `alang`, `slang` or `sid=no`. Content without that language MUST play with mpv's own choice.
+
+#### Scenario: Spanish audio remembered
+
+- GIVEN the person chose Spanish audio in a previous video
+- WHEN another video with Spanish and English audio opens
+- THEN the Spanish track MUST be selected
+
+### Requirement: Playback Info
+
+An Info button MUST show download speed, buffered seconds, resolution, video codec, hardware decoding and dropped frames, refreshed every second through `player:getStats`. It MUST NOT show addresses or account data.
+
+#### Scenario: Info open
+
+- GIVEN content is playing
+- WHEN Info is activated
+- THEN the values MUST come from mpv properties and refresh every second
