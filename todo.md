@@ -136,7 +136,7 @@ Autorización: "Repo privado, haz push. Autorizo la fase 1. Corrige las tres deb
       - [x] Causa no determinada por lectura. Hipótesis: `stream-lavf-o` con `reconnect`, motor libcurl de esta libmpv, proveedor
       - [x] Registro de reproducción redactado; `terminal=no`; sin URLs en consola
       - [x] Revisión independiente (dos pasadas; rediseño a lista cerrada)
-      - [ ] Commit, CI e instalador de diagnóstico
+      - [x] Commit `640fc42`, CI de Linux y Windows VERDE e instalador de diagnóstico
       - [ ] Permiso del usuario para leer solo `playback.log` y respuestas sobre el síntoma
   - Decisiones del 2026-11-30 ("a. ok b, ok c, ok d, ok"):
     - A: adelantar los arreglos de catálogo justo después de C04 (antes de C05). Incluye:

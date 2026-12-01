@@ -28,5 +28,5 @@
 
 - [x] 4.1 Registro de reproducción redactado, `terminal=no` y sin direcciones en consola
   - Revisión independiente, dos pasadas. La primera encontró filtraciones reales del primer diseño (servidores `.cc`, IPv6, contraseñas con espacios, nombres de contenido, rutas de Windows): se rediseñó a lista cerrada. La segunda no encontró una filtración alcanzable de la cuenta ni del servidor; sí de fragmentos de etiquetas, corregida junto con sus puntos menores. Esas últimas correcciones no tuvieron una tercera pasada
-- [ ] 4.2 Gates, commit, `ci-local.sh` y `ci-windows.sh`
+- [x] 4.2 Commit `640fc42`. Sobre él: `ci-local.sh` VERDE y `ci-windows.sh` VERDE, con 922 tests en cada uno, smoke en `win-unpacked` (incluido `playback-log`: mpv citó la cuenta en sus mensajes y el archivo conservó `curl error: HTTP error 403` sin ella) e instalador con SHA-256 `BA78051E71DB91F07AB7BEE6026D3918BFA412CEF06ADBE4A40E2811CCFF13EB`
 - [ ] 4.3 Leer el registro de una reproducción que falle y corregir la causa
