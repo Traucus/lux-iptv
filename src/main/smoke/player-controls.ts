@@ -88,6 +88,8 @@ async function exercise(
 ) {
   const opened = await engine.play({ url: files.audio, httpHeaders: {} });
   expectStep(opened.ok, 'open the generated audio');
+  // The playback log asks for these while something plays.
+  await until(() => 'time-pos' in engine.sample(), () => 'read the playback status', waitMs);
 
   const added = session.command?.(['audio-add', files.secondAudio, 'auto']) !== false;
   expectStep(added, 'add a second audio track');

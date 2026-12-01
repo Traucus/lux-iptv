@@ -11,6 +11,7 @@ import {
   PlayerStopInputSchema,
 } from '../../../shared/schemas/player.js';
 import { createLibmpvEngine, type LibmpvEngine } from '../../player/libmpv-engine.js';
+import { createPlaybackRecorder } from '../../player/playback-log.js';
 import { invalidInput, registerPlayerControlHandlers } from './player-controls.js';
 
 /**
@@ -32,6 +33,8 @@ export interface PlayerHandlerDeps {
   mainWindow?: BrowserWindow;
   libmpvEngine?: LibmpvEngine;
   pickSubtitleFile?: () => Promise<string | null>;
+  /** Redacted diagnostics of each playback. Off when absent. */
+  playbackLogPath?: string;
 }
 
 function notFound(message: string): IpcResult<never> {
@@ -100,6 +103,9 @@ function parseHttpHeaders(raw: string | null): Record<string, string> {
 
 export function registerPlayerHandlers(ipcMain: IpcMain, deps: PlayerHandlerDeps): void {
   const engine = deps.libmpvEngine ?? createLibmpvEngine();
+  const recorder = deps.playbackLogPath
+    ? createPlaybackRecorder({ filePath: deps.playbackLogPath, source: engine })
+    : null;
   // ─── player:getSource ──────────────────────────────────────────────────
   // getSource is format/metadata only; happy-path playback is origin URL via in-process libmpv player:play.
   ipcMain.handle('player:getSource', async (_event, input: unknown) => {
@@ -136,16 +142,19 @@ export function registerPlayerHandlers(ipcMain: IpcMain, deps: PlayerHandlerDeps
     }
     const nativeWindowHandle = deps.mainWindow?.getNativeWindowHandle();
     const playUrl = row.url;
+    const httpHeaders = parseHttpHeaders(row.http_headers);
+    const recorded = recorder?.begin({ type, id, url: playUrl, headers: httpHeaders });
     const result = await engine.play({
       url: playUrl,
-      httpHeaders: parseHttpHeaders(row.http_headers),
+      httpHeaders,
       profile: type === 'live' ? 'live' : 'vod',
       ...(nativeWindowHandle ? { nativeWindowHandle } : {}),
     });
+    recorded?.opened(result.ok, result.ok ? undefined : result.error.details.kind);
+    // The address carries the account: it never goes to the console.
     console.info('[player:play]', {
       type,
       id,
-      url: playUrl,
       hasHwnd: Boolean(nativeWindowHandle),
       ok: result.ok,
       error: result.ok ? undefined : result.error,
@@ -162,6 +171,7 @@ export function registerPlayerHandlers(ipcMain: IpcMain, deps: PlayerHandlerDeps
       return invalidInput(parsed.error.issues);
     }
     await engine.stop();
+    recorder?.end();
     return { data: { stopped: true } };
   });
 

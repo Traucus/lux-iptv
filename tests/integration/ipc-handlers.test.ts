@@ -14,6 +14,8 @@ describe('ipc handlers', () => {
     // and player handlers expect a real DB so we hand them the test's
     // in-memory SQLite handle.
     vi.doMock('electron', () => ({
+      // Only the playback log asks for a folder; no test here starts playback.
+      app: { getPath: () => 'unused-user-data' },
       ipcMain: {
         handle: (channel: string, handler: (event: unknown, input: unknown) => Promise<unknown>) => {
           capturedChannels.push(channel);

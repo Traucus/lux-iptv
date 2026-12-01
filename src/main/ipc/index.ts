@@ -1,5 +1,6 @@
 import type { BrowserWindow } from 'electron';
-import { dialog, ipcMain } from 'electron';
+import { app, dialog, ipcMain } from 'electron';
+import { join } from 'node:path';
 import type { IngestOrchestrator } from '../services/ingest-orchestrator.js';
 import type { TmdbKeyVault } from '../services/tmdb-key.js';
 import type { SqlJsCompatDb } from '../db/sqljs-adapter.js';
@@ -62,6 +63,7 @@ export function registerHandlers(deps: HandlerDeps): void {
     db: deps.db,
     mainWindow: deps.mainWindow,
     pickSubtitleFile: () => showSubtitleDialog(deps.mainWindow),
+    playbackLogPath: join(app.getPath('userData'), 'logs', 'playback.log'),
   });
   registerConfigHandlers(ipcMain, deps.configService);
   registerEpgHandlers(ipcMain, {

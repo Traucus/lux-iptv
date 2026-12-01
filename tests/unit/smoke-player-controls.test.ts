@@ -52,7 +52,7 @@ function fakeAddon(fault?: Fault) {
       }
       return true;
     },
-    getProperty: (name: string) => properties.get(name),
+    getProperty: (name: string) => (name === 'time-pos' ? '0.000000' : properties.get(name)),
   };
   return { calls, addon: { create: () => session, selfTest: () => ({ ok: true }) } };
 }

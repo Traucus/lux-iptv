@@ -24,9 +24,12 @@ export interface LibmpvBinding {
   getProperty?(name: string): string | number | undefined;
   command?(args: Array<string | number>): boolean | void;
   setSurface?(rect: SurfaceRect): void;
+  /** Messages mpv produced since the last call. They may contain addresses. */
+  drainLog?(): string[];
 }
 
 export type NativeSession = {
+  drainLog?: NonNullable<LibmpvBinding['drainLog']>;
   play: LibmpvBinding['play'];
   stop: LibmpvBinding['stop'];
   setOptions?: NonNullable<LibmpvBinding['setOptions']>;
@@ -79,6 +82,7 @@ function sessionFromAddon(addon: NativeAddon): NativeSession | null {
       getProperty: addon.getProperty,
       command: addon.command,
       setSurface: addon.setSurface,
+      drainLog: addon.drainLog,
     };
   }
   return null;
@@ -117,6 +121,9 @@ export function createForwardingBinding(getSession: () => NativeSession | null):
     },
     setSurface(rect: SurfaceRect): void {
       getSession()?.setSurface?.(rect);
+    },
+    drainLog(): string[] {
+      return getSession()?.drainLog?.() ?? [];
     },
   };
 }

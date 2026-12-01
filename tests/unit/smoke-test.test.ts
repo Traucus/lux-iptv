@@ -129,6 +129,7 @@ describe('production checks', () => {
       'native-addon',
       'libmpv',
       'player-controls',
+      'playback-log',
       'renderer',
     ]);
   });

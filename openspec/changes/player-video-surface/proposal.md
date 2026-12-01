@@ -56,6 +56,23 @@ Verificación:
 - Pantallas de catálogo (C14).
 - Idioma de la interfaz: los textos nuevos siguen en inglés, como el resto del reproductor.
 
+## Alcance agregado tras la prueba (2026-11-30)
+
+La persona informa que muchos canales, series y películas no se ven y que otros se congelan antes de 2 segundos. La causa no se puede determinar leyendo el código. Hipótesis sin confirmar: las opciones `reconnect` de `stream-lavf-o`; el motor de red libcurl que trae esta `libmpv`; rechazo o límite de conexiones del proveedor; decodificación o salida de video.
+
+Se agrega un registro de diagnóstico. Adelanta los logs redactados y `terminal=no` de C05, y la escucha de mensajes de mpv que C11 necesita:
+
+- mpv no imprime nada en consola; entrega sus mensajes a la app, que cada segundo los guarda junto con el estado de la reproducción en `logs/playback.log` dentro de la carpeta de datos.
+- Del texto de mpv solo se escriben números y palabras de diagnóstico de una lista cerrada (`playback-vocabulary.ts`); el resto se oculta. Antes se ocultan los datos de la cuenta reproducida, por si coinciden con una palabra o un número. Las líneas con etiquetas o pistas del contenido se descartan. La primera versión intentaba detectar lo sensible y la revisión demostró que filtraba servidores, IPv6, rutas, nombres de contenido y contraseñas con espacios.
+- Riesgo que queda: un dato de **otro** servidor que sea solo un número, o una palabra de la lista, y que mpv escriba como palabra suelta (dentro de una dirección o una ruta queda oculto); y fragmentos sueltos de un título formados por palabras comunes o números, en un mensaje que no se reconozca como descripción del contenido. No son garantías sobre el nombre del contenido.
+- Si se sale del reproductor mientras abre, el bloque del registro termina sin la línea `open ok=`.
+- Los mensajes se guardan antes de consultar el estado, y el estado no se consulta mientras el contenido abre. La consulta es síncrona: si mpv se bloquea puede detener la aplicación; los mensajes anteriores quedan guardados.
+- Fuera de este cambio (C05): `ipc/handlers/ingest.ts` sigue imprimiendo en consola la dirección del servidor o de la lista al ingerir. No va al registro.
+- El archivo se limita en tamaño y conserva una sola copia anterior.
+- La consola de la app deja de mostrar la dirección reproducida.
+
+No cambia ninguna opción de red ni de decodificación: primero hay que ver qué falla.
+
 ## Controles afectados
 
 Ningún control se apaga ni se relaja. Durante el paquete se agregó a la política `src/renderer/hooks/useIdleOSD.ts`, tras la revisión.

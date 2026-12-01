@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <deque>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -71,6 +72,19 @@ struct mpv_event {
 };
 
 typedef mpv_event *(*mpv_wait_event_fn)(mpv_handle *, double);
+typedef int (*mpv_request_log_messages_fn)(mpv_handle *, const char *);
+
+// Leading fields of the event payloads in libmpv's client API.
+struct mpv_event_log_message {
+  const char *prefix;
+  const char *level;
+  const char *text;
+};
+
+struct mpv_event_end_file {
+  int reason;
+  int error;
+};
 
 struct MpvApi {
   mpv_create_fn create = nullptr;
@@ -85,9 +99,12 @@ struct MpvApi {
   mpv_free_node_contents_fn free_node_contents = nullptr;
   mpv_terminate_destroy_fn terminate_destroy = nullptr;
   mpv_wait_event_fn wait_event = nullptr;
+  mpv_request_log_messages_fn request_log_messages = nullptr;
 };
 
 static MpvApi g_api;
+// Messages kept until the app collects them; older ones are dropped first.
+static constexpr size_t kMaxLogLines = 3000;
 static constexpr int kNetworkTimeoutSec = 30;
 static constexpr int kOpenWaitSec = 32;
 #ifdef _WIN32
@@ -144,6 +161,8 @@ static bool load_libmpv() {
   g_api.free_node_contents = reinterpret_cast<mpv_free_node_contents_fn>(sym("mpv_free_node_contents"));
   g_api.terminate_destroy = reinterpret_cast<mpv_terminate_destroy_fn>(sym("mpv_terminate_destroy"));
   g_api.wait_event = reinterpret_cast<mpv_wait_event_fn>(sym("mpv_wait_event"));
+  g_api.request_log_messages =
+      reinterpret_cast<mpv_request_log_messages_fn>(sym("mpv_request_log_messages"));
   return g_api.create && g_api.initialize && g_api.command && g_api.terminate_destroy && g_api.wait_event;
 }
 
@@ -237,6 +256,7 @@ class Session : public Napi::ObjectWrap<Session> {
       InstanceMethod("getProperty", &Session::GetProperty),
       InstanceMethod("command", &Session::Command),
       InstanceMethod("setSurface", &Session::SetSurface),
+      InstanceMethod("drainLog", &Session::DrainLog),
     });
   }
 
@@ -282,6 +302,34 @@ class Session : public Napi::ObjectWrap<Session> {
     bool visible = false;
   };
   Surface surface_;
+  std::mutex log_mu_;
+  std::deque<std::string> log_;
+  size_t log_dropped_ = 0;
+
+  void push_log(std::string line) {
+    while (!line.empty() && (line.back() == '\n' || line.back() == '\r')) line.pop_back();
+    std::lock_guard<std::mutex> lock(log_mu_);
+    if (log_.size() >= kMaxLogLines) {
+      log_.pop_front();
+      log_dropped_++;
+    }
+    log_.push_back(std::move(line));
+  }
+
+  void record_event(const mpv_event *ev) {
+    if (ev->event_id == 2 && ev->data) {
+      const auto *message = static_cast<const mpv_event_log_message *>(ev->data);
+      if (message->prefix && message->level && message->text) {
+        push_log(std::string(message->prefix) + " " + message->level + ": " + message->text);
+      }
+    } else if (ev->event_id == 7 && ev->data) {
+      const auto *end = static_cast<const mpv_event_end_file *>(ev->data);
+      push_log("event end-file reason=" + std::to_string(end->reason) +
+               " error=" + std::to_string(end->error));
+    } else if (ev->event_id == 8) {
+      push_log("event file-loaded");
+    }
+  }
 #ifdef _WIN32
   HWND embed_ = nullptr;
 
@@ -310,6 +358,8 @@ class Session : public Napi::ObjectWrap<Session> {
     g_api.set_option_string(ctx_, "load-scripts", "no");
     g_api.set_option_string(ctx_, "ytdl", "no");
     g_api.set_option_string(ctx_, "osc", "no");
+    // Tags name the content, and the app never shows them.
+    g_api.set_option_string(ctx_, "display-tags", "");
     // The application owns the mouse and the keyboard.
     g_api.set_option_string(ctx_, "input-default-bindings", "no");
     g_api.set_option_string(ctx_, "input-vo-keyboard", "no");
@@ -353,6 +403,7 @@ class Session : public Napi::ObjectWrap<Session> {
       while (pump_run_ && ctx_ && g_api.wait_event) {
         mpv_event *ev = g_api.wait_event(ctx_, 0.05);
         if (!ev || ev->event_id == 0) continue;
+        record_event(ev);
         if (ev->event_id == 8) {
           std::lock_guard<std::mutex> lock(mu_);
           open_ = OpenState::Loaded;
@@ -401,18 +452,15 @@ class Session : public Napi::ObjectWrap<Session> {
       if (embed_) {
         g_api.set_option_string(ctx_, "vo", "gpu");
       }
-      g_api.set_option_string(ctx_, "terminal", "yes");
-      g_api.set_option_string(ctx_, "msg-level", "all=v,curl=debug,ffmpeg=debug");
-      g_api.set_option_string(ctx_, "network-timeout", std::to_string(kNetworkTimeoutSec).c_str());
     }
 #else
     (void)parent_hwnd;
+#endif
     if (g_api.set_option_string) {
-      g_api.set_option_string(ctx_, "terminal", "yes");
-      g_api.set_option_string(ctx_, "msg-level", "all=v");
+      // Nothing is printed: mpv's messages name the stream, which names the account.
+      g_api.set_option_string(ctx_, "terminal", "no");
       g_api.set_option_string(ctx_, "network-timeout", std::to_string(kNetworkTimeoutSec).c_str());
     }
-#endif
     const int init = g_api.initialize(ctx_);
     std::fprintf(stderr, "[lux-libmpv] initialize=%d\n", init);
     std::fflush(stderr);
@@ -422,6 +470,7 @@ class Session : public Napi::ObjectWrap<Session> {
       return false;
     }
     initialized_ = true;
+    if (g_api.request_log_messages) g_api.request_log_messages(ctx_, "v");
     start_pump();
     return true;
   }
@@ -442,8 +491,6 @@ class Session : public Napi::ObjectWrap<Session> {
       }
       if (!joined.empty()) {
         g_api.set_option_string(ctx_, "http-header-fields", joined.c_str());
-        std::fprintf(stderr, "[lux-libmpv] headers=%s\n", joined.c_str());
-        std::fflush(stderr);
       }
     }
     void *parent_hwnd = nullptr;
@@ -453,7 +500,7 @@ class Session : public Napi::ObjectWrap<Session> {
     }
 #endif
     if (!ensure_initialized(parent_hwnd)) {
-      std::fprintf(stderr, "[lux-libmpv] initialize failed url=%s\n", url.c_str());
+      std::fprintf(stderr, "[lux-libmpv] initialize failed\n");
       std::fflush(stderr);
       return Napi::Boolean::New(env, false);
     }
@@ -463,7 +510,7 @@ class Session : public Napi::ObjectWrap<Session> {
     }
     const char *cmd[] = {"loadfile", url.c_str(), nullptr};
     const int loaded = g_api.command(ctx_, cmd);
-    std::fprintf(stderr, "[lux-libmpv] loadfile=%d url=%s\n", loaded, url.c_str());
+    std::fprintf(stderr, "[lux-libmpv] loadfile=%d\n", loaded);
     std::fflush(stderr);
     if (loaded < 0) return Napi::Boolean::New(env, false);
     Napi::Promise::Deferred deferred = Napi::Promise::Deferred::New(env);
@@ -512,6 +559,24 @@ class Session : public Napi::ObjectWrap<Session> {
     if (!raw) return env.Undefined();
     Napi::String out = Napi::String::New(env, raw);
     if (g_api.free) g_api.free(raw);
+    return out;
+  }
+
+  Napi::Value DrainLog(const Napi::CallbackInfo &info) {
+    Napi::Env env = info.Env();
+    std::deque<std::string> lines;
+    size_t dropped = 0;
+    {
+      std::lock_guard<std::mutex> lock(log_mu_);
+      lines.swap(log_);
+      std::swap(dropped, log_dropped_);
+    }
+    Napi::Array out = Napi::Array::New(env);
+    uint32_t n = 0;
+    if (dropped > 0) {
+      out.Set(n++, Napi::String::New(env, "(" + std::to_string(dropped) + " lines dropped)"));
+    }
+    for (const auto &line : lines) out.Set(n++, Napi::String::New(env, line));
     return out;
   }
 

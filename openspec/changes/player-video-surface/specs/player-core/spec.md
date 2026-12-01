@@ -69,6 +69,17 @@ Main MUST open the file dialog, limited to `.srt` and `.ass`, and pass the chose
 - WHEN the person cancels the dialog
 - THEN nothing MUST change and no error MUST show
 
+### Requirement: Redacted Playback Log
+
+libmpv MUST NOT print to the console. While something plays, the app MUST append libmpv's messages to `logs/playback.log` in the user data directory and, once the stream has opened, a status line each second. Message text MUST be filtered by allowlist: only numbers and listed diagnostic words may be written, and everything else MUST be hidden, after hiding the account data of the played address and headers. mpv MUST be told to print no tags. Lines that describe the content or a local file (mpv's player information messages, tags, track listings) and very long lines MUST be dropped, and everything after the start of a local path MUST be hidden. Of the played address only the scheme and file kind MAY be written, and of the headers only their names. Messages MUST be on disk before the status is requested. The file MUST be size limited, with at most one previous copy. A log failure MUST NOT affect playback. The app MUST NOT print the played address to its console.
+
+#### Scenario: Message that names the account
+
+- GIVEN a stream address that carries a username and a password
+- WHEN libmpv reports an error that quotes that address
+- THEN the line written MUST keep the error text
+- AND it MUST NOT contain the username, the password or the server name
+
 ### Requirement: Readable OSD And Exits
 
 Every OSD button MUST show an icon, a visible text label and a `title`. A disabled button MUST look disabled. Lists MUST be large enough to show several options, and the OSD MUST NOT hide while one is open or while a notice is shown. A move event that repeats the last known pointer position MUST NOT show the OSD. A list whose options disappear MUST close. A button MUST enter and leave exclusive fullscreen; Escape MUST close an open list, or otherwise leave fullscreen. Back MUST leave fullscreen and return to the previous screen, or to the list of that content type when there is none. The top bar MUST show the content title.

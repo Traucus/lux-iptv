@@ -160,6 +160,8 @@ The checks MUST cover: the database in the main process, the same database from 
 
 The checks MUST also drive the product's player engine against the packaged libmpv with null video and audio output: open a generated audio file, add a second audio track and a subtitle file whose name has non-ASCII characters, change the audio track, turn the subtitle off and on, and apply every aspect option, reading each result back from mpv. Generated files MUST stay in the smoke data directory.
 
+The checks MUST also request a stream from a local server that rejects it, with made-up credentials, and confirm that the redacted playback log reports the HTTP status and contains neither the credentials nor the server address.
+
 A native call that blocks the main process cannot be interrupted from inside the app; the caller of the smoke test MUST set its own time limit.
 
 #### Scenario: libmpv from another folder

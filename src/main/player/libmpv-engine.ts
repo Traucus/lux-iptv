@@ -36,7 +36,28 @@ export type LibmpvEngine = {
   seek(time: number): void;
   getStatus(): { currentTime: number; duration: number; buffered: number };
   setSurface(rect: SurfaceRect): void;
+  /** For the playback log. Raw text: redact before writing it anywhere. */
+  readLog(): string[];
+  sample(): Record<string, string>;
 };
+
+/** What tells a network stall from a decoder or video output problem. */
+const STATUS_PROPERTIES = [
+  'time-pos',
+  'pause',
+  'paused-for-cache',
+  'core-idle',
+  'demuxer-cache-duration',
+  'cache-speed',
+  'file-format',
+  'video-format',
+  'audio-codec-name',
+  'hwdec-current',
+  'current-vo',
+  'decoder-frame-drop-count',
+  'frame-drop-count',
+  'avsync',
+] as const;
 
 export function libmpvPlaybackOptions(
   profile: LibmpvPlaybackProfile,
@@ -124,6 +145,17 @@ export function createLibmpvEngine(binding: LibmpvBinding = createNativeLibmpvBi
     },
     setSurface(rect: SurfaceRect): void {
       binding.setSurface?.(rect);
+    },
+    readLog(): string[] {
+      return binding.drainLog?.() ?? [];
+    },
+    sample(): Record<string, string> {
+      const status: Record<string, string> = {};
+      for (const name of STATUS_PROPERTIES) {
+        const value = binding.getProperty?.(name);
+        if (value !== undefined) status[name] = String(value);
+      }
+      return status;
     },
   };
 }

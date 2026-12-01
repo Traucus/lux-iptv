@@ -22,4 +22,11 @@
 - [x] 3.3 Linux: 83 archivos y 843 tests; lint 0 errores y 17 advertencias; cobertura de líneas 80,76 % (antes 78,64), ramas 83,52 % (80,91), funciones 77,03 % (70,29)
 - [x] 3.4 Revisión por un agente que no implementó. Primera pasada: sin bloqueantes; corregidos sus puntos 1 a 4 y 6, y el mouse quieto. Los puntos 5, 7 y 8 quedan en "Límites conocidos". Segunda pasada: sin bloqueantes ni defectos nuevos; corregidas sus observaciones de documentos
 - [x] 3.5 Commits `ac4215a` (política) y `b290be5` (producto). Sobre `b290be5`: `ci-local.sh` VERDE y `ci-windows.sh` VERDE, con 843 tests en cada uno, los siete chequeos del smoke en `win-unpacked` (incluido `player-controls`) e instalador con SHA-256 `28F3D40D76FF379B917EA825789AA1E2046B0FB1D8A9486DC3230B60D88A278B`
-- [ ] 3.6 Prueba de la persona en Windows (hasta entonces, PARCIAL)
+- [ ] 3.6 Prueba de la persona en Windows (hasta entonces, PARCIAL). 2026-11-30: informa contenido que no se ve o se congela antes de 2 segundos
+
+## 4. Diagnóstico de la congelación
+
+- [x] 4.1 Registro de reproducción redactado, `terminal=no` y sin direcciones en consola
+  - Revisión independiente, dos pasadas. La primera encontró filtraciones reales del primer diseño (servidores `.cc`, IPv6, contraseñas con espacios, nombres de contenido, rutas de Windows): se rediseñó a lista cerrada. La segunda no encontró una filtración alcanzable de la cuenta ni del servidor; sí de fragmentos de etiquetas, corregida junto con sus puntos menores. Esas últimas correcciones no tuvieron una tercera pasada
+- [ ] 4.2 Gates, commit, `ci-local.sh` y `ci-windows.sh`
+- [ ] 4.3 Leer el registro de una reproducción que falle y corregir la causa

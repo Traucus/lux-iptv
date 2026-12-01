@@ -131,7 +131,21 @@ Autorización: "Repo privado, haz push. Autorizo la fase 1. Corrige las tres deb
       - [x] Corregir: salida nula del smoke, "Watch Now" tapado, aviso que no se ve, lista que queda abierta sin pistas, mouse quieto que reabre el OSD, tests débiles
       - [x] Segunda pasada sin bloqueantes; corregidos sus textos
       - [x] Commit y CI de Linux y Windows sobre el commit (VERDE los dos sobre `b290be5`)
-    - [ ] 4.h Prueba del usuario en Windows
+    - [ ] 4.h Prueba del usuario en Windows. 2026-11-30: muchos canales, series y películas no se ven; otros se congelan antes de 2 segundos. Los 9 puntos no se informaron
+    - [ ] 4.i Diagnóstico de la congelación (adelanta logs redactados de C05 y parte de eventos de C11)
+      - [x] Causa no determinada por lectura. Hipótesis: `stream-lavf-o` con `reconnect`, motor libcurl de esta libmpv, proveedor
+      - [x] Registro de reproducción redactado; `terminal=no`; sin URLs en consola
+      - [x] Revisión independiente (dos pasadas; rediseño a lista cerrada)
+      - [ ] Commit, CI e instalador de diagnóstico
+      - [ ] Permiso del usuario para leer solo `playback.log` y respuestas sobre el síntoma
+  - Decisiones del 2026-11-30 ("a. ok b, ok c, ok d, ok"):
+    - A: adelantar los arreglos de catálogo justo después de C04 (antes de C05). Incluye:
+      - Tarjetas superpuestas y lista de categorías en texto
+      - Norma pedida el 2026-11-30: en toda la app, incluido Inicio, el desplazamiento de Series (flechas, sin barra horizontal)
+      - Pedido el 2026-11-30: "recientes" muestra contenido antiguo. Causas: `catalog.ts:58` ordena por nombre y `persist.ts:108` guarda la hora de importación y descarta la fecha `added` del proveedor. Con M3U sin fecha no se puede saber qué es reciente
+    - B: toda la interfaz en español, como cambio aparte junto con A
+    - C: borrar `@electron/rebuild` y `scripts/dev-electron.sh`
+    - D: descargar el navegador de Playwright, ejecutar E2E y permitir el comando
 
 ---
 
