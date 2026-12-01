@@ -1,38 +1,25 @@
-id: c03-platform-and-verifiable-build
+id: c04-player-video-surface
 allowed:
   - todo.md
   - .harness/policies/current.yml
-  - openspec/changes/platform-and-verifiable-build/**
-  # Cierre: destino del archivado y registro de los hallazgos de la prueba
-  - openspec/changes/archive/2026-11-30-platform-and-verifiable-build/**
-  - docs/planning/PLAN-REMEDIACION.md
+  - openspec/changes/player-video-surface/**
+  - openspec/specs/player-core/spec.md
   - openspec/specs/desktop-shell/spec.md
-  - openspec/specs/windows-build/spec.md
   - openspec/specs/SPEC-HEALTH.md
-  - package.json
-  - package-lock.json
-  - .nvmrc
-  - .gitignore
-  - README.md
-  - playwright.config.ts
-  - scripts/build-main.mjs
-  - scripts/fetch-libmpv.mjs
-  - scripts/libmpv-artifact.json
-  - scripts/rebuild-libmpv.cjs
-  - installer/installer.nsh
-  - native/lux-libmpv/binding.gyp
+  - docs/planning/CHECKLIST.md
   - native/lux-libmpv/src/addon.cc
-  - native/lux-libmpv/src/self_test.h
-  - src/main/index.ts
-  # Agregada durante el paquete: el smoke fija su carpeta temporal antes de app.ready
-  - src/main/entry.cjs
+  - src/main/player/**
+  - src/main/ipc/handlers/player.ts
+  - src/main/ipc/handlers/player-controls.ts
+  - src/main/ipc/index.ts
   - src/main/smoke/**
-  - src/main/workers/smoke-worker.ts
-  - src/renderer/index.html
+  - src/preload/index.ts
+  - src/renderer/lib/api.ts
+  - src/shared/player-chrome.ts
+  - src/shared/schemas/player.ts
+  - src/renderer/features/player/PlayerPage.tsx
+  - src/renderer/features/player/player-chrome.ts
+  - src/renderer/components/organisms/VideoPlayer.tsx
+  - src/renderer/components/organisms/video-player/**
+  - src/renderer/components/molecules/osd/**
   - tests/**
-  # CI local de Windows: control, va en commit de proceso
-  - scripts/ci-windows.sh
-  - scripts/ci-windows.ps1
-  - scripts/ci-local.sh
-  - docs/harness/README.md
-  - AGENTS.md

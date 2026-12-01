@@ -119,7 +119,15 @@ Autorización: "Repo privado, haz push. Autorizo la fase 1. Corrige las tres deb
       - [x] Commits en orden: controles de Windows, producto, controles de Linux. CI de Linux y Windows sobre la punta
     - [x] 3.g Instalación probada por el usuario: se instaló sin problemas y reprodujo video
     - [x] 3.h Registrar la prueba, anotar sus hallazgos en el plan y archivar C03 (commit de proceso)
-  - [ ] C04 `player-video-surface` (spec, política, tests, implementación, revisión, CI Linux y Windows, instalador para probar)
+  - [ ] C04 `player-video-surface`
+    - [ ] 4.a Política y spec
+    - [ ] 4.b Tests que fallan
+    - [ ] 4.c Superficie de video: addon, motor, IPC y hook del renderer
+    - [ ] 4.d Pistas, formato de pantalla y subtítulo desde archivo
+    - [ ] 4.e Controles: iconos con texto, listas grandes, pantalla completa, Volver y título real
+    - [ ] 4.f Smoke `player-controls` (cambia pistas y formato en la libmpv real)
+    - [ ] 4.g Gates, revisión independiente, commit, CI Linux y Windows
+    - [ ] 4.h Prueba del usuario en Windows
 
 ---
 
