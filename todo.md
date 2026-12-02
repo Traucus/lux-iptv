@@ -191,7 +191,15 @@ Anotar aquí cada mejora o problema que informe, con su número. Se marca solo c
 - [ ] R19 Cambiar de canal y navegar categorías desde el reproductor. C04 (4.j)
 - [ ] R20 Recordar idioma de audio y subtítulos. C04 (4.j)
 - [ ] R21 Botón Info con datos de la conexión. C04 (4.j)
+- [ ] R22 Datos de TMDB (2026-12-01): el usuario guardó su clave, pero la ficha de "Sr." (VOD DOCUMENTALES) sigue con "No enriched metadata available". Causa en el código: solo las grillas de Películas, Series y "ver todo" ponen títulos en la cola (`useEnrichedPosters.ts:42`); la ficha, Inicio y la búsqueda solo leen. Además, el preprocesador no quita comillas (`"Sr."`); puede que la búsqueda falle, sin confirmar. Prueba pedida: abrir la categoría en una grilla, esperar un minuto y volver a la ficha. Corrección: la ficha pide sus datos al abrirse. Va al paquete de catálogo, con spec antes
 - Fuera del plan por decisión del 2026-12-01: grabación
+
+## Para retomar (2026-12-01, antes de reiniciar el PC)
+
+- C04 ampliado: commits `2416b0c` (producto) y `7478642` (evidencia), con push a `feat/lux-iptv-player-mpv`. CI Linux y Windows VERDE
+- Instalador en `C:\Users\felip\lux-ci\artifacts\2416b0cd0d5d\Lux IPTV Setup 0.1.0.exe`, SHA-256 `8BD99FC5…EFD987`
+- Pendiente del usuario: la prueba 5.10 (cortar la red, cambiar de canal y categoría, idioma, Info), probar R1–R4, decidir R11 y probar R22
+- Siguiente paso: con los resultados, cerrar o archivar C04; después escribir la spec del paquete de catálogo (R6–R9, R12, R13, R15, R17, R18, R22) y la de la interfaz en español (R10)
 
 ---
 
