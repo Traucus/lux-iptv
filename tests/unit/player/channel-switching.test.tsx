@@ -161,7 +161,8 @@ describe('a cut reported by mpv', () => {
     mocks.player.getStatus.mockResolvedValue({
       data: { currentTime: 40, duration: 0, buffered: 0, fullscreen: false, ended: 'eof', stalled: false },
     } as never);
-    const onReopen = vi.fn().mockResolvedValue(true);
+    // The first reconnect is immediate: keep it pending to see the message.
+    const onReopen = vi.fn(() => new Promise<boolean>(() => undefined));
     render(<VideoPlayer source={live(12)} onReopen={onReopen} />);
     await waitFor(() => expect(screen.getByTestId('recovery-reconnecting')).toHaveTextContent('intento 1 de 3'));
     await waitFor(() =>

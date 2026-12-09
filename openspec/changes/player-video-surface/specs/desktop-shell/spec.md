@@ -8,6 +8,8 @@
 
 It MUST also request a stream from a local server that rejects it, with made-up credentials, and confirm that the redacted playback log reports the HTTP status and contains neither the credentials nor the server address.
 
+It MUST also play a live panel address from a local server that never answers `.ts` and serves media at `.m3u8`, on a session that has not played before, and confirm that the HLS fallback opens within 20 s.
+
 #### Scenario: A change is not applied
 
 - GIVEN mpv does not report the requested track as selected

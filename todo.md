@@ -194,6 +194,16 @@ Anotar aquí cada mejora o problema que informe, con su número. Se marca solo c
 - [ ] R22 Datos de TMDB (2026-12-01): el usuario guardó su clave, pero la ficha de "Sr." (VOD DOCUMENTALES) sigue con "No enriched metadata available". Causa en el código: solo las grillas de Películas, Series y "ver todo" ponen títulos en la cola (`useEnrichedPosters.ts:42`); la ficha, Inicio y la búsqueda solo leen. Además, el preprocesador no quita comillas (`"Sr."`); puede que la búsqueda falle, sin confirmar. Prueba pedida: abrir la categoría en una grilla, esperar un minuto y volver a la ficha. Corrección: la ficha pide sus datos al abrirse. Va al paquete de catálogo, con spec antes
 - Fuera del plan por decisión del 2026-12-01: grabación
 
+## Prueba del 2026-12-08 y formato en vivo (plan aprobado)
+
+- Prueba de `2416b0c`: la reconexión y el cambio de canal funcionan; tres canales se cortaron y volvieron (404 del proveedor al recargar la lista HLS). No cierra C04
+- [ ] 6.1 Tests que fallan
+- [ ] 6.2 Main: TS con respaldo HLS, límite de red, formato en Info
+- [ ] 6.3 Interfaz: ajuste, memoria por canal, primer reintento inmediato
+- [ ] 6.4 Smoke `live-format`
+- [ ] 6.5 Gates, revisión, commit, push, CI, instalador
+- [ ] 6.6 Prueba del usuario
+
 ## Para retomar (2026-12-01, antes de reiniciar el PC)
 
 - C04 ampliado: commits `2416b0c` (producto) y `7478642` (evidencia), con push a `feat/lux-iptv-player-mpv`. CI Linux y Windows VERDE

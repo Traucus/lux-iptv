@@ -61,6 +61,42 @@ describe('usePlaybackRecovery', () => {
     expect(result.current.recovery).toEqual({ phase: 'idle' });
   });
 
+  it('waits before the first reconnect when it is cut again right after recovering', async () => {
+    const onReopen = vi.fn().mockResolvedValue(true);
+    const { result } = renderHook(() => usePlaybackRecovery({ sourceType: 'live', onReopen }));
+    const cut = () => act(() => result.current.report({ ended: 'eof', stalled: false, currentTime: 1 }));
+    cut();
+    await advance(0);
+    expect(onReopen).toHaveBeenCalledTimes(1);
+
+    await advance(3000);
+    cut();
+    await advance(1999);
+    expect(onReopen).toHaveBeenCalledTimes(1);
+    await advance(1);
+    expect(onReopen).toHaveBeenCalledTimes(2);
+  });
+
+  it('recovers a requested reopen that fails, but not after the person left', async () => {
+    const onReopen = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true);
+    const mounted = renderHook(() => usePlaybackRecovery({ sourceType: 'live', onReopen }));
+    await act(async () => {
+      await mounted.result.current.reopenOrRecover();
+    });
+    await advance(0);
+    expect(onReopen).toHaveBeenCalledTimes(2);
+
+    let finish: (ok: boolean) => void = () => undefined;
+    const pending = vi.fn(() => new Promise<boolean>((resolve) => (finish = resolve)));
+    const left = renderHook(() => usePlaybackRecovery({ sourceType: 'live', onReopen: pending }));
+    const asked = left.result.current.reopenOrRecover();
+    left.unmount();
+    finish(false);
+    await asked;
+    await advance(60_000);
+    expect(pending).toHaveBeenCalledTimes(1);
+  });
+
   it('leaves the player when a movie reaches its end', () => {
     const onFinished = vi.fn();
     const onReopen = vi.fn();

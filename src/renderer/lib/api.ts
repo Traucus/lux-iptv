@@ -58,7 +58,9 @@ export type TypedLuxAPI = {
     reportError: (input: PlayerReportErrorInputParsed) => Promise<IpcResult<void>>;
     reportProgress: (input: PlayerReportProgressInputParsed) => Promise<IpcResult<void>>;
     getNextEpisode: (input: PlayerGetNextEpisodeInputParsed) => Promise<IpcResult<Episode | null>>;
-    play: (input: PlayerPlayInputParsed) => Promise<IpcResult<{ engine: 'libmpv' }>>;
+    play: (
+      input: PlayerPlayInputParsed,
+    ) => Promise<IpcResult<{ engine: 'libmpv'; streamFormat?: 'ts' | 'hls' }>>;
     stop: () => Promise<IpcResult<{ stopped: true }>>;
     setPaused: (input: { paused: boolean }) => Promise<IpcResult<{ paused: boolean }>>;
     setSurface: (input: SurfaceRect) => Promise<IpcResult<true>>;

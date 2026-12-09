@@ -7,6 +7,7 @@ import {
   rendererCheck,
   type SmokeWindow,
 } from './checks.js';
+import { liveFormatCheck } from './live-format-check.js';
 import { playbackLogCheck } from './playback-log-check.js';
 import { playerControlsCheck } from './player-controls.js';
 import { runSmokeChecks, type SmokeCheck, type SmokeDetails } from './run.js';
@@ -47,6 +48,7 @@ export function productionChecks(deps: ProductionDeps): SmokeCheck[] {
     libmpvCheck(native),
     playerControlsCheck({ ...native, dir: deps.dataDir }),
     playbackLogCheck({ ...native, dir: deps.dataDir }),
+    liveFormatCheck(native),
     rendererCheck({ open: deps.openWindow }),
   ];
 }

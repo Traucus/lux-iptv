@@ -8,7 +8,7 @@ import { Season, resolveFirstEpisode } from './next-episode';
 import type { Episode, CatalogItem } from '../../../shared/types/ipc';
 import { createLuxAPI } from '../../lib/api';
 import { Button } from '../../components/atoms/Button';
-import { readTrackLanguages } from '../../components/organisms/video-player/track-language';
+import { playContent } from '../../components/organisms/video-player/stream-format';
 import { useReopen } from '../../components/organisms/video-player/use-reopen';
 
 /**
@@ -193,7 +193,7 @@ export const PlayerPage: React.FC = () => {
 
       const [meta, played] = await Promise.all([
         luxAPI.player.getSource({ type: playType, id: playId }),
-        luxAPI.player.play({ type: playType, id: playId, ...readTrackLanguages() }),
+        playContent(playType, playId),
       ]);
       if (cancelled) return;
       const loadKind = (played.error?.details as { kind?: string } | undefined)?.kind;

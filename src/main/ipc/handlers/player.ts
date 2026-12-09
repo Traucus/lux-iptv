@@ -12,6 +12,7 @@ import {
 } from '../../../shared/schemas/player.js';
 import { createLibmpvEngine, type LibmpvEngine } from '../../player/libmpv-engine.js';
 import { createPlaybackRecorder } from '../../player/playback-log.js';
+import { createLiveOpener } from '../../player/live-format.js';
 import { invalidInput, registerPlayerControlHandlers } from './player-controls.js';
 
 /**
@@ -106,6 +107,7 @@ export function registerPlayerHandlers(ipcMain: IpcMain, deps: PlayerHandlerDeps
   const recorder = deps.playbackLogPath
     ? createPlaybackRecorder({ filePath: deps.playbackLogPath, source: engine })
     : null;
+  const opener = createLiveOpener(engine, recorder);
   // ─── player:getSource ──────────────────────────────────────────────────
   // getSource is format/metadata only; happy-path playback is origin URL via in-process libmpv player:play.
   ipcMain.handle('player:getSource', async (_event, input: unknown) => {
@@ -135,26 +137,25 @@ export function registerPlayerHandlers(ipcMain: IpcMain, deps: PlayerHandlerDeps
     if (!parsed.success) {
       return invalidInput(parsed.error.issues);
     }
-    const { type, id, audioLang, subtitleLang } = parsed.data;
+    const { type, id, audioLang, subtitleLang, streamFormat, workedFormat } = parsed.data;
     const row = type === 'episode' ? loadEpisodeRow(deps.db, id) : loadRowByContentId(deps.db, type, id);
     if (!row) {
       return notFound(`${type} id ${id} not found`);
     }
     const nativeWindowHandle = deps.mainWindow?.getNativeWindowHandle();
-    const playUrl = row.url;
-    const httpHeaders = parseHttpHeaders(row.http_headers);
-    const recorded = recorder?.begin({ type, id, url: playUrl, headers: httpHeaders });
-    const result = await engine.play({
-      url: playUrl,
-      httpHeaders,
-      profile: type === 'live' ? 'live' : 'vod',
+    const { result, format } = await opener.open({
+      type,
+      id,
+      url: row.url,
+      httpHeaders: parseHttpHeaders(row.http_headers),
       languages: {
         ...(audioLang ? { audioLang } : {}),
         ...(subtitleLang ? { subtitleLang } : {}),
       },
       ...(nativeWindowHandle ? { nativeWindowHandle } : {}),
+      ...(streamFormat ? { choice: streamFormat } : {}),
+      ...(workedFormat ? { worked: workedFormat } : {}),
     });
-    recorded?.opened(result.ok, result.ok ? undefined : result.error.details.kind);
     // The address carries the account: it never goes to the console.
     console.info('[player:play]', {
       type,
@@ -166,7 +167,7 @@ export function registerPlayerHandlers(ipcMain: IpcMain, deps: PlayerHandlerDeps
     if (!result.ok) {
       return { error: result.error };
     }
-    return { data: { engine: result.engine } };
+    return { data: { engine: result.engine, ...(format ? { streamFormat: format } : {}) } };
   });
 
   ipcMain.handle('player:stop', async (_event, input: unknown) => {
@@ -174,6 +175,8 @@ export function registerPlayerHandlers(ipcMain: IpcMain, deps: PlayerHandlerDeps
     if (!parsed.success) {
       return invalidInput(parsed.error.issues);
     }
+    // Before the engine stops: it fails a pending open, which must not fall back.
+    opener.cancel();
     await engine.stop();
     recorder?.end();
     return { data: { stopped: true } };

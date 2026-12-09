@@ -42,4 +42,15 @@
 - [x] 5.7 Info
 - [x] 5.8 Smoke: el chequeo comprueba que un archivo que termina se informa como `eof` (falta correrlo en Windows)
 - [x] 5.9 Gates y cobertura sin bajar (959 tests; 82,56 / 84,44 / 78,93 frente a 81,38 / 84,04 / 77,9). Revisión independiente sin bloqueantes; corregidos sus menores 1–4 y 6, el 5 no aplica (`stop_pump` hace `join` antes de `clear_end`). Commit `2416b0c`. Sobre él: `ci-local.sh` VERDE y `ci-windows.sh` VERDE, smoke `player-controls` con `endReported: true` contra la libmpv real, instalador con SHA-256 `8BD99FC5479B40137C7B073EF06639D8BA2AAEAAAB0BF54B20C5B8BEB2EFD987`
-- [ ] 5.10 Prueba de la persona: cortar la red con un canal en vivo, cambiar de canal y categoría, idioma recordado, Info
+- [x] 5.10 Prueba de la persona (2026-12-08, instalador `2416b0c`): "Mayormente todo lo que me pediste, todo funcionó"; la reconexión retomó tras cortar la red y el cambio de canal anduvo. Tres canales se cortaron y volvieron (proveedor, ver proposal): la persona no lo acepta como terminado
+
+## 6. Ampliación del 2026-12-08
+
+- [x] 6.1 Tests que fallan (los dos archivos iniciales fallaron por faltar los módulos; los de las correcciones se escribieron junto con ellas)
+- [x] 6.2 Formato TS/HLS con respaldo en main, límite de apertura en el addon, `file-format` en Info
+- [x] 6.3 Ajuste, memoria por canal y primer reintento inmediato
+- [x] 6.4 Smoke `live-format`. La primera corrida en Windows falló (`no result after 30000 ms`): `network-timeout` de mpv no corta un servidor mudo. Con el límite en el addon pasó (`elapsedMs: 10007`)
+- Revisión independiente, dos pasadas. La primera: 1 incumplimiento (un corte podía cambiar de formato) y 5 menores; la segunda: 1 bloqueante (salir con el cambio de formato pendiente reabría el canal) y 2 menores. Corregidos; la corrección de la segunda pasada no tuvo una tercera
+- Linux: typecheck, lint (0 errores, 17 advertencias previas), 990 tests; cobertura 82,93 / 84,85 / 79,48 (base `2416b0c`: 82,56 / 84,44 / 78,93)
+- [ ] 6.5 Commit, CI Linux y Windows sobre el commit, instalador
+- [ ] 6.6 Prueba de la persona con los canales que se cortaron

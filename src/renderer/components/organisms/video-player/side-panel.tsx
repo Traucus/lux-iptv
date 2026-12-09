@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { SIDE_PANEL_WIDTH, type PlayerStats } from '../../../../shared/player-chrome';
 import { createLuxAPI } from '../../../lib/api';
+import { FormatSetting } from './format-setting';
 import type { ChannelEntry } from './use-channel-list';
 
 export type SidePanel = 'channels' | 'info' | null;
@@ -128,6 +129,8 @@ export function ChannelsPanel({
 
 const dash = '—';
 
+const CONTAINERS: Record<string, string> = { mpegts: 'MPEG-TS', hls: 'HLS' };
+
 /** Display values of the Info box. Exported for tests. */
 export function formatStats(stats: PlayerStats | null): Array<[string, string]> {
   const mbps =
@@ -141,10 +144,18 @@ export function formatStats(stats: PlayerStats | null): Array<[string, string]> 
     ['Códec de video', stats?.videoCodec ?? dash],
     ['Decodificación por hardware', stats?.hardwareDecoding && stats.hardwareDecoding !== 'no' ? stats.hardwareDecoding : 'No'],
     ['Cuadros perdidos', stats?.droppedFrames != null ? String(stats.droppedFrames) : dash],
+    ['Formato', stats?.container ? (CONTAINERS[stats.container] ?? stats.container) : dash],
   ];
 }
 
-export function InfoPanel({ onClose }: { onClose: () => void }): React.ReactElement {
+export function InfoPanel({
+  onClose,
+  onReopen,
+}: {
+  onClose: () => void;
+  /** Present for live channels, which can be asked in another format. */
+  onReopen?: () => Promise<boolean>;
+}): React.ReactElement {
   const [stats, setStats] = useState<PlayerStats | null>(null);
 
   useEffect(() => {
@@ -176,6 +187,7 @@ export function InfoPanel({ onClose }: { onClose: () => void }): React.ReactElem
           </div>
         ))}
       </dl>
+      {onReopen && <FormatSetting onReopen={onReopen} />}
     </aside>
   );
 }

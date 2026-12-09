@@ -157,7 +157,12 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = (props) => {
           onClose={panels.closePanel}
         />
       )}
-      {panels.panel === 'info' && <InfoPanel onClose={panels.closePanel} />}
+      {panels.panel === 'info' && (
+        <InfoPanel
+          onClose={panels.closePanel}
+          {...(liveId !== null && props.onReopen ? { onReopen: player.reopenOrRecover } : {})}
+        />
+      )}
     </div>
   );
 };

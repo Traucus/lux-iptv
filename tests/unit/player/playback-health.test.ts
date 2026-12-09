@@ -100,7 +100,8 @@ describe('engine status after open', () => {
       'video-format': 'h264',
       'hwdec-current': 'd3d11va',
       'frame-drop-count': '0',
-      path: 'http://user:pass@server/live.m3u8',
+      'file-format': 'mpegts',
+      path:'http://user:pass@server/live.m3u8',
     };
     const engine = createLibmpvEngine(binding(props));
     const stats = engine.getStats();
@@ -112,6 +113,7 @@ describe('engine status after open', () => {
       videoCodec: 'h264',
       hardwareDecoding: 'd3d11va',
       droppedFrames: 0,
+      container: 'mpegts',
     });
     expect(JSON.stringify(stats)).not.toContain('pass');
   });

@@ -2,8 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PlaybackEnd } from '../../../../shared/player-chrome';
 import type { PlaybackSource } from './types';
 
-/** Waits before each reconnect of a live channel: about 15 s in all. */
-export const RECONNECT_DELAYS_MS = [2000, 4000, 8000] as const;
+/** Waits before each reconnect of a live channel. The first one is at once. */
+export const RECONNECT_DELAYS_MS = [0, 4000, 8000] as const;
+/** Cut again this soon after recovering: do not hammer the provider. */
+export const CUT_AGAIN_MS = 30_000;
+export const CUT_AGAIN_DELAY_MS = 2000;
 /** About two status polls: replies sent before a reopen are ignored. */
 export const RECOVERY_QUIET_MS = 2500;
 
@@ -44,8 +47,10 @@ export function usePlaybackRecovery({
   const lastTime = useRef(0);
   // A status read before the reopen can arrive after it, still saying "ended".
   const quietUntil = useRef(0);
+  const recoveredAt = useRef(Number.NEGATIVE_INFINITY);
   const recovered = useCallback(() => {
     busy.current = false;
+    recoveredAt.current = Date.now();
     quietUntil.current = Date.now() + RECOVERY_QUIET_MS;
     setRecovery({ phase: 'idle' });
     onRecovered?.();
@@ -57,6 +62,7 @@ export function usePlaybackRecovery({
     generation.current += 1;
     busy.current = false;
     lastTime.current = 0;
+    recoveredAt.current = Number.NEGATIVE_INFINITY;
     setRecovery({ phase: 'idle' });
   }, [sourceType, onReopen]);
 
@@ -70,9 +76,10 @@ export function usePlaybackRecovery({
   const reconnectLive = useCallback(async () => {
     const mine = generation.current;
     busy.current = true;
+    const again = Date.now() - recoveredAt.current < CUT_AGAIN_MS;
     for (const [i, delay] of RECONNECT_DELAYS_MS.entries()) {
       setRecovery({ phase: 'reconnecting', attempt: i + 1, total: RECONNECT_DELAYS_MS.length });
-      await sleep(delay);
+      await sleep(i === 0 && again ? CUT_AGAIN_DELAY_MS : delay);
       if (generation.current !== mine) return;
       const ok = (await onReopen?.().catch(() => false)) ?? false;
       if (generation.current !== mine) return;
@@ -123,5 +130,16 @@ export function usePlaybackRecovery({
     }
   }, [sourceType, reconnectLive, onReopen, onSeek, recovered]);
 
-  return { recovery, report, retry };
+  /**
+   * Reopens because the person asked (another format). A channel that does not
+   * come back must not stay black, unless they already left it.
+   */
+  const reopenOrRecover = useCallback(async (): Promise<boolean> => {
+    const mine = generation.current;
+    const ok = (await onReopen?.().catch(() => false)) ?? false;
+    if (!ok && generation.current === mine) void reconnectLive();
+    return ok;
+  }, [onReopen, reconnectLive]);
+
+  return { recovery, report, retry, reopenOrRecover };
 }

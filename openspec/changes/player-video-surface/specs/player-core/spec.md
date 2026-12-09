@@ -119,7 +119,7 @@ The native session MUST keep the last `end-file` that follows a successful open,
 
 ### Requirement: Live Reconnect And Clear Errors
 
-For live content, `ended` or `stalled` MUST start a reconnect: up to 3 new `player:play` calls for the same channel, after 2, 4 and 8 s, while "Reconectando… (intento N de 3)" is shown. A recovery MUST reset the count. After 3 failures the player MUST show "Se perdió la señal del canal" with Reintentar and Volver. A failed open MUST NOT reconnect by itself and MUST show "No se pudo abrir. Puede que el canal o el video no esté disponible en el proveedor" with Reintentar and Volver. For a movie or episode, `'eof'` MUST leave the player unless the next-episode card is running, and `'error'` or `stalled` MUST offer Reintentar, which reopens at the last known position. Technical engine text MUST NOT be shown.
+For live content, `ended` or `stalled` MUST start a reconnect: up to 3 new `player:play` calls for the same channel, the first at once (after 2 s if the channel had recovered less than 30 s before) and the next after 4 and 8 s, while "Reconectando… (intento N de 3)" is shown. A recovery MUST reset the count. After 3 failures the player MUST show "Se perdió la señal del canal" with Reintentar and Volver. A failed open MUST NOT reconnect by itself and MUST show "No se pudo abrir. Puede que el canal o el video no esté disponible en el proveedor" with Reintentar and Volver. For a movie or episode, `'eof'` MUST leave the player unless the next-episode card is running, and `'error'` or `stalled` MUST offer Reintentar, which reopens at the last known position. Technical engine text MUST NOT be shown.
 
 #### Scenario: Three failed reconnects
 
@@ -161,9 +161,33 @@ Choosing an audio or subtitle track with a language MUST store that language, an
 - WHEN another video with Spanish and English audio opens
 - THEN the Spanish track MUST be selected
 
+### Requirement: Live Stream Format
+
+For a live address whose path ends in `/live/<user>/<password>/<id>.ts` or `.m3u8`, `player:play` MUST try both formats, one after the other, until one opens. With the choice `auto`, MPEG-TS goes first unless the caller says HLS worked last for that channel. With `ts` or `hls`, that format goes first and the other remains the fallback. The MPEG-TS attempt MUST give up after 10 s without opening, and a load given up MUST NOT start playing later. The stored address MUST NOT change. Other addresses, movies and episodes MUST open as stored. A newer `player:play` or a `player:stop` MUST cancel the pending fallback. The result MUST report the format that opened.
+
+The renderer MUST store the choice and, in `auto`, the format that worked per channel; a stored HLS result MUST expire after 24 h. A playback that was cut MUST NOT change format by itself unless the reopen fails. A reopen asked from the format choice that fails MUST be treated as a cut of that channel and reconnect, unless the person already left it.
+
+#### Scenario: Provider without MPEG-TS
+
+- GIVEN a live channel whose `.ts` address is rejected
+- WHEN it is played with `auto`
+- THEN the `.m3u8` address MUST be opened
+- AND the result MUST report `hls`
+
+#### Scenario: Leaving while the first attempt is pending
+
+- GIVEN the MPEG-TS attempt has not finished
+- WHEN the person leaves the player
+- THEN no HLS attempt MUST start
+
+#### Scenario: Address of another shape
+
+- GIVEN a live channel stored as `https://host/channel.m3u8`
+- THEN only that address MUST be opened
+
 ### Requirement: Playback Info
 
-An Info button MUST show download speed, buffered seconds, resolution, video codec, hardware decoding and dropped frames, refreshed every second through `player:getStats`. It MUST NOT show addresses or account data.
+An Info button MUST show download speed, buffered seconds, resolution, video codec, hardware decoding, dropped frames and the stream format, refreshed every second through `player:getStats`. For live content it MUST also offer the format choice (Automático, MPEG-TS, HLS); changing it MUST reopen the channel. It MUST NOT show addresses or account data.
 
 #### Scenario: Info open
 

@@ -46,7 +46,7 @@ export function useVideoPlayer({
     }
   }, []);
   const markPlaying = useCallback(() => setIsPlaying(true), []);
-  const { recovery, report, retry } = usePlaybackRecovery({
+  const { recovery, report, retry, reopenOrRecover } = usePlaybackRecovery({
     sourceType: source.type,
     ...(onReopen ? { onReopen } : {}),
     onSeek: seekTo,
@@ -234,6 +234,7 @@ export function useVideoPlayer({
     osdVisible,
     recovery,
     retryRecovery: retry,
+    reopenOrRecover,
     handleSeek,
     handleRewind10,
     handleForward10,

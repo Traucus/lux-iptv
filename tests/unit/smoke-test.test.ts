@@ -130,6 +130,7 @@ describe('production checks', () => {
       'libmpv',
       'player-controls',
       'playback-log',
+      'live-format',
       'renderer',
     ]);
   });

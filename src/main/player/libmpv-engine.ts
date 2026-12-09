@@ -23,6 +23,8 @@ export type LibmpvPlayRequest = {
   nativeWindowHandle?: Buffer;
   profile?: LibmpvPlaybackProfile;
   languages?: TrackLanguages;
+  /** Gives up sooner than usual if the address has not opened. */
+  openTimeoutSec?: number;
 };
 
 export type LibmpvPlayResult =
@@ -121,8 +123,11 @@ export function createLibmpvEngine(
         ...libmpvPlaybackOptions(request.profile ?? 'vod'),
         ...libmpvLanguageOptions(request.languages ?? {}),
       });
+      const { url, httpHeaders, nativeWindowHandle, openTimeoutSec } = request;
       const result = await Promise.resolve(
-        binding.play(request.url, request.httpHeaders, request.nativeWindowHandle),
+        openTimeoutSec
+          ? binding.play(url, httpHeaders, nativeWindowHandle, openTimeoutSec)
+          : binding.play(url, httpHeaders, nativeWindowHandle),
       );
       if (result === false) {
         return {
@@ -195,6 +200,7 @@ export function createLibmpvEngine(
         videoCodec: textOrNull(read('video-format')),
         hardwareDecoding: textOrNull(read('hwdec-current')),
         droppedFrames: numberOrNull(read('frame-drop-count')),
+        container: textOrNull(read('file-format')),
       };
     },
     setSurface(rect: SurfaceRect): void {

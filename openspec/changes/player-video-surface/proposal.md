@@ -128,6 +128,31 @@ Info:
 | Un `end-file` viejo dispara una reconexión falsa | El addon lo borra en `play` y `stop`, y descarta los que no siguen a una apertura exitosa |
 | El panel deja poco espacio al video en ventanas angostas | Ancho fijo del panel. Por debajo de 900 px CSS, el panel oculta el video (modo oculto existente) |
 
+## Ampliación del 2026-12-08: formato de los canales en vivo
+
+**Aprobación:** la persona eligió "Automático y ajuste" y aprobó el plan el 2026-12-08.
+
+### Evidencia
+
+Su prueba de `2416b0c` funcionó (reconexión, cambio de canal), pero tres canales se cortaron cuatro veces. En `playback.log`: el proveedor respondió 404 al recargar la lista HLS, FFmpeg la pidió dos veces en el mismo instante, dio la lista por terminada (`EOF reached`) con unos 19 s aún cargados y la reconexión tardó 4 a 5 s.
+
+### In Scope
+
+- En direcciones Xtream de canales en vivo, probar MPEG-TS (`.ts`, conexión continua sin lista) con respaldo a HLS. La dirección guardada no cambia.
+- Ajuste Automático / MPEG-TS / HLS dentro del panel Info. Una preferencia manual también tiene respaldo: así un canal nunca queda sin abrir por el ajuste.
+- La app recuerda por canal qué formato abrió. Un resultado HLS vence a las 24 h, para que un fallo pasajero de MPEG-TS no quede fijo.
+- El primer reintento de la reconexión pasa a ser inmediato.
+- Addon: `play` admite un límite de apertura (10 s para MPEG-TS). Al vencer detiene esa carga, para que no empiece a sonar después. No sirve `network-timeout` de mpv: el smoke en Windows mostró que un servidor mudo seguía abierto a los 30 s.
+
+### Riesgos y límites
+
+- No está comprobado que el proveedor entregue MPEG-TS ni que corte menos. Lo decide la prueba de la persona.
+- Durante la reproducción en MPEG-TS, un servidor que deje de enviar datos lo detecta la espera de 15 s que ya existe (`stalled`).
+- Un canal sin MPEG-TS cuyo servidor no responda tarda hasta 10 s más en la primera apertura.
+- Si MPEG-TS abre pero se corta una y otra vez, el automático no cambia a HLS; queda el ajuste manual. La reconexión no tiene tope en ese caso: espera 2 s antes de cada nuevo intento.
+- Cada intento de reconexión puede probar las dos direcciones. Con un servidor que no responde, "Se perdió la señal" puede tardar cerca de 2 minutos.
+- Sin reproducir (mecanismo anterior a este cambio): un aviso de mpv de la apertura anterior que llegue tarde podría contarse para la nueva; ahora un falso fallo haría probar el otro formato.
+
 ## Controles afectados
 
 Ningún control se apaga ni se relaja. Durante el paquete se agregó a la política `src/renderer/hooks/useIdleOSD.ts`, tras la revisión.

@@ -15,7 +15,12 @@ export type LibmpvPlayOpened = boolean | void | Promise<boolean | void>;
 
 export interface LibmpvBinding {
   loadLibrary(): boolean;
-  play(url: string, headers: Record<string, string>, wid?: Buffer): LibmpvPlayOpened;
+  play(
+    url: string,
+    headers: Record<string, string>,
+    wid?: Buffer,
+    openTimeoutSec?: number,
+  ): LibmpvPlayOpened;
   stop(): void;
   setOptions?(options: Record<string, string | number>): void;
   getTrackList?(): LibmpvTrackListEntry[];
@@ -100,12 +105,14 @@ export function createForwardingBinding(getSession: () => NativeSession | null):
     loadLibrary(): boolean {
       return getSession() != null;
     },
-    play(url: string, headers: Record<string, string>, wid?: Buffer): LibmpvPlayOpened {
+    play(url, headers, wid, openTimeoutSec): LibmpvPlayOpened {
       const session = getSession();
       if (!session) {
         throw new Error('libmpv is not loaded');
       }
-      return session.play(url, headers, wid);
+      return openTimeoutSec
+        ? session.play(url, headers, wid, openTimeoutSec)
+        : session.play(url, headers, wid);
     },
     stop(): void {
       getSession()?.stop();

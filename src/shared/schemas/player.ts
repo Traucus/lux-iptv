@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { ASPECT_MODES, SUBTITLE_LANG_OFF, TRACK_LANG_PATTERN } from '../player-chrome.js';
+import {
+  ASPECT_MODES,
+  STREAM_FORMATS,
+  STREAM_FORMAT_CHOICES,
+  SUBTITLE_LANG_OFF,
+  TRACK_LANG_PATTERN,
+} from '../player-chrome.js';
 
 /**
  * Zod schemas for player IPC channel inputs. These are the single source of
@@ -69,6 +75,9 @@ export const PlayerPlayInputSchema = z.object({
   id: z.number().int().positive(),
   audioLang: z.string().regex(TRACK_LANG_PATTERN).optional(),
   subtitleLang: z.union([z.string().regex(TRACK_LANG_PATTERN), z.literal(SUBTITLE_LANG_OFF)]).optional(),
+  /** Live only: what the person picked, and what opened last for this channel. */
+  streamFormat: z.enum(STREAM_FORMAT_CHOICES).optional(),
+  workedFormat: z.enum(STREAM_FORMATS).optional(),
 });
 
 export type PlayerPlayInputParsed = z.infer<typeof PlayerPlayInputSchema>;

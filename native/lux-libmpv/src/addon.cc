@@ -231,8 +231,10 @@ class Session;
 
 class OpenWaitWorker : public Napi::AsyncWorker {
  public:
-  OpenWaitWorker(Napi::Env env, Session *session, Napi::Promise::Deferred deferred)
-      : Napi::AsyncWorker(env), session_(session), deferred_(deferred) {}
+  OpenWaitWorker(Napi::Env env, Session *session, Napi::Promise::Deferred deferred,
+                 int timeout_sec, unsigned load)
+      : Napi::AsyncWorker(env), session_(session), deferred_(deferred),
+        timeout_sec_(timeout_sec), load_(load) {}
 
   void Execute() override;
   void OnOK() override;
@@ -241,6 +243,8 @@ class OpenWaitWorker : public Napi::AsyncWorker {
  private:
   Session *session_;
   Napi::Promise::Deferred deferred_;
+  int timeout_sec_;
+  unsigned load_;
   bool ok_ = false;
 };
 
@@ -279,9 +283,18 @@ class Session : public Napi::ObjectWrap<Session> {
 
   bool ok() const { return ctx_ != nullptr; }
 
-  bool WaitUntilOpen(int timeout_sec) {
+  bool WaitUntilOpen(int timeout_sec, unsigned load) {
     std::unique_lock<std::mutex> lock(mu_);
     cv_.wait_for(lock, std::chrono::seconds(timeout_sec), [this] { return open_ != OpenState::Pending; });
+    // A load reported as failed must not start playing later. mpv's own network
+    // timeout does not end a server that stays silent, so the wait ends it here.
+    // A newer load is not this one's to stop. Holding mu_ keeps ctx_ alive.
+    if (open_ == OpenState::Pending && load == load_seq_ && ctx_ && g_api.command) {
+      const char *cmd[] = {"stop", nullptr};
+      g_api.command(ctx_, cmd);
+      open_ = OpenState::Failed;
+      cv_.notify_all();
+    }
     return open_ == OpenState::Loaded;
   }
 
@@ -293,6 +306,8 @@ class Session : public Napi::ObjectWrap<Session> {
   std::mutex mu_;
   std::condition_variable cv_;
   OpenState open_ = OpenState::Idle;
+  // Counts the loads, to tell whose wait is whose. Guarded by mu_.
+  unsigned load_seq_ = 0;
   // Last end-file after a successful open; -1 while none. Guarded by mu_.
   int end_reason_ = -1;
   int end_error_ = 0;
@@ -524,8 +539,16 @@ class Session : public Napi::ObjectWrap<Session> {
       std::fflush(stderr);
       return Napi::Boolean::New(env, false);
     }
+    // Optional 4th argument: how long this load may take to open.
+    int timeout_sec = kOpenWaitSec;
+    if (info.Length() >= 4 && info[3].IsNumber()) {
+      const int asked = info[3].As<Napi::Number>().Int32Value();
+      if (asked > 0 && asked < kOpenWaitSec) timeout_sec = asked;
+    }
+    unsigned load = 0;
     {
       std::lock_guard<std::mutex> lock(mu_);
+      load = ++load_seq_;
       open_ = OpenState::Pending;
       end_reason_ = -1;
       end_error_ = 0;
@@ -536,7 +559,7 @@ class Session : public Napi::ObjectWrap<Session> {
     std::fflush(stderr);
     if (loaded < 0) return Napi::Boolean::New(env, false);
     Napi::Promise::Deferred deferred = Napi::Promise::Deferred::New(env);
-    auto *worker = new OpenWaitWorker(env, this, deferred);
+    auto *worker = new OpenWaitWorker(env, this, deferred, timeout_sec, load);
     worker->Queue();
     return deferred.Promise();
   }
@@ -683,7 +706,7 @@ class Session : public Napi::ObjectWrap<Session> {
 };
 
 void OpenWaitWorker::Execute() {
-  ok_ = session_ != nullptr && session_->WaitUntilOpen(kOpenWaitSec);
+  ok_ = session_ != nullptr && session_->WaitUntilOpen(timeout_sec_, load_);
 }
 
 void OpenWaitWorker::OnOK() {

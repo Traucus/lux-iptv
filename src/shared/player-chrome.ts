@@ -32,7 +32,16 @@ export type PlayerStats = {
   videoCodec: string | null;
   hardwareDecoding: string | null;
   droppedFrames: number | null;
+  /** mpv's `file-format`: `mpegts`, `hls`, ... */
+  container: string | null;
 };
+
+/** Formats a live channel can be asked in: a continuous stream or a playlist. */
+export const STREAM_FORMATS = ['ts', 'hls'] as const;
+export type StreamFormat = (typeof STREAM_FORMATS)[number];
+/** What the person picks: `auto`, or a format to try first. */
+export const STREAM_FORMAT_CHOICES = ['auto', ...STREAM_FORMATS] as const;
+export type StreamFormatChoice = (typeof STREAM_FORMAT_CHOICES)[number];
 
 /** ISO 639 code as mpv reports it; for subtitles also `off`. */
 export const TRACK_LANG_PATTERN = /^[a-z]{2,3}$/i;
