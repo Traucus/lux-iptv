@@ -153,6 +153,25 @@ Su prueba de `2416b0c` funcionó (reconexión, cambio de canal), pero tres canal
 - Cada intento de reconexión puede probar las dos direcciones. Con un servidor que no responde, "Se perdió la señal" puede tardar cerca de 2 minutos.
 - Sin reproducir (mecanismo anterior a este cambio): un aviso de mpv de la apertura anterior que llegue tarde podría contarse para la nueva; ahora un falso fallo haría probar el otro formato.
 
+## Ampliación del 2026-12-09: reintento en películas y series
+
+**Aprobación:** la persona respondió "si aplicalo" a la propuesta de los tres arreglos, con el reintento también en canales que no abren.
+
+### Evidencia
+
+Informó que una serie no cargó y no se reintentó sola. En `playback.log`: el proveedor respondió 404, el episodio terminó con error un segundo después de abrir y el segundo intento (con el botón) funcionó. Leyendo el código: tras un corte se seguía guardando la posición 0, y un corte informado como `eof` cerraría el reproductor.
+
+### In Scope
+
+- Reintento automático (3 veces) cuando una película o episodio se corta, y cuando cualquier contenido no abre. Sustituye "la apertura fallida no reintenta sola" y el aviso inmediato de corte.
+- No pisar la posición guardada tras un corte; un `eof` lejos del final se trata como corte.
+
+### Riesgos y límites
+
+- Un contenido que no existe tarda al menos 12 s más en mostrar el aviso; con un servidor mudo, bastante más. Volver está disponible durante los reintentos.
+- Un archivo cuya duración declarada sea más de 60 s mayor que la real se trataría como cortado al terminar: 3 reintentos y aviso.
+- No está comprobado que mpv informe `eof` en un corte de película; se vio con canales HLS.
+
 ## Controles afectados
 
 Ningún control se apaga ni se relaja. Durante el paquete se agregó a la política `src/renderer/hooks/useIdleOSD.ts`, tras la revisión.

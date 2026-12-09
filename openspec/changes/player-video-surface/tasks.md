@@ -56,3 +56,12 @@
 - [ ] 6.6 Prueba de la persona con los canales que se cortaron
   - Primera pasada (2026-12-09, 00:34 a 00:39): 10 canales en vivo abrieron en MPEG-TS sin respaldo y sin paradas por búfer, unos 2 min de reproducción en total (23 s como máximo por canal). No alcanza para juzgar los cortes; falta dejar un canal 15 a 30 min
   - En la misma pasada, un episodio terminó con error al abrir (404 del proveedor) y abrió al segundo intento
+
+## 7. Ampliación del 2026-12-09
+
+- [x] 7.1 Tests que fallan (los de las correcciones de la revisión se escribieron junto con ellas)
+- [x] 7.2 Reintento en cortes y aperturas fallidas, `eof` temprano, posición guardada
+- Revisión independiente, una pasada: 1 alto (un "Resume" elegido durante la reapertura se perdía y pisaba la posición), 1 medio (se podía reabrir el episodio anterior al pasar al siguiente) y 2 menores (la tarjeta de siguiente episodio tapaba un corte; la reapertura podía quedar en pausa). Corregidos, sin segunda pasada
+- Linux: typecheck, lint (0 errores, 17 advertencias previas), 1001 tests; cobertura 83,18 / 85,36 / 79,48 (base: 82,93 / 84,85 / 79,48)
+- [ ] 7.3 Revisión independiente, commit, CI Linux y Windows, instalador
+- [ ] 7.4 Prueba de la persona

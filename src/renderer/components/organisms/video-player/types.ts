@@ -42,6 +42,10 @@ export interface VideoPlayerProps {
   onReopen?: () => Promise<boolean>;
   /** Tries the first open again after it failed. */
   onRetryOpen?: () => void;
+  /** A content that had failed to open is playing now. */
+  onOpened?: () => void;
+  /** The person chose to continue from here. */
+  resumeAt?: { time: number } | null;
   /** Plays another live channel in place of this one. */
   onSelectChannel?: (id: number) => void;
   /** Custom className */

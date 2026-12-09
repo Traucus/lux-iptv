@@ -51,6 +51,9 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = (props) => {
   const osdVisible = player.osdVisible || panelOpen;
   const nextCardVisible = player.showNextEpisodeCardState && player.nextEpisode !== null;
   const insets = surfaceInsets({ osdVisible, nextCardVisible, panelOpen });
+  const retrying = player.recovery.phase === 'reconnecting';
+  // While a failed open is being retried, its message waits.
+  const shownDiagnosis = retrying ? null : diagnosis;
   const narrowForPanel = panelOpen && windowWidth < SIDE_PANEL_MIN_WINDOW;
   // Chromium cannot paint above the native video, so it moves out of the way.
   const covered =
@@ -83,8 +86,8 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = (props) => {
       />
 
       <VideoPlayerOverlays
-        engineState={player.engineState}
-        diagnosis={diagnosis}
+        engineState={retrying ? 'playing' : player.engineState}
+        diagnosis={shownDiagnosis}
         errorMessage={player.errorMessage}
         osdVisible={osdVisible}
         sourceType={source.type}
@@ -99,7 +102,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = (props) => {
         {...(onRetryOpen ? { onRetryOpen } : {})}
       />
 
-      {diagnosis === null && (
+      {shownDiagnosis === null && (
         <RecoveryOverlay
           recovery={player.recovery}
           onRetry={() => void player.retryRecovery()}

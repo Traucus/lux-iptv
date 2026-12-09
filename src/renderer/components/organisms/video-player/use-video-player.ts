@@ -22,6 +22,8 @@ export function useVideoPlayer({
   showNextEpisodeCard = false,
   onBack,
   onReopen,
+  onOpened,
+  resumeAt = null,
 }: VideoPlayerProps) {
   const [engineState, setEngineState] = useState<EngineState>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -45,14 +47,35 @@ export function useVideoPlayer({
       // Seek is best-effort when luxAPI is incomplete.
     }
   }, []);
-  const markPlaying = useCallback(() => setIsPlaying(true), []);
-  const { recovery, report, retry, reopenOrRecover } = usePlaybackRecovery({
-    sourceType: source.type,
-    ...(onReopen ? { onReopen } : {}),
-    onSeek: seekTo,
-    onFinished: playerWindow.handleBack,
-    onRecovered: markPlaying,
-  });
+  // mpv keeps `pause` from one file to the next.
+  const markPlaying = useCallback(() => {
+    setIsPlaying(true);
+    try {
+      void createLuxAPI().player.setPaused({ paused: false });
+    } catch {
+      // Tests without a full luxAPI still show it as running.
+    }
+  }, []);
+  const { recovery, report, retry, retryOpen, cancel, noteSeek, endedEarly, reopenOrRecover } =
+    usePlaybackRecovery({
+      sourceType: source.type,
+      ...(onReopen ? { onReopen } : {}),
+      onSeek: seekTo,
+      onFinished: playerWindow.handleBack,
+      onRecovered: markPlaying,
+    });
+  const recoveryPhase = useRef(recovery.phase);
+  recoveryPhase.current = recovery.phase;
+
+  // A content that did not open is tried again before saying so.
+  const openFailed = diagnosis?.kind === 'libmpv-open-failed';
+  useEffect(() => {
+    if (!openFailed || !onReopen || !onOpened) return;
+    void retryOpen().then((opened) => {
+      if (opened) onOpened();
+    });
+    return cancel;
+  }, [openFailed, diagnosis, onReopen, onOpened, retryOpen, cancel]);
   const { visible: idleVisible } = useIdleOSD(4000);
   // An open list must not vanish because the mouse stopped moving, and a notice
   // must be seen even if the OSD idled out behind a native dialog.
@@ -74,14 +97,18 @@ export function useVideoPlayer({
         setDuration(dur);
         setBuffered([{ start: 0, end: status.data.buffered }]);
         if (typeof status.data.fullscreen === 'boolean') syncFullscreen(status.data.fullscreen);
-        onTimeUpdate?.(pos, dur);
+        // A cut reports nothing: writing that would lose where the person was.
+        const holding = !status.data.ended && recoveryPhase.current === 'idle';
+        if (holding && pos > 0 && dur > 0) onTimeUpdate?.(pos, dur);
         // The next-episode card owns the end of an episode while it counts down.
-        const cardOwnsEnd = showNextEpisodeCardRef.current && status.data.ended === 'eof';
+        const cardOwnsEnd =
+          showNextEpisodeCardRef.current && status.data.ended === 'eof' && !endedEarly();
         if (!diagnosis && !cardOwnsEnd) {
           report({
             ended: status.data.ended ?? null,
             stalled: status.data.stalled ?? false,
             currentTime: pos,
+            duration: dur,
           });
         }
         if (
@@ -101,10 +128,15 @@ export function useVideoPlayer({
     } catch {
       // Renderer tests and unload without luxAPI must still mount.
     }
-  }, [onTimeUpdate, showNextEpisodeCard, source.type, currentEpisode, syncFullscreen, diagnosis, report]);
+  }, [onTimeUpdate, showNextEpisodeCard, source.type, currentEpisode, syncFullscreen, diagnosis, report, endedEarly]);
 
   const showNextEpisodeCardRef = useRef(false);
   showNextEpisodeCardRef.current = showNextEpisodeCardState;
+
+  // A cut episode must not count down to the next one.
+  useEffect(() => {
+    if (recovery.phase !== 'idle') setShowNextEpisodeCardState(false);
+  }, [recovery.phase, showNextEpisodeCardState]);
 
   // Only a new playback resets the controls; mpv starts each one from scratch.
   useEffect(() => {
@@ -144,14 +176,18 @@ export function useVideoPlayer({
     [],
   );
 
-  const handleSeek = useCallback((time: number) => {
-    setCurrentTime(time);
-    try {
-      void createLuxAPI().player.seek({ time });
-    } catch {
-      // Seek is best-effort when luxAPI is incomplete.
-    }
-  }, []);
+  const handleSeek = useCallback(
+    (time: number) => {
+      setCurrentTime(time);
+      noteSeek(time);
+      seekTo(time);
+    },
+    [noteSeek, seekTo],
+  );
+
+  useEffect(() => {
+    if (resumeAt) handleSeek(resumeAt.time);
+  }, [resumeAt, handleSeek]);
 
   const handleRewind10 = useCallback(() => {
     if (!isLiveRewindEnabled(source.type)) return;

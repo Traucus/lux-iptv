@@ -119,7 +119,27 @@ The native session MUST keep the last `end-file` that follows a successful open,
 
 ### Requirement: Live Reconnect And Clear Errors
 
-For live content, `ended` or `stalled` MUST start a reconnect: up to 3 new `player:play` calls for the same channel, the first at once (after 2 s if the channel had recovered less than 30 s before) and the next after 4 and 8 s, while "Reconectando… (intento N de 3)" is shown. A recovery MUST reset the count. After 3 failures the player MUST show "Se perdió la señal del canal" with Reintentar and Volver. A failed open MUST NOT reconnect by itself and MUST show "No se pudo abrir. Puede que el canal o el video no esté disponible en el proveedor" with Reintentar and Volver. For a movie or episode, `'eof'` MUST leave the player unless the next-episode card is running, and `'error'` or `stalled` MUST offer Reintentar, which reopens at the last known position. Technical engine text MUST NOT be shown.
+For live content, `ended` or `stalled` MUST start a reconnect: up to 3 new `player:play` calls for the same channel, the first at once (after 2 s if the channel had recovered less than 30 s before) and the next after 4 and 8 s, while "Reconectando… (intento N de 3)" is shown. A recovery MUST reset the count. After 3 failures the player MUST show "Se perdió la señal del canal" with Reintentar and Volver. A failed open of any content MUST be tried again up to 3 times with the same waits and the same "Reconectando…" screen, which has Volver; only after those fail MUST it show "No se pudo abrir. Puede que el canal o el video no esté disponible en el proveedor" with Reintentar and Volver. A missing library MUST NOT be retried. Technical engine text MUST NOT be shown.
+
+### Requirement: Movie And Episode Recovery
+
+For a movie or episode, `'error'`, `stalled`, or an `'eof'` reached more than 60 s before the known end MUST reopen it by itself, up to 3 times (at once, then after 4 and 8 s), and seek to the last known position. A cut within 30 s of a recovery MUST continue that count instead of starting a new one. After 3 failures the player MUST show "Se cortó la reproducción" with Reintentar and Volver. Any other `'eof'` MUST leave the player unless the next-episode card is running. The saved resume position MUST NOT be written while the content is ended, recovering, or reports no position or duration. The resume question MUST NOT be shown until the content has opened.
+
+#### Scenario: Provider rejects an episode once
+
+- GIVEN an episode that ends with an error right after opening
+- THEN it MUST be opened again without any action from the person
+
+#### Scenario: Cut in the middle of a movie
+
+- GIVEN a movie of 90 minutes cut at minute 40, whether mpv reports `'error'` or `'eof'`
+- THEN it MUST reopen at minute 40
+- AND the saved resume position MUST still be minute 40 if every reopen fails
+
+#### Scenario: Movie that fails every time
+
+- GIVEN a movie that opens and fails again within seconds
+- THEN after 3 reopens no more MUST start by themselves
 
 #### Scenario: Three failed reconnects
 

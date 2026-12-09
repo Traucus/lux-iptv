@@ -106,18 +106,17 @@ describe('usePlaybackRecovery', () => {
     expect(onReopen).not.toHaveBeenCalled();
   });
 
-  it('offers Retry for a cut movie and resumes at the last known position', async () => {
-    const onReopen = vi.fn().mockResolvedValue(true);
+  it('offers Retry after a movie does not come back, resuming at the last known position', async () => {
+    const onReopen = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(false).mockResolvedValueOnce(false).mockResolvedValue(true);
     const onSeek = vi.fn();
     const { result } = renderHook(() => usePlaybackRecovery({ sourceType: 'movie', onReopen, onSeek }));
     act(() => result.current.report(playing));
-    act(() => result.current.report({ ended: 'error', stalled: false, currentTime: 0 }));
+    act(() => result.current.report({ ended: 'error', stalled: false, currentTime: 0, duration: 0 }));
+    await advance(20_000);
     expect(result.current.recovery).toEqual({ phase: 'cut' });
-    expect(onReopen).not.toHaveBeenCalled();
 
-    await act(async () => {
-      await result.current.retry();
-    });
+    act(() => void result.current.retry());
+    await advance(0);
     expect(onSeek).toHaveBeenCalledWith(42);
     expect(result.current.recovery).toEqual({ phase: 'idle' });
   });

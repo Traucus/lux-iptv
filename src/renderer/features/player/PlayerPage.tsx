@@ -10,6 +10,7 @@ import { createLuxAPI } from '../../lib/api';
 import { Button } from '../../components/atoms/Button';
 import { playContent } from '../../components/organisms/video-player/stream-format';
 import { useReopen } from '../../components/organisms/video-player/use-reopen';
+import { ResumeDialog } from '../../components/organisms/video-player/resume-dialog';
 
 /**
  * PlayerPage — Route handler for `/watch/:type/:id`.
@@ -30,76 +31,6 @@ interface PlaybackSource {
   id?: number;
 }
 
-interface ResumeDialogProps {
-  position: number;
-  duration: number;
-  onResume: () => void;
-  onRestart: () => void;
-}
-
-const ResumeDialog: React.FC<ResumeDialogProps> = ({ position, duration, onResume, onRestart }) => {
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
-
-  return (
-    <div
-      style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'rgba(0,0,0,0.9)',
-        zIndex: 50,
-      }}
-    >
-      <div
-        style={{
-          background: 'rgba(20,20,30,0.95)',
-          border: '1px solid rgba(255,255,255,0.1)',
-          borderRadius: '16px',
-          padding: '32px',
-          maxWidth: '400px',
-          width: '90%',
-          textAlign: 'center',
-          boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
-        }}
-      >
-        <h2 style={{ margin: '0 0 16px', fontSize: '1.5rem', color: '#fff' }}>
-          Resume Playback?
-        </h2>
-        <p style={{ margin: '0 0 24px', color: '#ccc', fontSize: '1rem' }}>
-          You watched up to <strong>{formatTime(position)}</strong> of <strong>{formatTime(duration)}</strong>
-        </p>
-        <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
-          <Button
-            variant="glass"
-            size="lg"
-            onClick={onRestart}
-            style={{ flex: 1 }}
-          >
-            Restart
-          </Button>
-          <Button
-            variant="primary"
-            size="lg"
-            onClick={onResume}
-            style={{ flex: 1 }}
-          >
-            Resume from {formatTime(position)}
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
-};
-
 export const PlayerPage: React.FC = () => {
   const { type, id } = useParams<{ type: string; id: string }>();
   const navigate = useNavigate();
@@ -113,6 +44,7 @@ export const PlayerPage: React.FC = () => {
   const [resumePosition, setResumePosition] = useState<number | null>(null);
   const [resumeDuration, setResumeDuration] = useState(0);
   const [showResumeDialog, setShowResumeDialog] = useState(false);
+  const [resumeAt, setResumeAt] = useState<{ time: number } | null>(null);
   const [seasons, setSeasons] = useState<Season[]>([]);
   const [currentEpisode, setCurrentEpisode] = useState<Episode | null>(null);
   const [openAttempt, setOpenAttempt] = useState(0);
@@ -159,6 +91,7 @@ export const PlayerPage: React.FC = () => {
     let cancelled = false;
     setPlayFailed(false);
     setDiagnosis(null);
+    setResumeAt(null);
 
     (async () => {
       const luxAPI = createLuxAPI();
@@ -233,7 +166,10 @@ export const PlayerPage: React.FC = () => {
     };
   }, [catalogItem, contentType, contentId, openAttempt]);
 
-  const reopen = useReopen(playbackSource);
+  const reopen = useReopen(playbackSource, `${contentType}:${contentId}`);
+  const handleOpened = useCallback(() => setDiagnosis(null), []);
+  // Resuming needs something open: the question waits for it.
+  const askResume = showResumeDialog && !diagnosis;
 
   // Check resume position for VOD
   useEffect(() => {
@@ -250,12 +186,8 @@ export const PlayerPage: React.FC = () => {
 
   const handleResume = useCallback(() => {
     setShowResumeDialog(false);
-    if (resumePosition == null) return;
-    try {
-      void createLuxAPI().player.seek({ time: resumePosition });
-    } catch {
-      // Seek is best-effort when luxAPI is incomplete.
-    }
+    // The player seeks, so a reopen in course also goes there.
+    if (resumePosition != null) setResumeAt({ time: resumePosition });
   }, [resumePosition]);
 
   const handleRestart = useCallback(() => {
@@ -319,14 +251,16 @@ export const PlayerPage: React.FC = () => {
         onSelectChannel={leave.playChannel}
         onReopen={reopen}
         onRetryOpen={() => setOpenAttempt((attempt) => attempt + 1)}
+        onOpened={handleOpened}
+        resumeAt={resumeAt}
         onBack={leave.goBack}
-        obscured={showResumeDialog}
+        obscured={askResume}
         seasons={seasons}
         currentEpisode={currentEpisode}
         showNextEpisodeCard={playbackSource.type === 'episode'}
       />
 
-      {showResumeDialog && resumePosition !== null && (
+      {askResume && resumePosition !== null && (
         <ResumeDialog
           position={resumePosition}
           duration={resumeDuration}

@@ -203,6 +203,7 @@ Anotar aquí cada mejora o problema que informe, con su número. Se marca solo c
 - [x] 6.4 Smoke `live-format`
 - [x] 6.5 Commit `2b0ed25`, CI Linux y Windows VERDE, instalador `C:\Users\felip\lux-ci\artifacts\2b0ed25d9844\Lux IPTV Setup 0.1.0.exe`
 - [ ] 6.6 Prueba del usuario: 15 a 30 min en los canales que se cortaron; después leer `playback.log`. Primera pasada (2026-12-09): MPEG-TS abre en 10 de 10 canales; duró muy poco para juzgar los cortes
+- Informe de la persona (2026-12-09): un episodio no cargó y no se reintentó solo. Aprobado el 2026-12-09 (C04, tasks 7): reintento automático en películas y series (también al fallar la apertura), no pisar la posición guardada tras un corte, y no tratar un `eof` a mitad de video como final
 - Pendientes sin decidir: orden del catálogo, favoritos y buscador, franjas del video (R11)
 
 ## Para retomar (2026-12-01, antes de reiniciar el PC)
