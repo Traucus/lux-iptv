@@ -175,7 +175,8 @@ export const PlayerPage: React.FC = () => {
   useEffect(() => {
     if (!playbackSource || playbackSource.type === 'live') return;
 
-    getPosition(playbackSource.type, contentId).then((pos) => {
+    // A series route plays an episode: its position is saved under the episode.
+    getPosition(playbackSource.type, playbackSource.id ?? contentId).then((pos) => {
       if (pos && pos.position > 30 && pos.position < pos.duration - 30) {
         setResumePosition(pos.position);
         setResumeDuration(pos.duration);
@@ -240,7 +241,8 @@ export const PlayerPage: React.FC = () => {
           console.error('[PlayerPage] Playback error:', err);
         }}
         onTimeUpdate={(pos, dur) => {
-          if (playbackSource.type === 'live') return;
+          // Behind the resume question it plays from 0: that is not where they were.
+          if (playbackSource.type === 'live' || showResumeDialog) return;
           const id =
             playbackSource.type === 'episode' && currentEpisode
               ? currentEpisode.id

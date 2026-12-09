@@ -41,6 +41,7 @@ vi.mock('../../../src/renderer/components/organisms/VideoPlayer', () => ({
 }));
 
 import { PlayerPage as RealPlayerPage } from '../../../src/renderer/features/player/PlayerPage';
+import { getPosition } from '../../../src/renderer/db/playback-resume';
 
 const movieItem = {
   id: 42, name: 'Movie', url: ORIGIN, groupTitle: null, cover: null, year: 2020,
@@ -143,6 +144,8 @@ describe('PlayerPage libmpv playback', () => {
     });
     expect(mockApi.player.play).toHaveBeenCalledWith({ type: 'episode', id: 101 });
     expect(mockApi.player.play).not.toHaveBeenCalledWith({ type: 'series', id: 7 });
+    // Resume looks where positions are saved: under the episode.
+    await waitFor(() => expect(getPosition).toHaveBeenCalledWith('episode', 101));
   });
 
   it('resolves series/7 to episode 101 even when 102 is listed first', async () => {

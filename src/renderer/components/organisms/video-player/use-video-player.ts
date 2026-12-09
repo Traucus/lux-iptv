@@ -56,7 +56,7 @@ export function useVideoPlayer({
       // Tests without a full luxAPI still show it as running.
     }
   }, []);
-  const { recovery, report, retry, retryOpen, cancel, noteSeek, endedEarly, reopenOrRecover } =
+  const { recovery, report, retry, retryOpen, cancel, noteSeek, endedEarly, settling, reopenOrRecover } =
     usePlaybackRecovery({
       sourceType: source.type,
       ...(onReopen ? { onReopen } : {}),
@@ -98,7 +98,7 @@ export function useVideoPlayer({
         setBuffered([{ start: 0, end: status.data.buffered }]);
         if (typeof status.data.fullscreen === 'boolean') syncFullscreen(status.data.fullscreen);
         // A cut reports nothing: writing that would lose where the person was.
-        const holding = !status.data.ended && recoveryPhase.current === 'idle';
+        const holding = !status.data.ended && recoveryPhase.current === 'idle' && !settling();
         if (holding && pos > 0 && dur > 0) onTimeUpdate?.(pos, dur);
         // The next-episode card owns the end of an episode while it counts down.
         const cardOwnsEnd =
@@ -128,7 +128,7 @@ export function useVideoPlayer({
     } catch {
       // Renderer tests and unload without luxAPI must still mount.
     }
-  }, [onTimeUpdate, showNextEpisodeCard, source.type, currentEpisode, syncFullscreen, diagnosis, report, endedEarly]);
+  }, [onTimeUpdate, showNextEpisodeCard, source.type, currentEpisode, syncFullscreen, diagnosis, report, endedEarly, settling]);
 
   const showNextEpisodeCardRef = useRef(false);
   showNextEpisodeCardRef.current = showNextEpisodeCardState;

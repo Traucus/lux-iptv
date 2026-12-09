@@ -91,6 +91,8 @@ export function usePlaybackRecovery({
    */
   const reconnect = useCallback(
     async (gaveUp: Recovery, from = 0): Promise<boolean> => {
+      // One set of attempts at a time (a double click, a cut during a reopen).
+      if (busy.current) return false;
       const mine = generation.current;
       const total = RECONNECT_DELAYS_MS.length;
       busy.current = true;
@@ -119,6 +121,9 @@ export function usePlaybackRecovery({
     () => ({ phase: sourceType === 'live' ? 'lost' : 'cut' }),
     [sourceType],
   );
+
+  /** Right after a reopen: mpv may not have applied the seek yet. */
+  const settling = useCallback(() => Date.now() < quietUntil.current, []);
 
   /** Whether an "end" now would be far from the real one. */
   const endedEarly = useCallback(
@@ -180,5 +185,15 @@ export function usePlaybackRecovery({
     return ok;
   }, [onReopen, reconnect, gaveUp]);
 
-  return { recovery, report, retry, retryOpen, cancel, noteSeek, endedEarly, reopenOrRecover };
+  return {
+    recovery,
+    report,
+    retry,
+    retryOpen,
+    cancel,
+    noteSeek,
+    endedEarly,
+    settling,
+    reopenOrRecover,
+  };
 }

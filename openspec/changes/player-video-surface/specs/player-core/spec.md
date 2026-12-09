@@ -121,9 +121,19 @@ The native session MUST keep the last `end-file` that follows a successful open,
 
 For live content, `ended` or `stalled` MUST start a reconnect: up to 3 new `player:play` calls for the same channel, the first at once (after 2 s if the channel had recovered less than 30 s before) and the next after 4 and 8 s, while "Reconectando… (intento N de 3)" is shown. A recovery MUST reset the count. After 3 failures the player MUST show "Se perdió la señal del canal" with Reintentar and Volver. A failed open of any content MUST be tried again up to 3 times with the same waits and the same "Reconectando…" screen, which has Volver; only after those fail MUST it show "No se pudo abrir. Puede que el canal o el video no esté disponible en el proveedor" with Reintentar and Volver. A missing library MUST NOT be retried. Technical engine text MUST NOT be shown.
 
+### Requirement: Read-Ahead Buffer
+
+On desktop, a movie or episode MUST read ahead up to 120 s or 300 MiB, whichever comes first, and live content up to 20 s or 150 MiB. Both limits MUST be set on every play, so that one content's limits do not carry to the next. The values MUST live in one per-platform table.
+
+#### Scenario: Live after a movie
+
+- GIVEN a movie played with the 300 MiB limit
+- WHEN a live channel opens
+- THEN the live limits MUST apply
+
 ### Requirement: Movie And Episode Recovery
 
-For a movie or episode, `'error'`, `stalled`, or an `'eof'` reached more than 60 s before the known end MUST reopen it by itself, up to 3 times (at once, then after 4 and 8 s), and seek to the last known position. A cut within 30 s of a recovery MUST continue that count instead of starting a new one. After 3 failures the player MUST show "Se cortó la reproducción" with Reintentar and Volver. Any other `'eof'` MUST leave the player unless the next-episode card is running. The saved resume position MUST NOT be written while the content is ended, recovering, or reports no position or duration. The resume question MUST NOT be shown until the content has opened.
+For a movie or episode, `'error'`, `stalled`, or an `'eof'` reached more than 60 s before the known end MUST reopen it by itself, up to 3 times (at once, then after 4 and 8 s), and seek to the last known position. A cut within 30 s of a recovery MUST continue that count instead of starting a new one. After 3 failures the player MUST show "Se cortó la reproducción" with Reintentar and Volver. Any other `'eof'` MUST leave the player unless the next-episode card is running. The saved resume position MUST NOT be written while the content is ended, recovering, within 2.5 s after a reopen, while the resume question is open, or while it reports no position or duration. A series route MUST look up the position of the episode it plays. Only one set of attempts MUST run at a time. The resume question MUST NOT be shown until the content has opened.
 
 #### Scenario: Provider rejects an episode once
 

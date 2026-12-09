@@ -149,6 +149,8 @@ describe('LibmpvEngine', () => {
     const live = libmpvPlaybackOptions('live');
     expect(live.cache).toBe('yes');
     expect(live['cache-secs']).toBe(20);
+    // mpv keeps options between files: a movie's limit must not stay for live.
+    expect(live['demuxer-max-bytes']).toBe('150MiB');
     expect(live.reconnect).toBe('yes');
     expect(live.hwdec).toBe('auto-safe');
     expect(live['hls-bitrate']).toBe('max');
@@ -160,7 +162,8 @@ describe('LibmpvEngine', () => {
   it('VOD options reconnect without live HLS bitrate downscale', () => {
     const vod = libmpvPlaybackOptions('vod');
     expect(vod.cache).toBe('yes');
-    expect(vod['cache-secs']).toBe(20);
+    expect(vod['cache-secs']).toBe(120);
+    expect(vod['demuxer-max-bytes']).toBe('300MiB');
     expect(vod.reconnect).toBe('yes');
     expect(vod['network-timeout']).toBe(30);
     expect(vod['stream-lavf-o']).toBe(

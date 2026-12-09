@@ -68,12 +68,25 @@ const STATUS_PROPERTIES = [
   'avsync',
 ] as const;
 
+/**
+ * Read-ahead per profile on this platform (desktop). mpv stops at whichever
+ * limit comes first, so 4K gets less time and the memory stays bounded. Other
+ * platforms set their own values. Live only holds what was already broadcast.
+ */
+export const PLAYBACK_BUFFER: Record<LibmpvPlaybackProfile, { seconds: number; maxBytes: string }> = {
+  live: { seconds: 20, maxBytes: '150MiB' },
+  vod: { seconds: 120, maxBytes: '300MiB' },
+};
+
 export function libmpvPlaybackOptions(
   profile: LibmpvPlaybackProfile,
 ): Record<string, string | number> {
+  const buffer = PLAYBACK_BUFFER[profile];
   const network = {
     cache: 'yes' as const,
-    'cache-secs': 20,
+    'cache-secs': buffer.seconds,
+    // Set every time: mpv keeps options from one file to the next.
+    'demuxer-max-bytes': buffer.maxBytes,
     reconnect: 'yes' as const,
     hwdec: 'auto-safe',
     'network-timeout': 30,
