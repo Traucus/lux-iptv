@@ -52,5 +52,5 @@
 - [x] 6.4 Smoke `live-format`. La primera corrida en Windows falló (`no result after 30000 ms`): `network-timeout` de mpv no corta un servidor mudo. Con el límite en el addon pasó (`elapsedMs: 10007`)
 - Revisión independiente, dos pasadas. La primera: 1 incumplimiento (un corte podía cambiar de formato) y 5 menores; la segunda: 1 bloqueante (salir con el cambio de formato pendiente reabría el canal) y 2 menores. Corregidos; la corrección de la segunda pasada no tuvo una tercera
 - Linux: typecheck, lint (0 errores, 17 advertencias previas), 990 tests; cobertura 82,93 / 84,85 / 79,48 (base `2416b0c`: 82,56 / 84,44 / 78,93)
-- [ ] 6.5 Commit, CI Linux y Windows sobre el commit, instalador
+- [x] 6.5 Commit `2b0ed25`. Sobre él: `ci-local.sh` VERDE y `ci-windows.sh` VERDE, 990 tests, smoke `live-format` con `format: hls, elapsedMs: 10006`, instalador con SHA-256 `DC214D8C7AE59B539B62F2193F6B6F964C9F8D33A7B22294BCA64CF1026F5276`
 - [ ] 6.6 Prueba de la persona con los canales que se cortaron

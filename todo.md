@@ -197,12 +197,13 @@ Anotar aquí cada mejora o problema que informe, con su número. Se marca solo c
 ## Prueba del 2026-12-08 y formato en vivo (plan aprobado)
 
 - Prueba de `2416b0c`: la reconexión y el cambio de canal funcionan; tres canales se cortaron y volvieron (404 del proveedor al recargar la lista HLS). No cierra C04
-- [ ] 6.1 Tests que fallan
-- [ ] 6.2 Main: TS con respaldo HLS, límite de red, formato en Info
-- [ ] 6.3 Interfaz: ajuste, memoria por canal, primer reintento inmediato
-- [ ] 6.4 Smoke `live-format`
-- [ ] 6.5 Gates, revisión, commit, push, CI, instalador
-- [ ] 6.6 Prueba del usuario
+- [x] 6.1 Tests que fallan
+- [x] 6.2 Main: TS con respaldo HLS, límite de apertura, formato en Info
+- [x] 6.3 Interfaz: ajuste, memoria por canal, primer reintento inmediato
+- [x] 6.4 Smoke `live-format`
+- [x] 6.5 Commit `2b0ed25`, CI Linux y Windows VERDE, instalador `C:\Users\felip\lux-ci\artifacts\2b0ed25d9844\Lux IPTV Setup 0.1.0.exe`
+- [ ] 6.6 Prueba del usuario: 15 a 30 min en los canales que se cortaron; después leer `playback.log`
+- Pendientes sin decidir: orden del catálogo, favoritos y buscador, franjas del video (R11)
 
 ## Para retomar (2026-12-01, antes de reiniciar el PC)
 
