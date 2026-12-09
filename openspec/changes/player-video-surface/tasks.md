@@ -63,5 +63,5 @@
 - [x] 7.2 Reintento en cortes y aperturas fallidas, `eof` temprano, posición guardada
 - Revisión independiente, una pasada: 1 alto (un "Resume" elegido durante la reapertura se perdía y pisaba la posición), 1 medio (se podía reabrir el episodio anterior al pasar al siguiente) y 2 menores (la tarjeta de siguiente episodio tapaba un corte; la reapertura podía quedar en pausa). Corregidos, sin segunda pasada
 - Linux: typecheck, lint (0 errores, 17 advertencias previas), 1001 tests; cobertura 83,18 / 85,36 / 79,48 (base: 82,93 / 84,85 / 79,48)
-- [ ] 7.3 Revisión independiente, commit, CI Linux y Windows, instalador
+- [x] 7.3 Commit `892d103`. Sobre él: `ci-local.sh` VERDE y `ci-windows.sh` VERDE, 1001 tests, smoke correcto, instalador `C:\Users\felip\lux-ci\artifacts\892d103815ce\Lux IPTV Setup 0.1.0.exe` con SHA-256 `8A081C85D20CB24B83A059B173295BE5A776FBCFF05A484464E93F8F8FB153B2`
 - [ ] 7.4 Prueba de la persona
