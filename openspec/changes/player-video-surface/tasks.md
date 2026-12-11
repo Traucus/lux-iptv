@@ -53,9 +53,10 @@
 - Revisión independiente, dos pasadas. La primera: 1 incumplimiento (un corte podía cambiar de formato) y 5 menores; la segunda: 1 bloqueante (salir con el cambio de formato pendiente reabría el canal) y 2 menores. Corregidos; la corrección de la segunda pasada no tuvo una tercera
 - Linux: typecheck, lint (0 errores, 17 advertencias previas), 990 tests; cobertura 82,93 / 84,85 / 79,48 (base `2416b0c`: 82,56 / 84,44 / 78,93)
 - [x] 6.5 Commit `2b0ed25`. Sobre él: `ci-local.sh` VERDE y `ci-windows.sh` VERDE, 990 tests, smoke `live-format` con `format: hls, elapsedMs: 10006`, instalador con SHA-256 `DC214D8C7AE59B539B62F2193F6B6F964C9F8D33A7B22294BCA64CF1026F5276`
-- [ ] 6.6 Prueba de la persona con los canales que se cortaron
+- [x] 6.6 Prueba de la persona con los canales que se cortaron
   - Primera pasada (2026-12-09, 00:34 a 00:39): 10 canales en vivo abrieron en MPEG-TS sin respaldo y sin paradas por búfer, unos 2 min de reproducción en total (23 s como máximo por canal). No alcanza para juzgar los cortes; falta dejar un canal 15 a 30 min
   - En la misma pasada, un episodio terminó con error al abrir (404 del proveedor) y abrió al segundo intento
+  - Segunda pasada (2026-12-11, 20:47 a 23:19 UTC, instalador de `2e8af14`): 7 canales en vivo, todos en MPEG-TS, unas 2 h 31 min en total; uno 30 min seguidos y otro 1 h 53 min seguidos. Ningún corte ni reconexión; 3 paradas por búfer de alrededor de 1 s (2 en los primeros 15 s de un canal, 1 en la hora larga). Con HLS, en la prueba anterior: 23 paradas en 899 muestras. La última apertura (23:19:13) quedó como "fallida o abortada" y el registro termina ahí; coincide con cerrar la app
 
 ## 7. Ampliación del 2026-12-09
 
@@ -68,3 +69,4 @@
 - [x] 7.6 Reserva de lectura (aprobada el 2026-12-09, "Si, así"): películas y series hasta 120 s o 300 MiB, en vivo 20 s o 150 MiB, en una tabla por plataforma
 - Commit `2e8af14`: 1003 tests, cobertura 83,21 / 85,35 / 79,48; `ci-local.sh` y `ci-windows.sh` VERDE; instalador `C:\Users\felip\lux-ci\artifacts\2e8af14a8cae\Lux IPTV Setup 0.1.0.exe`, SHA-256 `9D0B0BB673F087B3198317E4D1A72180E5AAA6D04DB18F47C64210FA3F4D2B08`
 - [ ] 7.4 Prueba de la persona
+  - 2026-12-11: un episodio retomó en 66 s y se reprodujo sin paradas; la reserva llegó a 120 s, lo que confirma el instalador nuevo. Falta: una película o serie que falle al abrir, cortar internet a mitad y la pregunta de continuar en una película
