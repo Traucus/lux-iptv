@@ -1,6 +1,6 @@
 # Proposal: C14a Catalog Navigation
 
-**Estado:** BORRADOR, pendiente de aprobación de la persona. Alcance elegido por la persona el 2026-12-11; ese mismo día pidió sumar TMDB "para terminar con lo que es la interfaz de una vez". Adelanta parte de C14, C13 salvo el cifrado de la clave, y la decisión B del 2026-11-30 (interfaz en español). C04 queda en pausa hasta la prueba de la persona.
+**Estado:** APROBADA por la persona el 2026-12-11 ("Sí, apruebo"). Alcance elegido por la persona el 2026-12-11; ese mismo día pidió sumar TMDB "para terminar con lo que es la interfaz de una vez". Adelanta parte de C14, C13 salvo el cifrado de la clave, y la decisión B del 2026-11-30 (interfaz en español). C04 queda en pausa hasta la prueba de la persona.
 
 ## Intent
 

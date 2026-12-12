@@ -5,8 +5,8 @@
 - [x] 0.1 Recorrido de pantallas en Windows (2026-12-11) y alcance elegido por la persona
 - [x] 0.2 C04 en pausa; política del paquete solo con la spec
 - [x] 0.3 TMDB sumado al paquete por pedido de la persona (2026-12-11)
-- [ ] 0.4 Aprobación de la spec por la persona
-- [ ] 0.5 Política con las rutas de producto
+- [x] 0.4 Aprobación de la spec por la persona (2026-12-11, "Sí, apruebo")
+- [x] 0.5 Política con las rutas de producto
 
 ## 1. Datos del catálogo (main)
 

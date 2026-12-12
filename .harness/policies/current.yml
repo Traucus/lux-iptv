@@ -1,9 +1,29 @@
 id: c14a-catalog-navigation
 # C04 queda en pausa (2026-12-11): falta solo la prueba de la persona.
-# Paquete de interfaz adelantado por pedido de la persona (decisiones A y B
-# del 2026-11-30, ampliadas el 2026-12-11). Hasta aprobar su spec, solo spec.
+# Paquete de interfaz y TMDB adelantado por pedido de la persona; spec
+# aprobada el 2026-12-11 ("Sí, apruebo").
 allowed:
   - todo.md
   - .harness/policies/current.yml
   - openspec/changes/catalog-navigation/**
   - openspec/changes/player-video-surface/tasks.md
+  - src/main/index.ts
+  - src/main/db/schema.ts
+  - src/main/db/library.ts
+  - src/main/db/migrations/0005_*.sql
+  - src/main/ipc/index.ts
+  - src/main/ipc/handlers/catalog.ts
+  - src/main/ipc/handlers/catalog/**
+  - src/main/ipc/handlers/favorites.ts
+  - src/main/ipc/handlers/tmdb.ts
+  - src/main/ipc/handlers/enrichment.ts
+  - src/main/ipc/handlers/app.ts
+  - src/main/services/tmdb/**
+  - src/main/services/ingest-orchestrator.ts
+  - src/main/services/m3u-client.ts
+  - src/main/services/xtream-client/**
+  - src/main/workers/ingest-worker/**
+  - src/shared/**
+  - src/preload/index.ts
+  - src/renderer/**
+  - tests/**
