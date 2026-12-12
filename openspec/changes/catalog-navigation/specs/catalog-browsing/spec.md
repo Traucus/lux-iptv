@@ -136,3 +136,75 @@ All text outside the player MUST be in Spanish. The detail page MUST NOT repeat 
 
 - GIVEN a movie without enrichment
 - THEN the notice MUST appear once, in Spanish
+
+### Requirement: Full-Screen Detail Backdrop
+
+The detail page MUST show its backdrop across the whole visible content area, fixed while the content scrolls and fading to dark at the bottom. A dark veil MUST cover only the area behind the header text. Sections below the header MUST use translucent, blurred panels. The detail backdrop MUST use the TMDB `original` size.
+
+#### Scenario: Long series page
+
+- GIVEN a series detail with backdrop
+- WHEN the person scrolls to the cast
+- THEN the backdrop MUST still be visible behind the panels
+
+### Requirement: Detail Section Order
+
+A movie detail MUST show, in order: header, "Más como esta", cast, attribution. A series detail MUST show, in order: header, episodes, "Series parecidas", cast, attribution. An empty related row MUST NOT be rendered.
+
+#### Scenario: Series order
+
+- GIVEN a series with related titles and cast
+- THEN the episodes row MUST come before "Series parecidas", and that row before the cast
+
+### Requirement: Episode Row
+
+Episodes MUST be shown per season in one horizontal row with arrows, as 16:9 cards with image, episode number and clean title. The clean title MUST drop the series name, an `SxxEyy` or `NxNN` code and leftover separators, and MUST fall back to "Capítulo N" when nothing remains. On open, the row MUST show the season and episode where the person left off.
+
+#### Scenario: Provider name with series and code
+
+- GIVEN the episode name "Avatar: La leyenda de Aang - S01E01 - El muchacho en el iceberg" of series "Avatar: La leyenda de Aang"
+- THEN the card title MUST be "El muchacho en el iceberg"
+
+#### Scenario: Name with only the code
+
+- GIVEN the episode name "Avatar: La leyenda de Aang - S01E05" for episode 5
+- THEN the card title MUST be "Capítulo 5"
+
+### Requirement: Continue Button
+
+The series play button MUST read the saved playback positions. With the most recently watched episode below 90 %, it MUST read "Continuar T{s} E{e}" and open that episode. At 90 % or more, it MUST read "Siguiente: T{s} E{e}" and open the next episode, including the first one of the next season. With nothing watched, it MUST read "Reproducir T{s} E{e}" for the first episode. Episode cards MUST show a progress bar, and a watched mark from 90 %. A movie with a saved position MUST label its button "Continuar".
+
+#### Scenario: Finished last episode of a season
+
+- GIVEN episode 20 of season 1 watched at 95 % and season 2 exists
+- THEN the button MUST read "Siguiente: T2 E1"
+
+#### Scenario: Half-watched episode
+
+- GIVEN episode 3 of season 1 watched at 40 %
+- THEN the button MUST read "Continuar T1 E3"
+
+### Requirement: Related Titles
+
+`catalog:related({type, id, limit})` MUST validate input with Zod and return up to `limit` (default 20, max 40) titles of the same type that share at least one TMDB genre with the given title, excluding the title itself and with series deduplicated, ordered by more shared genres first and then most recently added. When the title has no TMDB genres, it MUST return titles from the same provider category, most recently added first.
+
+#### Scenario: Shared genres
+
+- GIVEN movie A with genres Acción and Drama, movie B with Acción and Drama, and movie C with Acción
+- WHEN `catalog:related` runs for A
+- THEN B MUST come before C and A MUST NOT be returned
+
+#### Scenario: Without genres
+
+- GIVEN a movie without TMDB data in category "Estrenos"
+- THEN the related titles MUST come from "Estrenos"
+
+### Requirement: Person Screen
+
+Each cast member in a detail MUST link to `/persona/:id`, inside the app shell, showing the photo, the name and an "En tu lista" grid with the catalog movies and series where that person acts. Without a TMDB key, or after a 401, the screen MUST say so instead of the grid.
+
+#### Scenario: Actor in two catalog titles
+
+- GIVEN an actor credited in two enriched catalog movies
+- WHEN the person opens that actor
+- THEN both movies MUST appear in "En tu lista"

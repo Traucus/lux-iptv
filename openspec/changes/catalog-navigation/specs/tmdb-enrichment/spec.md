@@ -68,3 +68,18 @@ The queue MUST deduplicate by content type and name, run at most 4 requests at o
 
 - WHEN `app:openTrailer` receives "https://evil.example"
 - THEN it MUST return an invalid-input error and open nothing
+
+### Requirement: Person Credits
+
+Each `TmdbCastMember` MUST include the TMDB person `id`. `tmdb:personTitles({personId})` MUST validate input with Zod, fetch `/person/{id}/combined_credits` in `es-MX` through the same queue, store the result for 7 days in `library.db` table `tmdb_person_cache`, and return the catalog movies and series whose matched TMDB id appears among the acting credits. A network error MUST NOT overwrite a stored result; a 401 MUST return an error the screen can show.
+
+#### Scenario: Cached credits
+
+- GIVEN credits for person 2888 stored 2 days ago
+- WHEN `tmdb:personTitles` runs for 2888
+- THEN it MUST NOT call TMDB
+
+#### Scenario: Crew only
+
+- GIVEN a person credited only as director of a catalog movie
+- THEN that movie MUST NOT be returned

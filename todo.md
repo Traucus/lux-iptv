@@ -219,7 +219,10 @@ Anotar aquí cada mejora o problema que informe, con su número. Se marca solo c
 - [x] Implementación según `tasks.md` del change: contratos compartidos (yo), main (agente 1) e interfaz (agente 2) en paralelo; integración y gates (yo)
 - [x] Revisión independiente y correcciones; gates en verde (1157 tests)
 - [x] Commit, CI Linux y Windows, instalador (`eabbbd3`, VERDE en ambos)
-- [ ] Prueba de la persona (tasks 9.4)
+- [ ] Prueba de la persona (tasks 9.4): primera vuelta estable; pidió mejorar fichas
+- [x] Borrador de la ampliación "Fichas" (sección 10 de tasks) con opciones elegidas el 2026-12-12
+- [ ] Aprobación de la ampliación
+- [ ] Implementar sección 10, gates, revisión, commit, CI e instalador
 - Cubre R6, R8, R9, R10, R12, R14, R15, R18 y R22. Fuera: Guía (C15), cifrado de la clave (C07), R13, R17
 
 ## Para retomar (2026-12-01, antes de reiniciar el PC)

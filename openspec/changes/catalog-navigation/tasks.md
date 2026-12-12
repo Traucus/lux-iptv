@@ -66,4 +66,18 @@ Implementado el 2026-12-11 en dos mitades paralelas (main e interfaz) sobre cont
   - Commit `8cca76b`: `ci-local.sh` VERDE. `ci-windows.sh` ROJO por el entorno, no por el código: node-gyp no encuentra Visual Studio ("Could not find any Visual Studio installation to use"). En el PC, `C:\Program Files (x86)\Microsoft Visual Studio\18` está vacía y falta el instalador de Visual Studio; el 2026-12-09 compiló bien con `2e8af14`
   - 2026-12-12: la persona reinstaló Build Tools. `ci-windows.sh eabbbd3` VERDE (smokes `playback-log`, `live-format` y `renderer` ok). Instalador `C:\Users\felip\lux-ci\artifacts\eabbbd325144\Lux IPTV Setup 0.1.0.exe`, SHA-256 `88D6EFB777DA4DC88E3AFB473291C45BD2C31E5FCBA2B61D1115459129F2AEDB`
 - [ ] 9.4 Prueba de la persona: actualizar la lista; menú fijo al bajar en todas las pantallas y en la ficha; banner que rota entre lo último agregado; filas de Inicio con flechas; buscar, ordenar y filtrar (año, calidad, género) en las secciones; lista de categorías; canal con varias calidades en una tarjeta; favoritos tras reiniciar y actualizar; fichas con fondo, sinopsis en español, reparto y tráiler; todo en español
+  - 2026-12-12, primera vuelta: la persona dice que todo lo que vio estuvo "súper estable"; fichas con fondo, sinopsis en español, reparto y tráiler vistas en "Enemigo público" y "Avatar: La leyenda de Aang". Pidió mejorar las fichas: ampliación de la sección 10
 - [ ] 9.5 Retomar la prueba de C04 (tasks 7.4 de `player-video-surface`)
+
+## 10. Ampliación: fichas
+
+- [ ] 10.0 Aprobación de la ampliación por la persona
+- [ ] 10.1 Tests y limpieza de títulos de capítulo en `shared`, con nombres reales del proveedor
+- [ ] 10.2 Tests y `catalog:related` en main, con y sin géneros
+- [ ] 10.3 Tests y `tmdb:personTitles` con `tmdb_person_cache` en `library.db`; `id` en el reparto
+- [ ] 10.4 Fondo a pantalla completa fijo, velo solo detrás del texto y paneles translúcidos; fondo `original`
+- [ ] 10.5 Fila de capítulos con flechas, título limpio, progreso y apertura donde quedaste; botón Continuar o Siguiente
+- [ ] 10.6 Filas "Más como esta" y "Series parecidas"; orden de secciones
+- [ ] 10.7 Pantalla de persona `/persona/:id`
+- [ ] 10.8 Gates, revisión independiente, commit, `ci-local.sh`, `ci-windows.sh`, instalador
+- [ ] 10.9 Prueba de la persona: fondo visible en "Enemigo público" y "Avatar"; parecidas; capítulos en fila con títulos limpios; Continuar tras ver medio capítulo; actor que lleva a sus títulos

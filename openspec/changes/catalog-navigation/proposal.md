@@ -2,6 +2,8 @@
 
 **Estado:** APROBADA por la persona el 2026-12-11 ("Sí, apruebo"). Alcance elegido por la persona el 2026-12-11; ese mismo día pidió sumar TMDB "para terminar con lo que es la interfaz de una vez". Adelanta parte de C14, C13 salvo el cifrado de la clave, y la decisión B del 2026-11-30 (interfaz en español). C04 queda en pausa hasta la prueba de la persona.
 
+**Ampliación "Fichas" (2026-12-12):** BORRADOR, pendiente de aprobación. Ver la sección al final.
+
 ## Intent
 
 Que la app sea fácil de recorrer: el menú siempre a mano, un Inicio con lo nuevo de verdad y herramientas para encontrar una película, una serie o un canal sin bajar fila por fila.
@@ -115,3 +117,80 @@ Idioma:
 - Tests de componentes para el marco fijo, el banner, la barra de herramientas y la agrupación; tests de main para el orden por fecha, la migración y los favoritos.
 - Revisión por un agente que no implementó.
 - Prueba de la persona en Windows, con la lista actualizada (ver `tasks.md`).
+
+## Ampliación: fichas (2026-12-12)
+
+**Estado:** BORRADOR. Pedida por la persona al probar el instalador de `eabbbd3`; opciones elegidas el 2026-12-12: parecidas por género, capítulos en fila con flechas, títulos de capítulo limpios, botón Continuar en series y reparto clicable. Descartadas: recomendaciones de TMDB y sinopsis por capítulo.
+
+### Evidencia
+
+Capturas de la persona en Windows (pantalla de 2560 px de ancho) de "Enemigo público" y "Avatar: La leyenda de Aang":
+
+| Síntoma | Causa en el código | Certeza |
+|---|---|---|
+| El fondo casi no se ve | `DetailHeader` encierra la imagen en una caja de 440 px y le pone dos velos: de abajo (`via-black/60`) y de la izquierda (`from-black/80`) | Confirmada |
+| El fondo se ve borroso en pantallas grandes | Se pide a TMDB en `w1280` | Probable |
+| Bajo la ficha de película queda media pantalla vacía | Solo hay reparto y atribución | Confirmada |
+| En series hay que bajar hasta el final para ver el reparto | `EpisodeGrid` muestra todos los capítulos de la temporada en dos columnas, antes del reparto | Confirmada |
+| Títulos de capítulo repetidos: "Ep. 1 — Avatar: La leyenda de Aang - S01E01 - El muchacho en el iceberg" | Se muestra el nombre del proveedor completo, que ya trae la serie y `S01E01` | Confirmada |
+| "Reproducir" en una serie no dice qué capítulo abre ni sigue donde quedaste | El botón no lee las posiciones guardadas (`lux-playback`) | Confirmada |
+
+### Scope
+
+Fondo:
+
+- La imagen de fondo ocupa todo el ancho y alto visible del área de contenido, queda fija al bajar y se funde a oscuro hacia abajo. El velo oscuro va solo detrás del texto de la cabecera; el resto de la imagen se ve.
+- La ficha pide el fondo a TMDB en `original`. Las filas y el banner siguen en `w1280`.
+- Las secciones bajo la cabecera (capítulos, parecidas, reparto) van en cajas translúcidas con desenfoque, para que el fondo se vea detrás.
+
+Orden de la ficha:
+
+- Película: cabecera, "Más como esta", reparto, atribución.
+- Serie: cabecera, capítulos, "Series parecidas", reparto, atribución.
+
+Capítulos:
+
+- Pestañas de temporada como hoy, y debajo una fila horizontal con flechas (la misma de Inicio) con tarjetas 16:9: imagen, número y título limpio.
+- Título limpio: se quita el nombre de la serie, `SxxEyy` o `NxNN` y los separadores sobrantes. Si no queda nada, "Capítulo N".
+- Al abrir la ficha, la fila muestra la temporada y el capítulo donde quedaste.
+
+Continuar:
+
+- Con las posiciones que ya guarda el reproductor (`lux-playback`), el botón principal de la serie dice:
+  - "Continuar T1 E3" si el último capítulo visto quedó a menos del 90 %;
+  - "Siguiente: T1 E4" si quedó al 90 % o más y existe el siguiente (puede ser de la temporada siguiente);
+  - "Reproducir T1 E1" si no hay nada visto.
+- Las tarjetas de capítulo muestran una barra de progreso, y una marca de visto desde el 90 %.
+- En películas, si hay posición guardada, el botón dice "Continuar"; el reproductor ya retoma.
+
+Más como esta / Series parecidas:
+
+- IPC nuevo `catalog:related({type, id, limit})`, validado con Zod: hasta 20 títulos del mismo tipo que comparten al menos un género de TMDB con el abierto, sin repetir el abierto ni series por capítulo. Orden: más géneros en común primero, luego agregados más recientemente.
+- Sin géneros (título sin datos de TMDB): títulos de la misma categoría del proveedor, más recientes primero.
+- Si no hay ninguno, la fila no se muestra.
+
+Reparto clicable:
+
+- `TmdbCastMember` suma el `id` de TMDB de la persona.
+- Al tocar un actor se abre `/persona/:id`, dentro del marco con menú: foto, nombre y una grilla "En tu lista" con las películas y series del catálogo en las que actúa.
+- IPC nuevo `tmdb:personTitles({personId})`: main pide `/person/{id}/combined_credits` en es-MX por la misma cola, lo guarda 7 días en `library.db` (tabla nueva `tmdb_person_cache`) y cruza los `id` de TMDB de los créditos de actuación con los títulos ya enriquecidos de la caché. Sin clave de TMDB o con 401, la pantalla lo dice.
+
+### Out of Scope
+
+- Recomendaciones de TMDB y sinopsis o duración por capítulo.
+- Títulos donde el actor aparece que aún no se enriquecieron: aparecen cuando la pasada de fondo de TMDB llega a ellos.
+- Marcar capítulos como vistos a mano.
+
+### Riesgos
+
+- El fondo en `original` pesa entre 1 y 3 MB; se pide solo al abrir la ficha y Chromium lo guarda en caché.
+- "Parecidas" depende de los géneros de TMDB; mientras el catálogo no esté enriquecido, cae a la categoría del proveedor.
+- Limpiar títulos depende del formato del proveedor; si no reconoce el patrón, deja el nombre como viene.
+- La posición guardada usa el `id` del capítulo, que cambia al actualizar la lista hasta C07: después de actualizar, "Continuar" puede volver al primer capítulo.
+
+### Verificación
+
+- `npm run typecheck`, `npm run lint`, `npm test`, cobertura sin bajar; `ci-local.sh` y `ci-windows.sh` en verde.
+- Tests: limpieza de títulos con nombres reales del proveedor; elección de Continuar o Siguiente; `catalog:related` con y sin géneros; `tmdb:personTitles` con caché, 401 y cruce; ficha de película y serie con las secciones en orden.
+- Revisión por un agente que no implementó.
+- Prueba de la persona en Windows con "Enemigo público" y "Avatar: La leyenda de Aang" (ver `tasks.md`, sección 10).
