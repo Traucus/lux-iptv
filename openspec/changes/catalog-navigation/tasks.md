@@ -71,7 +71,7 @@ Implementado el 2026-12-11 en dos mitades paralelas (main e interfaz) sobre cont
 
 ## 10. Ampliación: fichas
 
-- [ ] 10.0 Aprobación de la ampliación por la persona
+- [x] 10.0 Aprobación de la ampliación por la persona (2026-12-12, tras la maqueta: "me gusta probemoslas")
 - [ ] 10.1 Tests y limpieza de títulos de capítulo en `shared`, con nombres reales del proveedor
 - [ ] 10.2 Tests y `catalog:related` en main, con y sin géneros
 - [ ] 10.3 Tests y `tmdb:personTitles` con `tmdb_person_cache` en `library.db`; `id` en el reparto

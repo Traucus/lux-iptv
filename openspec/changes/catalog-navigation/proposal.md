@@ -2,7 +2,7 @@
 
 **Estado:** APROBADA por la persona el 2026-12-11 ("Sí, apruebo"). Alcance elegido por la persona el 2026-12-11; ese mismo día pidió sumar TMDB "para terminar con lo que es la interfaz de una vez". Adelanta parte de C14, C13 salvo el cifrado de la clave, y la decisión B del 2026-11-30 (interfaz en español). C04 queda en pausa hasta la prueba de la persona.
 
-**Ampliación "Fichas" (2026-12-12):** BORRADOR, pendiente de aprobación. Ver la sección al final.
+**Ampliación "Fichas" (2026-12-12):** APROBADA por la persona el 2026-12-12 tras ver la maqueta ("me gusta probemoslas"), antes que los arreglos de audio y subtítulos de C04. Ver la sección al final.
 
 ## Intent
 
@@ -120,7 +120,7 @@ Idioma:
 
 ## Ampliación: fichas (2026-12-12)
 
-**Estado:** BORRADOR. Pedida por la persona al probar el instalador de `eabbbd3`; opciones elegidas el 2026-12-12: parecidas por género, capítulos en fila con flechas, títulos de capítulo limpios, botón Continuar en series y reparto clicable. Descartadas: recomendaciones de TMDB y sinopsis por capítulo.
+**Estado:** APROBADA el 2026-12-12. Pedida por la persona al probar el instalador de `eabbbd3`; opciones elegidas el 2026-12-12: parecidas por género, capítulos en fila con flechas, títulos de capítulo limpios, botón Continuar en series y reparto clicable. Descartadas: recomendaciones de TMDB y sinopsis por capítulo.
 
 ### Evidencia
 

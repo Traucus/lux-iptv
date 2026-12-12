@@ -221,7 +221,7 @@ Anotar aquí cada mejora o problema que informe, con su número. Se marca solo c
 - [x] Commit, CI Linux y Windows, instalador (`eabbbd3`, VERDE en ambos)
 - [ ] Prueba de la persona (tasks 9.4): primera vuelta estable; pidió mejorar fichas
 - [x] Borrador de la ampliación "Fichas" (sección 10 de tasks) con opciones elegidas el 2026-12-12
-- [ ] Aprobación de la ampliación
+- [x] Aprobación de la ampliación (2026-12-12)
 - [ ] Implementar sección 10, gates, revisión, commit, CI e instalador
 - Cubre R6, R8, R9, R10, R12, R14, R15, R18 y R22. Fuera: Guía (C15), cifrado de la clave (C07), R13, R17
 
