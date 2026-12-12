@@ -68,5 +68,5 @@
 - [x] 7.5 Segunda revisión independiente de `2b0ed25` y `892d103`: ningún defecto alto; 2 medios (una lectura antes del salto tras reabrir podía guardar ~0 s; la pregunta de continuar dejaba guardar desde 0 y en series buscaba la posición con el id de la serie) y 1 bajo (dos tandas de intentos a la vez con doble clic). Corregidos. Queda sin cambiar el bajo nativo: la espera de apertura del addon no está atada a su carga; hoy no tiene un camino dañino porque cada cambio pasa por `stop`
 - [x] 7.6 Reserva de lectura (aprobada el 2026-12-09, "Si, así"): películas y series hasta 120 s o 300 MiB, en vivo 20 s o 150 MiB, en una tabla por plataforma
 - Commit `2e8af14`: 1003 tests, cobertura 83,21 / 85,35 / 79,48; `ci-local.sh` y `ci-windows.sh` VERDE; instalador `C:\Users\felip\lux-ci\artifacts\2e8af14a8cae\Lux IPTV Setup 0.1.0.exe`, SHA-256 `9D0B0BB673F087B3198317E4D1A72180E5AAA6D04DB18F47C64210FA3F4D2B08`
-- [ ] 7.4 Prueba de la persona
+- [ ] 7.4 Prueba de la persona. En pausa desde el 2026-12-11: la persona pide arreglar antes la navegación (paquete `catalog-navigation`)
   - 2026-12-11: un episodio retomó en 66 s y se reprodujo sin paradas; la reserva llegó a 120 s, lo que confirma el instalador nuevo. Falta: una película o serie que falle al abrir, cortar internet a mitad y la pregunta de continuar en una película

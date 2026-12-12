@@ -1,0 +1,128 @@
+# Delta for catalog-browsing
+
+## ADDED Requirements
+
+### Requirement: App Shell With Fixed Sidebar
+
+Every screen except the player MUST render inside one shell whose sidebar stays visible while the content scrolls. Only the content area MAY scroll. The sidebar MUST list, in Spanish and in this order: Inicio, En vivo, Películas, Series, Favoritos, Guía, Ajustes. Series MUST NOT use a star icon.
+
+#### Scenario: Scrolling a long section
+
+- GIVEN the Películas screen with more categories than fit on screen
+- WHEN the person scrolls to the bottom
+- THEN the sidebar MUST remain visible at the same position
+
+#### Scenario: Detail page
+
+- GIVEN the person opens a movie or series detail
+- THEN the sidebar MUST be visible
+- AND choosing a section MUST navigate to it
+
+#### Scenario: Player
+
+- GIVEN playback is open
+- THEN the sidebar MUST NOT be rendered
+
+### Requirement: Uniform Horizontal Rows
+
+Every horizontal row of cards in the app MUST scroll with arrow buttons shown when the pointer is over the row edge, and MUST NOT show a scrollbar. An arrow MUST be hidden when there is nothing more in its direction.
+
+#### Scenario: Home row
+
+- GIVEN the Inicio screen with a row wider than the screen
+- THEN no horizontal scrollbar MUST be visible
+- AND the right arrow MUST scroll the row
+
+### Requirement: Recently Added Order
+
+"Agregadas recientemente" MUST order by the provider's added date, newest first, and, for rows without that date, by import order, newest first. It MUST NOT order by name.
+
+#### Scenario: Xtream movies
+
+- GIVEN movie A added by the provider on 2026-12-10 and movie B on 2025-01-01
+- WHEN the recent movies row loads
+- THEN A MUST come before B
+
+#### Scenario: M3U without dates
+
+- GIVEN rows without provider date
+- THEN the later-imported row MUST come first
+
+### Requirement: Home Featured Banner
+
+The Inicio banner MUST rotate among the 5 most recently added movies and series that have an image, every 8 seconds, MUST pause while the pointer is over it, and MUST offer one indicator per item to jump to it. Play and More Info MUST act on the item shown. With no candidate it MUST show the empty state with the action to add a source.
+
+#### Scenario: Rotation
+
+- GIVEN 5 candidates
+- WHEN 8 seconds pass without the pointer over the banner
+- THEN the next candidate MUST be shown
+
+#### Scenario: Mixed types
+
+- GIVEN the newest item is a series
+- WHEN the person chooses More Info
+- THEN the series detail MUST open
+
+### Requirement: Section Toolbar
+
+En vivo, Películas and Series MUST offer a search box, a sort selector (Agregadas recientemente, A–Z, Año), a year filter, a quality filter and a text list of categories. With no search, filter or category chosen, the section MUST show rows by category. Otherwise it MUST show a grid of matching items from the whole section, loaded in pages of 60 from main as the person reaches the end.
+
+#### Scenario: Search
+
+- GIVEN a section with 9000 movies
+- WHEN the person types "matrix"
+- THEN the grid MUST show every movie whose name contains "matrix", ignoring case
+- AND the query MUST run in main, not over the items already loaded
+
+#### Scenario: Category list
+
+- GIVEN the Series screen
+- WHEN the person chooses "SERIES ANIME" in the category list
+- THEN the grid MUST show only that category
+
+#### Scenario: Year and quality
+
+- GIVEN a movie named "Ad Astra (2019) 4K" without provider year
+- THEN it MUST match year 2019 and quality 4K
+
+#### Scenario: Clearing
+
+- WHEN the person clears search, filters and category
+- THEN the rows by category MUST return
+
+### Requirement: Grouped Channel Qualities
+
+Within a live category, entries whose names differ only by a quality tag or an `op2`/`op3` suffix MUST be shown as one card that lists the available qualities. Choosing the card MUST play the best one (4K, FHD, HD, HQ, SD, LQ in that order); choosing a quality MUST play that entry. An entry whose name does not match MUST stay as its own card.
+
+#### Scenario: Four qualities
+
+- GIVEN "AR | AMERICA TV *FHD", "AR | AMERICA TV *HD", "AR | AMERICA TV *HQ" and "AR | AMERICA TV *LQ" in one category
+- THEN one card "AR | AMERICA TV" MUST be shown with FHD, HD, HQ and LQ
+- AND choosing the card MUST play the FHD entry
+
+### Requirement: Favorites
+
+The person MUST be able to add and remove a movie, series or channel from favorites in its detail or card, and MUST find them in the Favoritos screen grouped by type. Favorites MUST persist across restarts and list refreshes, keyed by content type and name until stable identity exists (C07).
+
+#### Scenario: Toggle
+
+- GIVEN a movie that is not a favorite
+- WHEN the person chooses "Agregar a favoritos"
+- THEN the button MUST read "En favoritos"
+- AND the movie MUST appear in Favoritos
+
+#### Scenario: Refresh
+
+- GIVEN a favorite movie
+- WHEN the list is refreshed and the movie gets a new id
+- THEN it MUST still appear in Favoritos and open its current entry
+
+### Requirement: Spanish Interface
+
+All text outside the player MUST be in Spanish. The detail page MUST NOT repeat the group or the missing-metadata notice.
+
+#### Scenario: Detail without TMDB data
+
+- GIVEN a movie without enrichment
+- THEN the notice MUST appear once, in Spanish

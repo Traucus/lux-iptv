@@ -206,6 +206,17 @@ Anotar aquí cada mejora o problema que informe, con su número. Se marca solo c
 - Informe de la persona (2026-12-09): un episodio no cargó y no se reintentó solo. Aprobado el 2026-12-09 (C04, tasks 7): reintento automático en películas y series (también al fallar la apertura), no pisar la posición guardada tras un corte, y no tratar un `eof` a mitad de video como final. Hecho en `892d103`; falta la prueba de la persona (7.4)
 - Duda sobre TMDB (2026-12-09): funciona a medias (umbral de coincidencia por nota, sin español, sin reparto, géneros ni duración; la ficha no busca). Propuesto como siguiente paquete tras cerrar C04
 - Pendientes sin decidir: orden del catálogo, favoritos y buscador, franjas del video (R11)
+- [x] 6.6 Prueba larga (2026-12-11): 7 canales en MPEG-TS, unas 2 h 31 min, sin cortes ni reconexiones; 3 paradas de ~1 s. Registrado en `c1bff16`
+
+## Paquete de navegación (2026-12-11, `openspec/changes/catalog-navigation/`)
+
+- Pedido: menú lateral que no se pierda al bajar; Inicio con lo último agregado (el banner "Sr." sale del orden por nombre); filas de Inicio con flechas como las de las secciones; buscar, ordenar y filtrar en Series, Películas y En vivo
+- Decisiones de la persona: paquete nuevo con C04 en pausa; banner que mezcla películas y series; buscador, lista de categorías, orden y filtro por año y calidad; español, Favoritos, calidades agrupadas e icono de Series con menú en la ficha
+- [x] Recorrido de pantallas en Windows
+- [x] Política solo con la spec; borrador de proposal, deltas y tasks
+- [ ] Aprobación de la spec por la persona
+- [ ] Implementación según `tasks.md` del change
+- Cubre R6, R8, R9, R10, R12, R15 y R18. Fuera: Guía (C15), TMDB (C13), R13, R17
 
 ## Para retomar (2026-12-01, antes de reiniciar el PC)
 

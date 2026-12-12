@@ -1,27 +1,9 @@
-id: c04-player-video-surface
+id: c14a-catalog-navigation
+# C04 queda en pausa (2026-12-11): falta solo la prueba de la persona.
+# Paquete de interfaz adelantado por pedido de la persona (decisiones A y B
+# del 2026-11-30, ampliadas el 2026-12-11). Hasta aprobar su spec, solo spec.
 allowed:
   - todo.md
   - .harness/policies/current.yml
-  - openspec/changes/player-video-surface/**
-  - openspec/specs/player-core/spec.md
-  - openspec/specs/desktop-shell/spec.md
-  - openspec/specs/SPEC-HEALTH.md
-  - docs/planning/CHECKLIST.md
-  - native/lux-libmpv/src/addon.cc
-  - src/main/player/**
-  - src/main/ipc/handlers/player.ts
-  - src/main/ipc/handlers/player-controls.ts
-  - src/main/ipc/index.ts
-  - src/main/smoke/**
-  - src/preload/index.ts
-  - src/renderer/lib/api.ts
-  # Agregada tras la revisión: un mouse quieto no debe reabrir el OSD
-  - src/renderer/hooks/useIdleOSD.ts
-  - src/shared/player-chrome.ts
-  - src/shared/schemas/player.ts
-  - src/renderer/features/player/PlayerPage.tsx
-  - src/renderer/features/player/player-chrome.ts
-  - src/renderer/components/organisms/VideoPlayer.tsx
-  - src/renderer/components/organisms/video-player/**
-  - src/renderer/components/molecules/osd/**
-  - tests/**
+  - openspec/changes/catalog-navigation/**
+  - openspec/changes/player-video-surface/tasks.md
