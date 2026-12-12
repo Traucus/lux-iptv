@@ -78,6 +78,7 @@ describe('tmdb IPC handlers', () => {
         'tmdb:clearKey',
         'tmdb:details',
         'tmdb:hasKey',
+        'tmdb:personTitles',
         'tmdb:setKey',
       ]);
     });

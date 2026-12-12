@@ -161,7 +161,8 @@ Continuar:
   - "Siguiente: T1 E4" si quedó al 90 % o más y existe el siguiente (puede ser de la temporada siguiente);
   - "Reproducir T1 E1" si no hay nada visto.
 - Las tarjetas de capítulo muestran una barra de progreso, y una marca de visto desde el 90 %.
-- En películas, si hay posición guardada, el botón dice "Continuar"; el reproductor ya retoma.
+- En películas, si hay posición guardada por debajo del 90 %, el botón dice "Continuar"; el reproductor ya retoma.
+- La temporada 0 (especiales) no cuenta como primera, salvo que sea la única.
 
 Más como esta / Series parecidas:
 
@@ -173,7 +174,7 @@ Reparto clicable:
 
 - `TmdbCastMember` suma el `id` de TMDB de la persona.
 - Al tocar un actor se abre `/persona/:id`, dentro del marco con menú: foto, nombre y una grilla "En tu lista" con las películas y series del catálogo en las que actúa.
-- IPC nuevo `tmdb:personTitles({personId})`: main pide `/person/{id}/combined_credits` en es-MX por la misma cola, lo guarda 7 días en `library.db` (tabla nueva `tmdb_person_cache`) y cruza los `id` de TMDB de los créditos de actuación con los títulos ya enriquecidos de la caché. Sin clave de TMDB o con 401, la pantalla lo dice.
+- IPC nuevo `tmdb:personTitles({personId})`: main pide `/person/{id}` con `append_to_response=combined_credits` en es-MX (trae también nombre y foto) por la misma cola, lo guarda 7 días en `library.db` (tabla nueva `tmdb_person_cache`) y cruza los `id` de TMDB de los créditos de actuación con los títulos ya enriquecidos de la caché. Sin clave de TMDB o con 401, la pantalla lo dice.
 
 ### Out of Scope
 

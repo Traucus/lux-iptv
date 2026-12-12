@@ -15,6 +15,8 @@ export interface CategoryRowProps<T> {
   itemKey?: (item: T, index: number) => React.Key;
   totalCount?: number;
   onSeeAll?: () => void;
+  /** Item brought to the start of the row when it mounts or this changes. */
+  scrollToIndex?: number | null;
   className?: string;
 }
 
@@ -47,6 +49,7 @@ export function CategoryRow<T>({
   itemKey = defaultKey,
   totalCount,
   onSeeAll,
+  scrollToIndex = null,
   className = '',
 }: CategoryRowProps<T>): React.ReactElement | null {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -67,6 +70,16 @@ export function CategoryRow<T>({
     observer.observe(el);
     return () => observer.disconnect();
   }, [update, items.length]);
+
+  // Only the row scrolls: scrollIntoView would also move the page.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || scrollToIndex == null || scrollToIndex <= 0) return;
+    const child = el.children[scrollToIndex];
+    if (!(child instanceof HTMLElement)) return;
+    el.scrollLeft = Math.max(0, child.offsetLeft - el.offsetLeft);
+    update();
+  }, [scrollToIndex, items.length, update]);
 
   if (items.length === 0) return null;
 

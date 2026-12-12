@@ -6,11 +6,13 @@ import {
   CatalogGetByIdInputSchema,
   CatalogGroupedInputSchema,
   CatalogListInputSchema,
+  CatalogRelatedInputSchema,
 } from '../../../shared/schemas/catalog.js';
 import { invalidInput, notFound } from './catalog/errors.js';
 import { groupedCatalog } from './catalog/grouped.js';
 import { catalogFacets, enrichItems, listCatalog } from './catalog/list.js';
 import { mapEpisodeRow, mapRowForType, mapSeriesRow, tableForType } from './catalog/mappers.js';
+import { relatedCatalog } from './catalog/related.js';
 import { hydrateSeriesEpisodes, loadSeriesEpisodes } from './catalog/series.js';
 import type { CatalogHandlerDeps } from './catalog/types.js';
 
@@ -80,6 +82,14 @@ export function registerCatalogHandlers(ipcMain: IpcMain, deps: CatalogHandlerDe
     const result = CatalogFacetsInputSchema.safeParse(input);
     if (!result.success) return invalidInput(result.error.issues);
     return { data: catalogFacets(deps, result.data) };
+  });
+
+  ipcMain.handle('catalog:related', async (_event, input: unknown) => {
+    const result = CatalogRelatedInputSchema.safeParse(input);
+    if (!result.success) return invalidInput(result.error.issues);
+    const related = relatedCatalog(deps, result.data);
+    if (!related) return notFound(`${result.data.type} id ${result.data.id} not found`);
+    return { data: related };
   });
 
   ipcMain.handle('catalog:getById', async (_event, input: unknown) => {

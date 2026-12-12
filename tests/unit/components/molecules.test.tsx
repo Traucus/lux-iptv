@@ -121,39 +121,33 @@ describe('molecules', () => {
   });
 
   describe('EpisodeCard', () => {
-    it('renders episode label', () => {
-      const html = render(
-        <EpisodeCard
-          episode={{
-            id: 1,
-            season: 1,
-            episode: 3,
-            name: 'Pilot',
-            thumbnailUrl: null,
-            durationSec: 1800,
-            watched: false,
-          }}
-        />,
-      );
-      expect(html).toContain('Ep. 3 — Pilot');
-      expect(html).toContain('30m 00s');
+    const base = { id: 1, season: 1, episode: 3, title: 'Pilot', thumbnailUrl: null, progress: 0 };
+
+    it('renders "N. title" on a 16:9 card without progress or mark', () => {
+      const html = render(<EpisodeCard episode={base} />);
+      expect(html).toContain('3. Pilot');
+      expect(html).toContain('aspect-video');
+      expect(html).toContain('aria-label="Episodio 3: Pilot"');
+      expect(html).not.toContain('episode-progress');
+      expect(html).not.toContain('episode-watched');
     });
 
-    it('renders watched checkmark', () => {
-      const html = render(
-        <EpisodeCard
-          episode={{
-            id: 1,
-            season: 1,
-            episode: 1,
-            name: 'A',
-            thumbnailUrl: null,
-            durationSec: null,
-            watched: true,
-          }}
-        />,
-      );
-      expect(html).toContain('bg-primary-500');
+    it('renders the progress bar of a half-watched episode, without the mark', () => {
+      const html = render(<EpisodeCard episode={{ ...base, progress: 0.4 }} />);
+      expect(html).toContain('width:40%');
+      expect(html).not.toContain('episode-watched');
+    });
+
+    it('renders the watched mark from 90 %', () => {
+      expect(render(<EpisodeCard episode={{ ...base, progress: 0.89 }} />)).not.toContain('episode-watched');
+      const html = render(<EpisodeCard episode={{ ...base, progress: 0.9 }} />);
+      expect(html).toContain('episode-watched');
+      expect(html).toContain('title="Visto"');
+    });
+
+    it('renders the thumbnail when there is one', () => {
+      const html = render(<EpisodeCard episode={{ ...base, thumbnailUrl: 'http://x/e.jpg' }} />);
+      expect(html).toContain('src="http://x/e.jpg"');
     });
   });
 

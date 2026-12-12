@@ -1,4 +1,4 @@
-import type { IpcResult, IngestStartInput, IngestStartOutput, IngestCancelInput, IngestProgressInput, IngestProgress, CatalogListInput, CatalogListOutput, CatalogGetByIdInput, CatalogItem, CatalogType, CatalogGroupedInput, CatalogGroupedOutput, CatalogFacetsInput, CatalogFacetsOutput, FavoriteKey, FavoritesListOutput, TmdbDetails, TmdbDetailsInput, OpenTrailerInput, SeriesDetail, EnrichmentStatus, TmdbKeyInput, TmdbKeyOutput, EpgNowNextInput, EpgNowNextOutput, HasSource, SourceSummary, Episode } from '../../shared/types/ipc';
+import type { IpcResult, IngestStartInput, IngestStartOutput, IngestCancelInput, IngestProgressInput, IngestProgress, CatalogListInput, CatalogListOutput, CatalogGetByIdInput, CatalogItem, CatalogType, CatalogGroupedInput, CatalogGroupedOutput, CatalogFacetsInput, CatalogFacetsOutput, CatalogRelatedInput, CatalogRelatedOutput, TmdbPersonTitlesInput, TmdbPersonTitlesOutput, FavoriteKey, FavoritesListOutput, TmdbDetails, TmdbDetailsInput, OpenTrailerInput, SeriesDetail, EnrichmentStatus, TmdbKeyInput, TmdbKeyOutput, EpgNowNextInput, EpgNowNextOutput, HasSource, SourceSummary, Episode } from '../../shared/types/ipc';
 import type { MediaFormat } from '../../shared/types/player';
 import type {
   AspectMode,
@@ -36,6 +36,7 @@ export type TypedLuxAPI = {
     groups: (input: { type: CatalogType }) => Promise<IpcResult<string[]>>;
     grouped: (input: CatalogGroupedInput) => Promise<IpcResult<CatalogGroupedOutput>>;
     facets: (input: CatalogFacetsInput) => Promise<IpcResult<CatalogFacetsOutput>>;
+    related: (input: CatalogRelatedInput) => Promise<IpcResult<CatalogRelatedOutput>>;
   };
   favorites: {
     list: () => Promise<IpcResult<FavoritesListOutput>>;
@@ -56,6 +57,7 @@ export type TypedLuxAPI = {
     hasKey: () => Promise<IpcResult<boolean>>;
     clearKey: () => Promise<IpcResult<void>>;
     details: (input: TmdbDetailsInput) => Promise<IpcResult<TmdbDetails>>;
+    personTitles: (input: TmdbPersonTitlesInput) => Promise<IpcResult<TmdbPersonTitlesOutput>>;
   };
   config: {
     saveCredentials: (input: CredentialsConfig) => Promise<IpcResult<{ ok: boolean }>>;

@@ -172,7 +172,7 @@ Episodes MUST be shown per season in one horizontal row with arrows, as 16:9 car
 
 ### Requirement: Continue Button
 
-The series play button MUST read the saved playback positions. With the most recently watched episode below 90 %, it MUST read "Continuar T{s} E{e}" and open that episode. At 90 % or more, it MUST read "Siguiente: T{s} E{e}" and open the next episode, including the first one of the next season. With nothing watched, it MUST read "Reproducir T{s} E{e}" for the first episode. Episode cards MUST show a progress bar, and a watched mark from 90 %. A movie with a saved position MUST label its button "Continuar".
+The series play button MUST read the saved playback positions. With the most recently watched episode below 90 %, it MUST read "Continuar T{s} E{e}" and open that episode. At 90 % or more, it MUST read "Siguiente: T{s} E{e}" and open the next episode, including the first one of the next season. With nothing watched, it MUST read "Reproducir T{s} E{e}" for the first episode. Episode cards MUST show a progress bar, and a watched mark from 90 %. A movie with a saved position below 90 % MUST label its button "Continuar". The first episode means the lowest season numbered 1 or more; season 0 (specials) is used only when it is the only one. A position with unknown duration counts as below 90 %.
 
 #### Scenario: Finished last episode of a season
 

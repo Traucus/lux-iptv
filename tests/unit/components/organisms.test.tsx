@@ -34,7 +34,8 @@ vi.mock('react-tv-space-navigation', () => ({
 
 import { HeroBanner } from '../../../src/renderer/components/organisms/HeroBanner.tsx';
 import { DetailHeader } from '../../../src/renderer/components/organisms/DetailHeader.tsx';
-import { EpisodeGrid } from '../../../src/renderer/components/organisms/EpisodeGrid.tsx';
+import { DetailBackdrop } from '../../../src/renderer/components/organisms/DetailBackdrop.tsx';
+import { EpisodeRow } from '../../../src/renderer/components/organisms/EpisodeRow.tsx';
 
 function render(element: React.ReactElement): string {
   return renderToStaticMarkup(element);
@@ -91,38 +92,77 @@ describe('organisms', () => {
       expect(html.match(/Sin datos de TMDB para este título/g)).toHaveLength(1);
     });
 
-    it('renders backdrop and poster images when provided', () => {
-      const html = render(
-        <DetailHeader
-          title="Movie"
-          backdropUrl="http://example.com/b.jpg"
-          posterUrl="http://example.com/p.jpg"
-        />,
-      );
-      expect(html).toContain('http://example.com/b.jpg');
+    it('renders the poster and keeps the veil on the text block only', () => {
+      const html = render(<DetailHeader title="Movie" posterUrl="http://example.com/p.jpg" />);
       expect(html).toContain('http://example.com/p.jpg');
-      expect(html).toContain('object-cover');
+      expect(html).toMatch(/class="[^"]*bg-black\/55[^"]*" data-testid="detail-header-veil"/);
+      expect(html.match(/bg-black\/55/g)).toHaveLength(1);
+      // The backdrop belongs to the page frame (DetailBackdrop), not to the header.
+      expect(html).not.toContain('data-role="backdrop"');
     });
   });
 
-  describe('EpisodeGrid', () => {
+  describe('DetailBackdrop', () => {
+    it('renders a sticky full-height backdrop that fades to dark, behind the content', () => {
+      const html = render(
+        <DetailBackdrop backdropUrl="http://example.com/b.jpg">
+          <p>contenido</p>
+        </DetailBackdrop>,
+      );
+      expect(html).toContain('src="http://example.com/b.jpg"');
+      expect(html).toContain('data-role="backdrop"');
+      expect(html).toMatch(/class="sticky -top-6 h-screen[^"]*-mb-\[100vh\]/);
+      expect(html).toContain('to-surface');
+      expect(html).toContain('contenido');
+    });
+
+    it('cancels the p-6 of the scrolling <main> on the frame and on the sticky offset', () => {
+      // AppShell's <main> has p-6, and a sticky offset is measured from the
+      // scroll container's content box: -top-6 pins the layer at the very
+      // top of the scrollport; top-0 would leave a 1.5rem band.
+      const html = render(
+        <DetailBackdrop backdropUrl="http://example.com/b.jpg">
+          <p>contenido</p>
+        </DetailBackdrop>,
+      );
+      expect(html).toMatch(/class="relative -m-6 min-h-screen[^"]*" data-testid="detail-frame"/);
+      const layer = /class="([^"]*)"[^>]*data-testid="detail-backdrop"/.exec(html)?.[1].split(' ') ?? [];
+      expect(layer).toEqual(expect.arrayContaining(['sticky', '-top-6', 'h-screen', '-mb-[100vh]', 'transform-gpu']));
+      expect(layer).not.toContain('top-0');
+      expect(layer).not.toContain('fixed');
+    });
+
+    it('falls back to a dark gradient without an image', () => {
+      const html = render(
+        <DetailBackdrop backdropUrl={null}>
+          <p>contenido</p>
+        </DetailBackdrop>,
+      );
+      expect(html).not.toContain('data-role="backdrop"');
+      expect(html).toContain('data-role="backdrop-fallback"');
+    });
+  });
+
+  describe('EpisodeRow', () => {
     it('renders empty state when no episodes', () => {
-      const html = render(<EpisodeGrid episodes={[]} />);
+      const html = render(<EpisodeRow episodes={[]} />);
       expect(html).toContain('No hay episodios disponibles');
     });
 
-    it('renders episodes in grid', () => {
+    it('renders the episodes as cards in the arrow row', () => {
       const html = render(
-        <EpisodeGrid
+        <EpisodeRow
           episodes={[
-            { id: 1, season: 1, episode: 1, name: 'Pilot', thumbnailUrl: null, durationSec: 1800, watched: false },
-            { id: 2, season: 1, episode: 2, name: 'Ep2', thumbnailUrl: null, durationSec: 1800, watched: true },
+            { id: 1, season: 1, episode: 1, title: 'Pilot', thumbnailUrl: null, progress: 0 },
+            { id: 2, season: 1, episode: 2, title: 'Ep2', thumbnailUrl: null, progress: 0.95 },
           ]}
         />,
       );
-      expect(html).toContain('Ep. 1 — Pilot');
-      expect(html).toContain('Ep. 2 — Ep2');
-      expect(html).toContain('grid grid-cols-1');
+      expect(html).toContain('1. Pilot');
+      expect(html).toContain('2. Ep2');
+      expect(html).toContain('data-testid="category-row-track"');
+      expect(html).toContain('aspect-video');
+      expect(html.match(/data-testid="episode-watched"/g)).toHaveLength(1);
     });
   });
 });

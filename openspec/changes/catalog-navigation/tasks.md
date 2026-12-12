@@ -72,12 +72,14 @@ Implementado el 2026-12-11 en dos mitades paralelas (main e interfaz) sobre cont
 ## 10. Ampliación: fichas
 
 - [x] 10.0 Aprobación de la ampliación por la persona (2026-12-12, tras la maqueta: "me gusta probemoslas")
-- [ ] 10.1 Tests y limpieza de títulos de capítulo en `shared`, con nombres reales del proveedor
-- [ ] 10.2 Tests y `catalog:related` en main, con y sin géneros
-- [ ] 10.3 Tests y `tmdb:personTitles` con `tmdb_person_cache` en `library.db`; `id` en el reparto
-- [ ] 10.4 Fondo a pantalla completa fijo, velo solo detrás del texto y paneles translúcidos; fondo `original`
-- [ ] 10.5 Fila de capítulos con flechas, título limpio, progreso y apertura donde quedaste; botón Continuar o Siguiente
-- [ ] 10.6 Filas "Más como esta" y "Series parecidas"; orden de secciones
-- [ ] 10.7 Pantalla de persona `/persona/:id`
+- [x] 10.1 Tests y limpieza de títulos de capítulo en `shared`, con nombres reales del proveedor
+- [x] 10.2 Tests y `catalog:related` en main, con y sin géneros
+- [x] 10.3 Tests y `tmdb:personTitles` con `tmdb_person_cache` en `library.db`; `id` en el reparto
+- [x] 10.4 Fondo a pantalla completa fijo, velo solo detrás del texto y paneles translúcidos; fondo `original`
+- [x] 10.5 Fila de capítulos con flechas, título limpio, progreso y apertura donde quedaste; botón Continuar o Siguiente
+- [x] 10.6 Filas "Más como esta" y "Series parecidas"; orden de secciones
+- [x] 10.7 Pantalla de persona `/persona/:id`
 - [ ] 10.8 Gates, revisión independiente, commit, `ci-local.sh`, `ci-windows.sh`, instalador
+  - Gates: typecheck sin errores; lint 0 errores (18 advertencias `no-console` previas); 115 archivos y 1271 tests; cobertura 92 / 88,09 / 88,02 / 92 (antes 91,36 / 87,17 / 87,52 / 91,36)
+  - Revisión independiente, una pasada: 1 alto (reparto guardado sin id, sin enlace hasta 30 días), 6 medios (fondo 24 px corrido por el padding de `main`; títulos limpios con restos "(2014)", "ES", "(Latino)", "(US)"; temporada 0 como primera; parecidas repetidas por categoría; recorrido completo de la tabla en main; película "Reproducir" con 90 % o más frente a la spec) y 4 bajos (título igual a la serie queda "Capítulo N"; duración desconocida; endpoint de persona distinto a la spec; desenfoque costoso). Corregidos todos salvo el título igual a la serie (aceptado) y el desenfoque (más liviano, a mirar en Windows). Spec ajustada: película "Continuar" bajo 90 %, temporada 0 solo si es la única, `/person/{id}` con `append_to_response`. Sin segunda pasada
 - [ ] 10.9 Prueba de la persona: fondo visible en "Enemigo público" y "Avatar"; parecidas; capítulos en fila con títulos limpios; Continuar tras ver medio capítulo; actor que lleva a sus títulos

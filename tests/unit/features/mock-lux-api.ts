@@ -18,6 +18,7 @@ export const mockApi = {
     groups: vi.fn(),
     grouped: vi.fn(),
     facets: vi.fn(),
+    related: vi.fn(),
   },
   favorites: {
     list: vi.fn(),
@@ -33,7 +34,7 @@ export const mockApi = {
     onProgress: vi.fn(() => () => undefined),
   },
   enrichment: { getStatus: vi.fn() },
-  tmdb: { setKey: vi.fn(), hasKey: vi.fn(), clearKey: vi.fn(), details: vi.fn() },
+  tmdb: { setKey: vi.fn(), hasKey: vi.fn(), clearKey: vi.fn(), details: vi.fn(), personTitles: vi.fn() },
   epg: { nowNext: vi.fn() },
   config: {
     saveCredentials: vi.fn(),
@@ -59,6 +60,10 @@ export function resetMockApi(): void {
   mockApi.ingest.onProgress.mockImplementation(() => () => undefined);
   mockApi.tmdb.hasKey.mockResolvedValue({ data: true });
   mockApi.tmdb.details.mockResolvedValue({ data: notFoundDetails() });
+  mockApi.tmdb.personTitles.mockResolvedValue({
+    data: { personId: 1, name: null, profileUrl: null, items: [] },
+  });
+  mockApi.catalog.related.mockResolvedValue({ data: { items: [], basis: 'none' } });
   mockApi.epg.nowNext.mockResolvedValue({ data: { items: [] } });
   mockApi.config.hasSource.mockResolvedValue({ data: { configured: true } });
   mockApi.config.sourceSummary.mockResolvedValue({ data: { configured: true } });

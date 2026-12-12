@@ -14,3 +14,6 @@ export { useEnrichmentStatus } from './use-enrichment';
 export { useTmdbKey, useSetTmdbKey, useClearTmdbKey } from './use-tmdb-key';
 export { useFavorites, useFavoriteKeys, useIsFavorite, useToggleFavorite } from './use-favorites';
 export { useTmdbDetails } from './use-tmdb-details';
+export { useRelated } from './use-related';
+export { usePersonTitles } from './use-person-titles';
+export { usePlaybackPositions } from './use-playback-positions';

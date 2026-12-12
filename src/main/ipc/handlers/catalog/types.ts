@@ -10,6 +10,8 @@ export interface CatalogEnricher {
   enrich(type: CatalogType, items: readonly CatalogItem[]): EnrichedCatalogItem[];
   cacheName(type: 'movie' | 'series', name: string): string;
   namesWithGenre(type: 'movie' | 'series', genreId: number): Set<string>;
+  /** Cache names sharing TMDB genres with the title, and how many; null when it has none. */
+  genreOverlap(type: 'movie' | 'series', catalogName: string): Map<string, number> | null;
   genreFacets(
     type: 'movie' | 'series',
     catalogNames: readonly string[],

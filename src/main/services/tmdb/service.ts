@@ -16,6 +16,7 @@ import { fetchStoredDetails } from './details-fetch.js';
 import { genreName, type TmdbContentType } from './genres.js';
 import { findMatch, type TmdbSummary } from './matcher.js';
 import { withEnrichment, withoutEnrichment } from './merge.js';
+import { personCredits, TmdbPersonCache, type PersonCreditsResult, type TmdbAuthState } from './person.js';
 import { realClock, TmdbQueue, type QueueClock, type QueuePriority } from './queue.js';
 
 export type TmdbKeySource = {
@@ -46,6 +47,7 @@ const CATALOG_TABLES: Record<TmdbContentType, string> = { movie: 'vod_movies', s
  */
 export class TmdbService {
   readonly cache: TmdbCache;
+  readonly personCache: TmdbPersonCache;
   private readonly queue: TmdbQueue;
   private readonly clock: QueueClock;
   private client: TmdbClient | null = null;
@@ -59,6 +61,7 @@ export class TmdbService {
   constructor(private readonly options: TmdbServiceOptions) {
     this.clock = options.clock ?? realClock;
     this.cache = new TmdbCache(options.library, this.clock.now);
+    this.personCache = new TmdbPersonCache(options.library, this.clock.now);
     this.queue = new TmdbQueue({
       concurrency: options.concurrency ?? 4,
       clock: this.clock,
@@ -184,22 +187,64 @@ export class TmdbService {
     if (!row) return emptyDetails(this.missingStatus(type, name, false));
     if (row.status !== 'matched' || row.tmdbId === null) return emptyDetails('not_found');
     const fresh = row.detailsAt !== null && this.clock.now() - row.detailsAt < MATCH_TTL_MS;
-    let stored = parseStoredDetails(row.detailsJson);
-    if ((!fresh || !stored) && this.isActive()) {
-      stored = (await this.queueDetails(type, name, row.tmdbId)) ?? stored;
+    const stored = parseStoredDetails(row.detailsJson);
+    // Cast saved before person ids were kept is stale too; if the refetch
+    // fails, the stored cast is still served (with id 0).
+    if ((!fresh || !stored || stored.castWithoutIds) && this.isActive()) {
+      return buildTmdbDetails(type, row, (await this.queueDetails(type, name, row.tmdbId)) ?? stored);
     }
     return buildTmdbDetails(type, row, stored);
   }
 
   /** Details request through the queue (visible), so 429 and 401 are handled like searches. */
-  private async queueDetails(type: TmdbContentType, name: string, tmdbId: number) {
-    let result: ReturnType<typeof parseStoredDetails> = null;
-    const job = this.queue.enqueue(`${this.failureKey(type, name)}\0details`, 'visible', async () => {
+  private queueDetails(type: TmdbContentType, name: string, tmdbId: number) {
+    return this.runVisible(`${this.failureKey(type, name)}\0details`, (client) =>
+      fetchStoredDetails(client, this.cache, type, name, tmdbId),
+    );
+  }
+
+  /**
+   * Runs one visible job with the current client through the queue (same
+   * concurrency, Retry-After and 401 stop as searches). Null when it did not
+   * run (no key, deduplicated, stopped) or did not finish within the bound.
+   */
+  async runVisible<T>(key: string, job: (client: TmdbClient) => Promise<T>): Promise<T | null> {
+    const box: { value: T | null } = { value: null };
+    const pending = this.queue.enqueue(key, 'visible', async () => {
       const client = await this.getClient();
-      if (client) result = await fetchStoredDetails(client, this.cache, type, name, tmdbId);
+      if (client) box.value = await job(client);
     });
-    await this.withTimeout(job);
-    return result;
+    await this.withTimeout(pending);
+    return box.value;
+  }
+
+  authState(): TmdbAuthState {
+    if (!this.options.keySource.hasTmdbKey()) return 'no_key';
+    return this.keyRejected ? 'rejected' : 'ok';
+  }
+
+  /** Acting credits of a TMDB person (7-day cache in library.db). */
+  personCredits(personId: number): Promise<PersonCreditsResult> {
+    return personCredits(this, this.personCache, personId);
+  }
+
+  /** Cache names of matched items with these TMDB ids. */
+  namesForTmdbIds(type: TmdbContentType, tmdbIds: readonly number[]): Set<string> {
+    return this.cache.namesForTmdbIds(type, tmdbIds);
+  }
+
+  /**
+   * Cache names sharing TMDB genres with a catalog title, and how many they
+   * share; the title itself (same name or TMDB id) is left out. Null when the
+   * title has no TMDB genres.
+   */
+  genreOverlap(type: TmdbContentType, catalogName: string): Map<string, number> | null {
+    const name = this.cacheName(type, catalogName);
+    const row = this.cache.get(type, name);
+    if (row?.status !== 'matched' || row.genreIds.length === 0) return null;
+    const shared = this.cache.sharedGenreCounts(type, row.genreIds, row.tmdbId);
+    shared.delete(name);
+    return shared;
   }
 
   private withTimeout(pending: Promise<void>): Promise<void> {

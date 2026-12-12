@@ -47,4 +47,25 @@ describe('AppShell scroll', () => {
     fireEvent.click(screen.getByRole('button', { name: 'series' }));
     expect(content.scrollTop).toBe(0);
   });
+
+  it('scrolls only <main>, with the p-6 that DetailBackdrop cancels (-m-6, -top-6)', () => {
+    render(
+      React.createElement(
+        MemoryRouter,
+        { initialEntries: ['/movies'] },
+        React.createElement(
+          Routes,
+          null,
+          React.createElement(
+            Route,
+            { element: React.createElement(AppShell) },
+            React.createElement(Route, { path: '/movies', element: React.createElement(Nav) }),
+          ),
+        ),
+      ),
+    );
+    const classes = screen.getByTestId('app-shell-content').className.split(' ');
+    expect(classes).toEqual(expect.arrayContaining(['p-6', 'h-screen', 'overflow-y-auto']));
+    expect(screen.getByTestId('app-shell').className).toContain('overflow-hidden');
+  });
 });

@@ -1,53 +1,54 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { DetailBackdrop } from '../../components/organisms/DetailBackdrop';
 import { DetailHeader } from '../../components/organisms/DetailHeader';
-import { EpisodeGrid } from '../../components/organisms/EpisodeGrid';
-import { SeasonTab } from '../../components/molecules/SeasonTab';
 import { Button } from '../../components/atoms/Button';
-import type { EpisodeData } from '../../components/molecules/EpisodeCard';
-import type { Episode, SeriesDetail, TmdbDetails } from '../../../shared/types/ipc';
+import type { EnrichedCatalogItem, Episode, SeriesDetail, TmdbDetails } from '../../../shared/types/ipc';
 import { buildDetailView } from './detail-view';
 import { CastRow, TmdbAttribution } from './DetailExtras';
+import { RelatedRow } from './RelatedRow';
+import { SeasonEpisodes } from './SeasonEpisodes';
+import { continueTarget, type PositionMap } from './continue-target';
+
+const NO_POSITIONS: PositionMap = new Map();
 
 export interface SeriesDetailProps {
   series: SeriesDetail;
   details?: TmdbDetails | null;
   detailsLoading?: boolean;
+  /** Saved playback positions (`lux-playback`), keyed `${type}:${id}`. */
+  positions?: PositionMap;
+  /** "Series parecidas"; the row is hidden when empty. */
+  related?: readonly EnrichedCatalogItem[];
+  /** Play without a known episode (the series has none listed). */
   onPlay?: () => void;
   onSelectEpisode?: (episode: Episode) => void;
   onOpenTrailer?: (key: string) => void;
+  onOpenPerson?: (personId: number) => void;
   favoriteSlot?: React.ReactNode;
-}
-
-function toEpisodeData(ep: Episode): EpisodeData {
-  // The real episode number comes from the DTO's `episode`, never the SQLite id.
-  return {
-    id: ep.id,
-    season: ep.season,
-    episode: ep.episode,
-    name: ep.name,
-    thumbnailUrl: ep.cover,
-    durationSec: null,
-    watched: false,
-  };
+  /** Rendered above the header, over the backdrop (e.g. "Volver"). */
+  topSlot?: React.ReactNode;
 }
 
 /**
- * SeriesDetail — TMDB header (or provider plot and art), season tabs and
- * episode grid, cast and trailer.
+ * SeriesDetail — full-screen backdrop, then in order: header (with
+ * "Continuar T1 E3" / "Siguiente: T2 E1" / "Reproducir T1 E1"), the
+ * episodes of a season in a row, "Series parecidas", cast and attribution.
  */
 export function SeriesDetailView({
   series,
   details,
   detailsLoading = false,
+  positions = NO_POSITIONS,
+  related = [],
   onPlay,
   onSelectEpisode,
   onOpenTrailer,
+  onOpenPerson,
   favoriteSlot,
+  topSlot,
 }: SeriesDetailProps): React.ReactElement {
-  const sortedSeasons = [...series.seasons].sort((a, b) => a.seasonNumber - b.seasonNumber);
-  const [activeSeason, setActiveSeason] = useState<number>(sortedSeasons[0]?.seasonNumber ?? 1);
-  const currentSeason = sortedSeasons.find((s) => s.seasonNumber === activeSeason) ?? sortedSeasons[0];
-  const seasonCount = sortedSeasons.length;
+  const seasonCount = series.seasons.length;
+  const target = continueTarget(series.seasons, positions);
 
   const view = buildDetailView(series.series, details, detailsLoading, {
     overview: series.plot ?? null,
@@ -56,59 +57,46 @@ export function SeriesDetailView({
     meta: seasonCount > 0 ? [`${seasonCount} temporada${seasonCount === 1 ? '' : 's'}`] : [],
   });
 
+  const play = target && onSelectEpisode ? () => onSelectEpisode(target.episode) : onPlay;
+
   return (
-    <article className="flex flex-col gap-8">
-      <DetailHeader
-        title={view.title}
-        meta={view.meta}
-        genres={view.genres}
-        backdropUrl={view.backdropUrl}
-        posterUrl={view.posterUrl}
-        overview={view.overview}
-        overviewTestId="series-synopsis"
-        notice={view.notice}
-      >
-        {onPlay ? (
-          <Button onClick={onPlay} variant="primary" size="lg">
-            ▶ Reproducir
-          </Button>
-        ) : null}
-        {view.trailerKey && onOpenTrailer ? (
-          <Button onClick={() => onOpenTrailer(view.trailerKey as string)} variant="glass" size="lg">
-            Ver tráiler
-          </Button>
-        ) : null}
-        {favoriteSlot}
-      </DetailHeader>
+    <DetailBackdrop backdropUrl={view.backdropUrl}>
+      {topSlot}
+      <article className="flex flex-col gap-6">
+        <DetailHeader
+          title={view.title}
+          meta={view.meta}
+          genres={view.genres}
+          posterUrl={view.posterUrl}
+          overview={view.overview}
+          overviewTestId="series-synopsis"
+          notice={view.notice}
+        >
+          {play ? (
+            <Button onClick={play} variant="primary" size="lg">
+              ▶ {target?.label ?? 'Reproducir'}
+            </Button>
+          ) : null}
+          {view.trailerKey && onOpenTrailer ? (
+            <Button onClick={() => onOpenTrailer(view.trailerKey as string)} variant="glass" size="lg">
+              Ver tráiler
+            </Button>
+          ) : null}
+          {favoriteSlot}
+        </DetailHeader>
 
-      <section aria-label="Temporadas">
-        <div role="tablist" className="flex gap-2 overflow-x-auto scrollbar-none pb-2 mb-4">
-          {sortedSeasons.map((season) => (
-            <SeasonTab
-              key={season.seasonNumber}
-              seasonNumber={season.seasonNumber}
-              active={season.seasonNumber === activeSeason}
-              episodeCount={season.episodes.length}
-              onSelect={() => setActiveSeason(season.seasonNumber)}
-            />
-          ))}
-        </div>
-        <EpisodeGrid
-          episodes={(currentSeason?.episodes ?? []).map(toEpisodeData)}
-          onSelectEpisode={
-            onSelectEpisode
-              ? (ep) => {
-                  const original = currentSeason?.episodes.find((e) => e.id === ep.id);
-                  if (original) onSelectEpisode(original);
-                }
-              : undefined
-          }
+        <SeasonEpisodes
+          seasons={series.seasons}
+          seriesName={series.series.name}
+          positions={positions}
+          focus={target ? { season: target.season, episodeId: target.episode.id } : null}
+          onSelectEpisode={onSelectEpisode}
         />
-      </section>
-
-      <CastRow cast={view.cast} />
-      <TmdbAttribution />
-    </article>
+        <RelatedRow type="series" items={related} />
+        <CastRow cast={view.cast} onOpenPerson={onOpenPerson} />
+        <TmdbAttribution />
+      </article>
+    </DetailBackdrop>
   );
 }
 

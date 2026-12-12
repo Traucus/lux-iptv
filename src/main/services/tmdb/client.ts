@@ -130,4 +130,9 @@ export class TmdbClient {
       include_video_language: 'es,en,null',
     });
   }
+
+  /** A person with their movie and TV credits (`combined_credits`), for the person screen. */
+  person<T>(id: number): Promise<T> {
+    return this.get<T>(`/person/${id}`, { language: 'es-MX', append_to_response: 'combined_credits' });
+  }
 }

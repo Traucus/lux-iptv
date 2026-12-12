@@ -1,10 +1,18 @@
 import type { IpcMain } from 'electron';
-import { TmdbDetailsInputSchema, TmdbKeyInputSchema } from '../../../shared/schemas/tmdb.js';
-import type { IpcResult, TmdbDetails } from '../../../shared/types/ipc.js';
+import {
+  TmdbDetailsInputSchema,
+  TmdbKeyInputSchema,
+  TmdbPersonTitlesInputSchema,
+} from '../../../shared/schemas/tmdb.js';
+import type { IpcResult, TmdbDetails, TmdbPersonTitlesOutput } from '../../../shared/types/ipc.js';
 import type { SqlJsCompatDb } from '../../db/sqljs-adapter.js';
 import type { TmdbKeyVault } from '../../services/tmdb-key.js';
 import { emptyDetails } from '../../services/tmdb/details.js';
+import { tmdbImageUrl } from '../../services/tmdb/genres.js';
+import type { PersonCreditsResult } from '../../services/tmdb/person.js';
 import { tableForType } from './catalog/mappers.js';
+import { titlesForCacheNames } from './catalog/related.js';
+import type { CatalogEnricher } from './catalog/types.js';
 
 function invalidInput(details: unknown): IpcResult<never> {
   return { error: { code: 'INVALID_INPUT', message: 'Invalid input', details } };
@@ -16,11 +24,57 @@ export interface TmdbDetailsSource {
   onKeyChanged(): void;
 }
 
+/** The slice of the TMDB service `tmdb:personTitles` uses. */
+export interface TmdbPeopleSource extends CatalogEnricher {
+  personCredits(personId: number): Promise<PersonCreditsResult>;
+  namesForTmdbIds(type: 'movie' | 'series', tmdbIds: readonly number[]): Set<string>;
+}
+
 export type TmdbHandlerDeps = {
   /** Catalog DB, to resolve `tmdb:details({ type, id })` to a name. */
   db?: SqlJsCompatDb;
   service?: TmdbDetailsSource;
+  people?: TmdbPeopleSource;
 };
+
+type PersonFailure = Extract<PersonCreditsResult, { ok: false }>['reason'];
+
+/**
+ * Error codes of `tmdb:personTitles`. No key and a rejected key are both
+ * AUTH_FAILED; `details.reason` tells them apart for the screen.
+ */
+function personError(reason: PersonFailure): IpcResult<never> {
+  switch (reason) {
+    case 'no_key':
+      return { error: { code: 'AUTH_FAILED', message: 'No TMDB API key', details: { reason } } };
+    case 'key_rejected':
+      return { error: { code: 'AUTH_FAILED', message: 'TMDB rejected the API key (401)', details: { reason } } };
+    case 'not_found':
+      return { error: { code: 'NOT_FOUND', message: 'TMDB person not found' } };
+    case 'unavailable':
+      return { error: { code: 'NETWORK', message: 'TMDB is not reachable' } };
+  }
+}
+
+async function personTitles(
+  db: SqlJsCompatDb,
+  people: TmdbPeopleSource,
+  personId: number,
+): Promise<IpcResult<TmdbPersonTitlesOutput>> {
+  const credits = await people.personCredits(personId);
+  if (!credits.ok) return personError(credits.reason);
+  const { person } = credits;
+  const idsOf = (mediaType: 'movie' | 'tv') =>
+    person.credits.filter((c) => c.mediaType === mediaType).map((c) => c.id);
+  const deps = { db, enricher: people };
+  const items = [
+    ...titlesForCacheNames(deps, 'movie', people.namesForTmdbIds('movie', idsOf('movie'))),
+    ...titlesForCacheNames(deps, 'series', people.namesForTmdbIds('series', idsOf('tv'))),
+  ].sort((a, b) => (b.year ?? 0) - (a.year ?? 0)); // newest first, unknown year last
+  return {
+    data: { personId, name: person.name, profileUrl: tmdbImageUrl(person.profilePath, 'w185'), items },
+  };
+}
 
 /**
  * TMDB key management and detail metadata. The key never leaves main: there
@@ -72,4 +126,18 @@ export function registerTmdbHandlers(ipcMain: IpcMain, vault: TmdbKeyVault, deps
       return { error: { code: 'INTERNAL', message: err instanceof Error ? err.message : 'Unknown error' } };
     }
   });
+
+  ipcMain.handle(
+    'tmdb:personTitles',
+    async (_event, input: unknown): Promise<IpcResult<TmdbPersonTitlesOutput>> => {
+      const result = TmdbPersonTitlesInputSchema.safeParse(input);
+      if (!result.success) return invalidInput(result.error.issues);
+      if (!deps.db || !deps.people) return personError('no_key');
+      try {
+        return await personTitles(deps.db, deps.people, result.data.personId);
+      } catch (err) {
+        return { error: { code: 'INTERNAL', message: err instanceof Error ? err.message : 'Unknown error' } };
+      }
+    },
+  );
 }

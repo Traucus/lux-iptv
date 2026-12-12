@@ -17,7 +17,7 @@ import type { CatalogHandlerDeps } from './types.js';
 
 type Where = { clause: string; params: unknown[] };
 
-const ORDER_BY: Record<CatalogListInputParsed['sort'], string> = {
+export const ORDER_BY: Record<CatalogListInputParsed['sort'], string> = {
   name: 'name COLLATE NOCASE, id',
   // Provider date first (newest), then rows without it by import order (newest).
   recent: 'provider_added_at IS NULL, provider_added_at DESC, id DESC',
@@ -37,7 +37,7 @@ function buildWhere(conditions: string[], params: unknown[]): Where {
  * Category condition. `undefined` = every category; '' = the no-category
  * group (`catalog:grouped` title ''), i.e. NULL or empty group_title.
  */
-function addGroupCondition(groupTitle: string | undefined, conditions: string[], params: unknown[]): void {
+export function addGroupCondition(groupTitle: string | undefined, conditions: string[], params: unknown[]): void {
   if (groupTitle === undefined) return;
   const trimmed = groupTitle.trim();
   if (trimmed === '') {
@@ -102,17 +102,29 @@ function listSeries(deps: CatalogHandlerDeps, input: CatalogListInputParsed, whe
     .all(...where.params);
   const unique = uniqueSeriesRows(light);
   const page = unique.slice(input.offset, input.offset + input.limit);
+  return { items: enrichItems(deps, 'series', loadItems(deps, 'series', page)), total: unique.length };
+}
+
+/**
+ * Full catalog items for light `{ id, name }` rows, in their order, in one
+ * query. The light name wins (series carry the show title).
+ */
+export function loadItems(
+  deps: CatalogHandlerDeps,
+  type: 'movie' | 'series',
+  light: ReadonlyArray<Record<string, unknown>>,
+): CatalogItem[] {
+  if (light.length === 0) return [];
   const full = new Map(
     deps.db
-      .prepare('SELECT * FROM series WHERE id IN (SELECT value FROM json_each(?))')
-      .all(JSON.stringify(page.map((r) => r.id)))
+      .prepare(`SELECT * FROM ${tableForType(type)} WHERE id IN (SELECT value FROM json_each(?))`)
+      .all(JSON.stringify(light.map((r) => Number(r.id))))
       .map((row) => [Number(row.id), row] as const),
   );
-  const items = page.flatMap((r) => {
+  return light.flatMap((r) => {
     const row = full.get(Number(r.id));
-    return row ? [mapRowForType('series', { ...row, name: r.name })] : [];
+    return row ? [mapRowForType(type, { ...row, name: r.name })] : [];
   });
-  return { items: enrichItems(deps, 'series', items), total: unique.length };
 }
 
 export function listCatalog(deps: CatalogHandlerDeps, input: CatalogListInputParsed): CatalogListOutput {

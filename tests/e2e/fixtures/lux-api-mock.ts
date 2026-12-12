@@ -20,6 +20,7 @@ export async function installLuxApiMock(page: Page): Promise<void> {
       catalog: {
         list: async () => ({ data: { items: [], total: 0 } }),
         getById: noop,
+        related: async () => ({ data: { items: [], basis: 'none' } }),
       },
       enrichment: {
         getStatus: async () => ({ data: { queueLength: 0, lastEnrichedAt: null, isRunning: false } }),
@@ -32,6 +33,7 @@ export async function installLuxApiMock(page: Page): Promise<void> {
         hasKey: async () => ({ data: false }),
         clearKey: noop,
         details: async () => ({ data: null }),
+        personTitles: async () => ({ data: { personId: 0, name: null, profileUrl: null, items: [] } }),
       },
       player: {
         getSource: noop,

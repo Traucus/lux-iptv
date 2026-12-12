@@ -36,14 +36,14 @@ const MATCHED: TmdbDetails = {
   title: 'Matrix',
   overview: 'Un hacker descubre que la realidad es una simulación.',
   posterUrl: 'https://image.tmdb.org/t/p/w342/poster.jpg',
-  backdropUrl: 'https://image.tmdb.org/t/p/w1280/backdrop.jpg',
+  backdropUrl: 'https://image.tmdb.org/t/p/original/backdrop.jpg',
   genres: ['Acción', 'Ciencia ficción'],
   runtime: 136,
   voteAverage: 8.2,
   year: 1999,
   cast: [
-    { name: 'Keanu Reeves', character: 'Neo', profileUrl: 'https://image.tmdb.org/t/p/w185/keanu.jpg' },
-    { name: 'Carrie-Anne Moss', character: 'Trinity', profileUrl: null },
+    { id: 6384, name: 'Keanu Reeves', character: 'Neo', profileUrl: 'https://image.tmdb.org/t/p/w185/keanu.jpg' },
+    { id: 0, name: 'Carrie-Anne Moss', character: 'Trinity', profileUrl: null },
   ],
   trailerKey: 'vKQi3bBA1y8',
 };
@@ -97,6 +97,7 @@ describe('DetailPage', () => {
     expect(screen.getByTestId('movie-synopsis').textContent).toContain('realidad es una simulación');
     expect(screen.getByText('Acción')).toBeTruthy();
     expect(screen.getByTestId('detail-meta').textContent).toBe('1999 · 2 h 16 min · ★ 8.2');
+    // Main returns the TMDB backdrop in `original` size; the renderer uses it as is.
     expect(document.querySelector('img[data-role="backdrop"]')?.getAttribute('src')).toBe(MATCHED.backdropUrl);
     expect(screen.getByText('Keanu Reeves')).toBeTruthy();
     expect(screen.getByText('Neo')).toBeTruthy();
@@ -183,9 +184,9 @@ describe('DetailPage', () => {
     renderDetail('/content/series/1');
 
     await waitFor(() => {
-      expect(screen.getByText(/Ep\. 7 — Defiant Jazz/i)).toBeTruthy();
+      expect(screen.getByText('7. Defiant Jazz')).toBeTruthy();
     });
-    expect(screen.queryByText(/Ep\. 42 — Defiant Jazz/i)).toBeNull();
+    expect(screen.queryByText('42. Defiant Jazz')).toBeNull();
   });
 
   it('shows the Spanish error state on API failure', async () => {

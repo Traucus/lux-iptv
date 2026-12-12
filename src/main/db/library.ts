@@ -32,6 +32,11 @@ const LIBRARY_SCHEMA = `
     expires_at INTEGER NOT NULL,
     PRIMARY KEY (content_type, name)
   );
+  CREATE TABLE IF NOT EXISTS tmdb_person_cache (
+    person_id INTEGER PRIMARY KEY,
+    payload TEXT NOT NULL,
+    fetched_at INTEGER NOT NULL
+  );
 `;
 
 /** Debounce for writing library.db after a change. */

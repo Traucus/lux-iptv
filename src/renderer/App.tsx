@@ -7,6 +7,7 @@ import { MoviesPage } from './features/movies/MoviesPage';
 import { SeriesPage } from './features/series/SeriesPage';
 import { FavoritesPage } from './features/favorites/FavoritesPage';
 import { DetailPage } from './features/detail/DetailPage';
+import { PersonPage } from './features/person/PersonPage';
 import { PlayerPage } from './features/player/PlayerPage';
 import { IngestProgressHost } from './features/ingest/IngestProgressHost';
 import { EpgPage } from './features/epg/EpgPage';
@@ -28,6 +29,7 @@ import { AppShell } from './features/shell/AppShell';
  *   /epg               → EpgPage (Guía)
  *   /ingest            → IngestPage (Ajustes)
  *   /content/:type/:id → DetailPage. Type is movie|series — never inferred from id.
+ *   /persona/:id       → PersonPage (TMDB person: photo, name, "En tu lista")
  * Outside the shell, full screen:
  *   /watch/:type/:id   → PlayerPage
  */
@@ -45,6 +47,7 @@ function App(): React.ReactElement {
           <Route path="/favorites" element={<FavoritesPage />} />
           <Route path="/epg" element={<EpgPage />} />
           <Route path="/content/:type/:id" element={<DetailPage />} />
+          <Route path="/persona/:id" element={<PersonPage />} />
         </Route>
         <Route path="/watch/:type/:id" element={<PlayerPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

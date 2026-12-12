@@ -43,7 +43,7 @@ function details(overrides: Partial<TmdbDetails> = {}): TmdbDetails {
     title: 'Matrix',
     overview: 'A hacker discovers reality is a simulation.',
     posterUrl: 'https://image.tmdb.org/t/p/w342/p.jpg',
-    backdropUrl: 'https://image.tmdb.org/t/p/w1280/b.jpg',
+    backdropUrl: 'https://image.tmdb.org/t/p/original/b.jpg',
     genres: ['Acción', 'Ciencia ficción', 'Aventura'],
     runtime: 142,
     voteAverage: 8.7,
@@ -72,9 +72,11 @@ describe('MovieDetail', () => {
     expect(screen.getByTestId('detail-meta').textContent).toBe('1999');
   });
 
-  it('passes the TMDB backdrop to DetailHeader', () => {
+  it('shows the backdrop main returns (TMDB original size) behind the page, unchanged', () => {
     wrap(<MovieDetail item={movie} details={details()} />);
-    expect(document.querySelector('img[data-role="backdrop"]')?.getAttribute('src')).toContain('/w1280/b.jpg');
+    expect(document.querySelector('img[data-role="backdrop"]')?.getAttribute('src')).toBe(
+      'https://image.tmdb.org/t/p/original/b.jpg',
+    );
   });
 
   it('falls back to the provider cover without TMDB data and shows one notice', () => {
@@ -127,9 +129,9 @@ describe('SeriesDetailView', () => {
 
   it('renders the real episode number, not the SQLite primary key', () => {
     wrap(<SeriesDetailView series={makeSeriesDetail()} />);
-    expect(screen.getByText(/Ep\. 1 — Good News About Hell/i)).toBeTruthy();
-    expect(screen.queryByText(/Ep\. 99 — Defiant Jazz/i)).toBeNull();
-    expect(screen.getByText(/Ep\. 7 — Defiant Jazz/i)).toBeTruthy();
+    expect(screen.getByText('1. Good News About Hell')).toBeTruthy();
+    expect(screen.queryByText('99. Defiant Jazz')).toBeNull();
+    expect(screen.getByText('7. Defiant Jazz')).toBeTruthy();
   });
 
   it('renders the TMDB synopsis and backdrop when matched', () => {
@@ -162,7 +164,7 @@ describe('SeriesDetailView', () => {
     wrap(
       <SeriesDetailView
         series={makeSeriesDetail()}
-        details={details({ cast: [{ name: 'Adam Scott', character: 'Mark', profileUrl: null }], trailerKey: 'xEQP4VVuyrY' })}
+        details={details({ cast: [{ id: 34544, name: 'Adam Scott', character: 'Mark', profileUrl: null }], trailerKey: 'xEQP4VVuyrY' })}
         onOpenTrailer={onOpenTrailer}
       />,
     );

@@ -2,16 +2,15 @@ import React from 'react';
 import { Badge } from '../atoms/Badge';
 
 /**
- * DetailHeader — large backdrop with the title block of a movie or series:
- * poster, title, meta line (year, runtime, rating…), genres, synopsis,
- * actions and, when there is no TMDB data, one notice.
- * Falls back to a dark gradient if no backdrop image.
+ * DetailHeader — title block of a movie or series, over the page backdrop
+ * (DetailBackdrop): poster, title, meta line (year, runtime, rating…),
+ * genres, synopsis, actions and, when there is no TMDB data, one notice.
+ * The dark veil covers only this block, so the rest of the image shows.
  */
 export interface DetailHeaderProps {
   title: string;
   meta?: string[];
   genres?: string[];
-  backdropUrl?: string | null;
   posterUrl?: string | null;
   overview?: string | null;
   overviewTestId?: string;
@@ -25,7 +24,6 @@ export function DetailHeader({
   title,
   meta = [],
   genres = [],
-  backdropUrl,
   posterUrl,
   overview,
   overviewTestId,
@@ -34,36 +32,21 @@ export function DetailHeader({
   className = '',
 }: DetailHeaderProps): React.ReactElement {
   return (
-    <header
-      className={`relative w-full min-h-[440px] overflow-hidden rounded-2xl ${className}`}
-      aria-label={title}
-    >
-      {backdropUrl ? (
-        <img
-          src={backdropUrl}
-          alt=""
-          data-role="backdrop"
-          className="absolute inset-0 w-full h-full object-cover object-top"
-          loading="eager"
-        />
-      ) : (
-        <div className="absolute inset-0 bg-gradient-to-br from-surface-200 via-surface-300 to-surface-400" />
-      )}
-
-      <div className="absolute inset-0 bg-gradient-to-t from-surface via-black/60 to-black/20" />
-      <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 to-transparent" />
-
-      <div className="relative z-10 min-h-[440px] flex items-end gap-6 p-8">
+    <header className={`w-full min-h-[60vh] flex items-end ${className}`} aria-label={title}>
+      <div
+        className="flex items-end gap-6 max-w-4xl p-6 rounded-2xl bg-black/55 backdrop-blur-sm border border-white/10"
+        data-testid="detail-header-veil"
+      >
         {posterUrl ? (
           <img
             src={posterUrl}
             alt={title}
             data-role="poster"
-            className="hidden sm:block w-44 aspect-[2/3] object-cover rounded-xl border border-white/10 shadow-glass-lg flex-shrink-0"
+            className="hidden sm:block w-40 aspect-[2/3] object-cover rounded-xl border border-white/10 shadow-glass-lg flex-shrink-0"
             loading="lazy"
           />
         ) : null}
-        <div className="flex flex-col gap-3 max-w-3xl">
+        <div className="flex flex-col gap-3 min-w-0">
           <h1 className="text-display-md font-bold text-white leading-tight">{title}</h1>
           {meta.length > 0 ? (
             <p className="text-sm text-gray-300" data-testid="detail-meta">{meta.join(' · ')}</p>

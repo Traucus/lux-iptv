@@ -9,7 +9,7 @@ import { openDB, DBSchema, IDBPDatabase } from 'idb';
  * Write throttling: every 5s during playback + on pause/unmount.
  */
 
-interface StoredPosition {
+export interface StoredPosition {
   id: string;           // `${type}:${id}` e.g. 'movie:42'
   position: number;     // Current playback position in seconds
   duration: number;     // Total duration in seconds

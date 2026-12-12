@@ -222,7 +222,11 @@ Anotar aquí cada mejora o problema que informe, con su número. Se marca solo c
 - [ ] Prueba de la persona (tasks 9.4): primera vuelta estable; pidió mejorar fichas
 - [x] Borrador de la ampliación "Fichas" (sección 10 de tasks) con opciones elegidas el 2026-12-12
 - [x] Aprobación de la ampliación (2026-12-12)
-- [ ] Implementar sección 10, gates, revisión, commit, CI e instalador
+- [x] Implementar sección 10, gates (1271 tests) y revisión independiente con correcciones
+  - Interfaz (agente): [x] fondo fijo, paneles, fila de capítulos, Continuar, parecidas, pantalla de persona; [x] correcciones de revisión (fondo `-top-6`, títulos limpios, temporada 0, desenfoque liviano)
+- [ ] Commit, CI Linux y Windows, instalador de la ampliación
+  - Main (agente): [x] id del reparto y caché vieja con 0; [x] fondo `original` en la ficha; [x] `catalog:related`; [x] `tmdb:personTitles` con `tmdb_person_cache`; [x] tests; [x] typecheck y lint verdes; test: 4 fallos de interfaz (trabajo en curso del otro agente)
+  - Correcciones de revisión en main (agente): [x] reparto viejo sin id se vuelve a pedir; [x] `catalog:related` sin repetidos (serie por título, película por nombre de caché); [x] related y personTitles filtran en SQL; [x] persona sin `combined_credits` no se guarda; [x] tests y gates (typecheck, lint 0 errores, 1271 tests)
 - Cubre R6, R8, R9, R10, R12, R14, R15, R18 y R22. Fuera: Guía (C15), cifrado de la clave (C07), R13, R17
 
 ## Para retomar (2026-12-01, antes de reiniciar el PC)

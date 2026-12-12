@@ -22,6 +22,14 @@ export const CatalogFacetsInputSchema = z.object({
 
 export type CatalogFacetsInputParsed = z.infer<typeof CatalogFacetsInputSchema>;
 
+export const CatalogRelatedInputSchema = z.object({
+  type: z.enum(['movie', 'series']),
+  id: z.number().int().positive(),
+  limit: z.number().int().min(1).max(40).optional().default(20),
+});
+
+export type CatalogRelatedInputParsed = z.infer<typeof CatalogRelatedInputSchema>;
+
 export const CatalogGetByIdInputSchema = z.object({
   type: z.enum(['live', 'movie', 'series', 'episode']),
   id: z.number().int().positive(),

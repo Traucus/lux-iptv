@@ -13,5 +13,8 @@ export type { SidebarProps, SidebarSection } from './Sidebar';
 export { DetailHeader } from './DetailHeader';
 export type { DetailHeaderProps } from './DetailHeader';
 
-export { EpisodeGrid } from './EpisodeGrid';
-export type { EpisodeGridProps } from './EpisodeGrid';
+export { DetailBackdrop } from './DetailBackdrop';
+export type { DetailBackdropProps } from './DetailBackdrop';
+
+export { EpisodeRow } from './EpisodeRow';
+export type { EpisodeRowProps } from './EpisodeRow';

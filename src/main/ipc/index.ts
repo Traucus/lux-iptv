@@ -71,7 +71,11 @@ export function registerHandlers(deps: HandlerDeps): void {
   }
   registerAppHandlers(ipcMain, { openExternal: (url) => shell.openExternal(url) });
   registerEnrichmentHandlers(ipcMain, deps.tmdbService);
-  registerTmdbHandlers(ipcMain, deps.tmdbVault, { db: deps.db, service: deps.tmdbService });
+  registerTmdbHandlers(ipcMain, deps.tmdbVault, {
+    db: deps.db,
+    service: deps.tmdbService,
+    people: deps.tmdbService,
+  });
   registerPlayerHandlers(ipcMain, {
     db: deps.db,
     mainWindow: deps.mainWindow,

@@ -1,17 +1,23 @@
 import React, { useState } from 'react';
 import { Focusable } from '../atoms/Focusable';
 
+/** From this share of the duration the card shows the watched mark. */
+const WATCHED_FROM = 0.9;
+
 /**
- * EpisodeCard — presentational card for a single episode within a season grid.
+ * EpisodeCard — 16:9 card of one episode in the season row: image, "N. title",
+ * a bar with the saved progress and a watched mark from 90 %.
  */
 export interface EpisodeData {
   id: number;
   season: number;
+  /** Real episode number from the provider DTO, never the SQLite id. */
   episode: number;
-  name: string;
+  /** Clean title (without the series name or the SxxEyy code). */
+  title: string;
   thumbnailUrl: string | null;
-  durationSec: number | null;
-  watched: boolean;
+  /** Share watched, 0 to 1. */
+  progress: number;
 }
 
 export interface EpisodeCardProps {
@@ -23,15 +29,17 @@ export interface EpisodeCardProps {
 export function EpisodeCard({ episode, onSelect, className = '' }: EpisodeCardProps): React.ReactElement {
   const [imgFailed, setImgFailed] = useState(false);
   const showThumb = episode.thumbnailUrl && !imgFailed;
+  const watched = episode.progress >= WATCHED_FROM;
+  const percent = Math.round(Math.min(1, Math.max(0, episode.progress)) * 100);
 
   return (
     <Focusable
       onSelect={onSelect ? () => onSelect(episode) : undefined}
-      className={`block ${className}`}
-      aria-label={`Episodio ${episode.episode}: ${episode.name}`}
+      className={`block w-64 flex-shrink-0 ${className}`}
+      aria-label={`Episodio ${episode.episode}: ${episode.title}`}
     >
-      <div className="flex gap-3 p-2 rounded-xl bg-glass-light border border-white/10 hover:border-primary-500/40 transition-colors">
-        <div className="relative w-32 h-20 flex-shrink-0 bg-surface-100 rounded-md overflow-hidden">
+      <div className="flex flex-col gap-2 p-2 rounded-xl bg-glass-light border border-white/10 hover:border-primary-500/40 transition-colors">
+        <div className="relative aspect-video bg-surface-100 rounded-lg overflow-hidden">
           {showThumb ? (
             <img
               src={episode.thumbnailUrl ?? undefined}
@@ -41,35 +49,31 @@ export function EpisodeCard({ episode, onSelect, className = '' }: EpisodeCardPr
               onError={() => setImgFailed(true)}
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-gray-600 text-xl">
-              ▶
-            </div>
+            <div className="w-full h-full flex items-center justify-center text-gray-600 text-2xl">▶</div>
           )}
-          {episode.watched ? (
-            <div className="absolute top-1 right-1 w-5 h-5 rounded-full bg-primary-500 flex items-center justify-center">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          {watched ? (
+            <div
+              className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-primary-500 flex items-center justify-center"
+              data-testid="episode-watched"
+              title="Visto"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <polyline points="20 6 9 17 4 12" />
               </svg>
             </div>
           ) : null}
-        </div>
-        <div className="flex flex-col gap-1 min-w-0 flex-1">
-          <p className="text-sm font-medium text-white truncate">
-            Ep. {episode.episode} — {episode.name}
-          </p>
-          {episode.durationSec ? (
-            <p className="text-xs text-gray-400">{formatDuration(episode.durationSec)}</p>
+          {percent > 0 ? (
+            <div className="absolute inset-x-0 bottom-0 h-1 bg-white/20" aria-hidden="true">
+              <div className="h-full bg-primary-500" style={{ width: `${percent}%` }} data-testid="episode-progress" />
+            </div>
           ) : null}
         </div>
+        <p className="px-1 text-sm font-medium text-white truncate" title={episode.title}>
+          {`${episode.episode}. ${episode.title}`}
+        </p>
       </div>
     </Focusable>
   );
-}
-
-function formatDuration(sec: number): string {
-  const m = Math.floor(sec / 60);
-  const s = sec % 60;
-  return `${m}m ${s.toString().padStart(2, '0')}s`;
 }
 
 export default EpisodeCard;

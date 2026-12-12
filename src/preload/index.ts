@@ -20,6 +20,7 @@ const luxAPI = {
     groups: (input: unknown) => ipcRenderer.invoke('catalog:groups', input),
     grouped: (input: unknown) => ipcRenderer.invoke('catalog:grouped', input),
     facets: (input: unknown) => ipcRenderer.invoke('catalog:facets', input),
+    related: (input: unknown) => ipcRenderer.invoke('catalog:related', input),
   },
   favorites: {
     list: () => ipcRenderer.invoke('favorites:list'),
@@ -40,6 +41,7 @@ const luxAPI = {
     hasKey: () => ipcRenderer.invoke('tmdb:hasKey'),
     clearKey: () => ipcRenderer.invoke('tmdb:clearKey'),
     details: (input: unknown) => ipcRenderer.invoke('tmdb:details', input),
+    personTitles: (input: unknown) => ipcRenderer.invoke('tmdb:personTitles', input),
   },
   player: {
     /**

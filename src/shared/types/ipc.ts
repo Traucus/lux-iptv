@@ -137,7 +137,32 @@ export type FavoriteEntry = FavoriteKey & {
 export type FavoritesListOutput = { items: FavoriteEntry[] };
 
 // ─── TMDB details (detail page) ───────────────────────────────────────────────
-export type TmdbCastMember = { name: string; character: string | null; profileUrl: string | null };
+export type TmdbCastMember = {
+  /** TMDB person id; links to the person screen. 0 when unknown (details cached before ids were stored): not clickable. */
+  id: number;
+  name: string;
+  character: string | null;
+  profileUrl: string | null;
+};
+
+export type TmdbPersonTitlesInput = { personId: number };
+
+export type TmdbPersonTitlesOutput = {
+  personId: number;
+  name: string | null;
+  profileUrl: string | null;
+  /** Catalog movies and series where the person acts, enriched titles only. */
+  items: EnrichedCatalogItem[];
+};
+
+// ─── Related titles (detail page) ────────────────────────────────────────────
+export type CatalogRelatedInput = { type: 'movie' | 'series'; id: number; limit?: number };
+
+export type CatalogRelatedOutput = {
+  items: EnrichedCatalogItem[];
+  /** 'genre' when matched by TMDB genres, 'group' when by provider category. */
+  basis: 'genre' | 'group' | 'none';
+};
 
 export type TmdbDetails = {
   status: CatalogEnrichmentStatus;
@@ -253,9 +278,11 @@ export interface LuxAPI {
   'tmdb:hasKey': () => Promise<IpcResult<boolean>>;
   'tmdb:clearKey': () => Promise<IpcResult<void>>;
   'tmdb:details': (input: TmdbDetailsInput) => Promise<IpcResult<TmdbDetails>>;
+  'tmdb:personTitles': (input: TmdbPersonTitlesInput) => Promise<IpcResult<TmdbPersonTitlesOutput>>;
 
-  // Catalog facets and favorites
+  // Catalog facets, related titles and favorites
   'catalog:facets': (input: CatalogFacetsInput) => Promise<IpcResult<CatalogFacetsOutput>>;
+  'catalog:related': (input: CatalogRelatedInput) => Promise<IpcResult<CatalogRelatedOutput>>;
   'favorites:list': () => Promise<IpcResult<FavoritesListOutput>>;
   'favorites:toggle': (input: FavoriteKey) => Promise<IpcResult<{ favorite: boolean }>>;
   'favorites:has': (input: FavoriteKey) => Promise<IpcResult<boolean>>;

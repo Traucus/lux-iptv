@@ -3,7 +3,17 @@ import type { TmdbCacheRow } from './cache.js';
 import { genreName, tmdbImageUrl, type TmdbContentType } from './genres.js';
 
 type TmdbVideo = { key?: string; site?: string; type?: string; iso_639_1?: string | null };
-type TmdbCast = { name?: string; character?: string | null; profile_path?: string | null; order?: number };
+type TmdbCast = {
+  id?: number;
+  name?: string;
+  character?: string | null;
+  profile_path?: string | null;
+  order?: number;
+};
+
+function personId(value: unknown): number {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : 0;
+}
 
 export type TmdbDetailsResponse = {
   id?: number;
@@ -47,6 +57,7 @@ export function mapDetailsResponse(type: TmdbContentType, res: TmdbDetailsRespon
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
     .slice(0, 10)
     .map((c) => ({
+      id: personId(c.id),
       name: c.name ?? '',
       character: c.character?.trim() ? c.character.trim() : null,
       profileUrl: tmdbImageUrl(c.profile_path, 'w185'),
@@ -60,16 +71,38 @@ export function mapDetailsResponse(type: TmdbContentType, res: TmdbDetailsRespon
   };
 }
 
-export function parseStoredDetails(json: string | null): StoredDetails | null {
+/**
+ * Cast stored before person ids were kept has no `id`: 0 (not clickable)
+ * until a refetch succeeds (see `castWithoutIds`).
+ */
+function storedCastMember(raw: Partial<TmdbCastMember>): TmdbCastMember {
+  return {
+    id: personId(raw.id),
+    name: typeof raw.name === 'string' ? raw.name : '',
+    character: typeof raw.character === 'string' ? raw.character : null,
+    profileUrl: typeof raw.profileUrl === 'string' ? raw.profileUrl : null,
+  };
+}
+
+/**
+ * Stored details as read back. `castWithoutIds` is true when some stored cast
+ * member has no numeric person id (saved before ids were kept): the details
+ * are then stale and refetched when TMDB is available.
+ */
+export type ParsedStoredDetails = StoredDetails & { castWithoutIds: boolean };
+
+export function parseStoredDetails(json: string | null): ParsedStoredDetails | null {
   if (!json) return null;
   try {
     const parsed = JSON.parse(json) as Partial<StoredDetails>;
+    const rawCast: Array<Partial<TmdbCastMember>> = Array.isArray(parsed.cast) ? parsed.cast : [];
     return {
       runtime: typeof parsed.runtime === 'number' ? parsed.runtime : null,
       genres: Array.isArray(parsed.genres) ? parsed.genres.filter((g) => typeof g === 'string') : [],
-      cast: Array.isArray(parsed.cast) ? parsed.cast : [],
+      cast: rawCast.map(storedCastMember),
       trailerKey: typeof parsed.trailerKey === 'string' ? parsed.trailerKey : null,
       overview: typeof parsed.overview === 'string' ? parsed.overview : null,
+      castWithoutIds: rawCast.some((c) => typeof c?.id !== 'number'),
     };
   } catch {
     return null;
@@ -105,7 +138,8 @@ export function buildTmdbDetails(
     title: row.title,
     overview: row.overview ?? stored?.overview ?? null,
     posterUrl: tmdbImageUrl(row.posterPath, 'w342'),
-    backdropUrl: tmdbImageUrl(row.backdropPath, 'w1280'),
+    // Full size for the detail page only (spec 2026-12-12); lists stay at w1280.
+    backdropUrl: tmdbImageUrl(row.backdropPath, 'original'),
     genres: stored && stored.genres.length > 0 ? stored.genres : summaryGenres,
     runtime: stored?.runtime ?? null,
     voteAverage: row.voteAverage,

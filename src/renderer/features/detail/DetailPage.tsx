@@ -5,12 +5,17 @@ import { Button } from '../../components/atoms/Button';
 import { createLuxAPI } from '../../lib/api';
 import { useContentById } from '../../queries/use-catalog';
 import { useTmdbDetails } from '../../queries/use-tmdb-details';
+import { useRelated } from '../../queries/use-related';
+import { usePlaybackPositions } from '../../queries/use-playback-positions';
 import { MovieDetail } from './MovieDetail';
 import { SeriesDetailView } from './SeriesDetail';
 import { FavoriteButton } from './DetailExtras';
-import type { CatalogItem, SeriesDetail } from '../../../shared/types/ipc';
+import { positionKey, type PositionMap } from './continue-target';
+import type { CatalogItem, EnrichedCatalogItem, SeriesDetail } from '../../../shared/types/ipc';
 
 const api = createLuxAPI();
+const NO_POSITIONS: PositionMap = new Map();
+const NO_ITEMS: EnrichedCatalogItem[] = [];
 
 function isSeriesDetail(value: CatalogItem | SeriesDetail): value is SeriesDetail {
   return typeof (value as SeriesDetail).series !== 'undefined' && Array.isArray((value as SeriesDetail).seasons);
@@ -35,6 +40,8 @@ export function DetailPage(): React.ReactElement {
 
   const { data, isLoading, isError, error } = useContentById(contentType ?? 'movie', validId);
   const tmdb = useTmdbDetails(validId != null ? contentType : null, validId);
+  const related = useRelated(validId != null ? contentType : null, validId);
+  const positions = usePlaybackPositions().data ?? NO_POSITIONS;
 
   // HashRouter keeps the history index in history.state; without a previous
   // entry (deep link) go to the section instead of leaving the app.
@@ -73,37 +80,46 @@ export function DetailPage(): React.ReactElement {
 
   const details = tmdb.data ?? null;
   const detailsLoading = tmdb.isLoading;
+  const relatedItems = related.data?.items ?? NO_ITEMS;
+  const openPerson = (personId: number): void => navigate(`/persona/${personId}`);
+  // Opening a related title keeps this route with new params: the key gives
+  // the new title fresh state (season picked, row scroll).
+  const contentKey = `${contentType}:${validId}`;
 
   if (isSeriesDetail(data)) {
     return (
-      <div>
-        {backButton}
-        <SeriesDetailView
-          series={data}
-          details={details}
-          detailsLoading={detailsLoading}
-          onPlay={() => navigate(`/watch/series/${data.series.id}`)}
-          onSelectEpisode={(ep) => navigate(`/watch/episode/${ep.id}`)}
-          onOpenTrailer={openTrailer}
-          favoriteSlot={<FavoriteButton favoriteKey={{ contentType: 'series', name: data.series.name }} />}
-        />
-      </div>
+      <SeriesDetailView
+        key={contentKey}
+        series={data}
+        details={details}
+        detailsLoading={detailsLoading}
+        positions={positions}
+        related={relatedItems}
+        onPlay={() => navigate(`/watch/series/${data.series.id}`)}
+        onSelectEpisode={(ep) => navigate(`/watch/episode/${ep.id}`)}
+        onOpenTrailer={openTrailer}
+        onOpenPerson={openPerson}
+        favoriteSlot={<FavoriteButton favoriteKey={{ contentType: 'series', name: data.series.name }} />}
+        topSlot={backButton}
+      />
     );
   }
 
   const item = data as CatalogItem;
   return (
-    <div>
-      {backButton}
-      <MovieDetail
-        item={item}
-        details={details}
-        detailsLoading={detailsLoading}
-        onPlay={() => navigate(`/watch/movie/${item.id}`)}
-        onOpenTrailer={openTrailer}
-        favoriteSlot={<FavoriteButton favoriteKey={{ contentType: 'movie', name: item.name }} />}
-      />
-    </div>
+    <MovieDetail
+      key={contentKey}
+      item={item}
+      details={details}
+      detailsLoading={detailsLoading}
+      savedPosition={positions.get(positionKey('movie', item.id))}
+      related={relatedItems}
+      onPlay={() => navigate(`/watch/movie/${item.id}`)}
+      onOpenTrailer={openTrailer}
+      onOpenPerson={openPerson}
+      favoriteSlot={<FavoriteButton favoriteKey={{ contentType: 'movie', name: item.name }} />}
+      topSlot={backButton}
+    />
   );
 }
 

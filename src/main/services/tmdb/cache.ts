@@ -109,6 +109,36 @@ export class TmdbCache {
     return rows.map((r) => String(r.name));
   }
 
+  /**
+   * Matched names that share at least one of `genreIds`, with how many they
+   * share. Rows with `excludeTmdbId` (the title itself) are left out.
+   */
+  sharedGenreCounts(type: TmdbContentType, genreIds: readonly number[], excludeTmdbId: number | null): Map<string, number> {
+    const rows = this.library.db
+      .prepare(
+        `SELECT name, shared FROM (
+           SELECT name, tmdb_id,
+             (SELECT COUNT(DISTINCT value) FROM json_each(tmdb_cache.genre_ids)
+              WHERE value IN (SELECT value FROM json_each(?))) AS shared
+           FROM tmdb_cache WHERE content_type = ? AND status = 'matched'
+         ) WHERE shared > 0 AND (? IS NULL OR tmdb_id IS NOT ?)`,
+      )
+      .all(JSON.stringify(genreIds), type, excludeTmdbId, excludeTmdbId);
+    return new Map(rows.map((r) => [String(r.name), Number(r.shared)] as const));
+  }
+
+  /** Matched names whose TMDB id is in `tmdbIds`. */
+  namesForTmdbIds(type: TmdbContentType, tmdbIds: readonly number[]): Set<string> {
+    if (tmdbIds.length === 0) return new Set();
+    const rows = this.library.db
+      .prepare(
+        `SELECT name FROM tmdb_cache WHERE content_type = ? AND status = 'matched'
+           AND tmdb_id IN (SELECT value FROM json_each(?))`,
+      )
+      .all(type, JSON.stringify(tmdbIds));
+    return new Set(rows.map((r) => String(r.name)));
+  }
+
   isExpired(row: TmdbCacheRow): boolean {
     return row.expiresAt <= this.now();
   }
