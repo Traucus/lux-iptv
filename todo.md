@@ -214,9 +214,10 @@ Anotar aquí cada mejora o problema que informe, con su número. Se marca solo c
 - Decisiones de la persona: paquete nuevo con C04 en pausa; banner que mezcla películas y series; buscador, lista de categorías, orden y filtro por año y calidad; español, Favoritos, calidades agrupadas e icono de Series con menú en la ficha
 - [x] Recorrido de pantallas en Windows
 - [x] Política solo con la spec; borrador de proposal, deltas y tasks
+- [x] TMDB sumado al paquete a pedido de la persona; spec ampliada (C13 en main, `library.db`)
 - [ ] Aprobación de la spec por la persona
 - [ ] Implementación según `tasks.md` del change
-- Cubre R6, R8, R9, R10, R12, R15 y R18. Fuera: Guía (C15), TMDB (C13), R13, R17
+- Cubre R6, R8, R9, R10, R12, R14, R15, R18 y R22. Fuera: Guía (C15), cifrado de la clave (C07), R13, R17
 
 ## Para retomar (2026-12-01, antes de reiniciar el PC)
 

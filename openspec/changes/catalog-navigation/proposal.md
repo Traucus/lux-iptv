@@ -1,6 +1,6 @@
 # Proposal: C14a Catalog Navigation
 
-**Estado:** BORRADOR, pendiente de aprobación de la persona. Alcance elegido por la persona el 2026-12-11. Adelanta parte de C14 y la decisión B del 2026-11-30 (interfaz en español). C04 queda en pausa hasta la prueba de la persona.
+**Estado:** BORRADOR, pendiente de aprobación de la persona. Alcance elegido por la persona el 2026-12-11; ese mismo día pidió sumar TMDB "para terminar con lo que es la interfaz de una vez". Adelanta parte de C14, C13 salvo el cifrado de la clave, y la decisión B del 2026-11-30 (interfaz en español). C04 queda en pausa hasta la prueba de la persona.
 
 ## Intent
 
@@ -22,6 +22,9 @@ Recorrido de todas las pantallas en Windows el 2026-12-11, con la lista del prov
 | Un canal aparece 4 veces (FHD, HD, HQ, LQ) (R15) | Cada calidad es una entrada del proveedor con su nombre | Confirmada |
 | El icono de Series es una estrella, que parece Favoritos | `ICON_SERIES` en `Sidebar.tsx` | Confirmada |
 | Textos mezclados en inglés y español (R10) | "Movies", "Continue Watching", "Recent Movies", "No enriched metadata available" (dos veces en la ficha), "Ver todo", "Back" | Confirmada |
+| Fichas sin datos de TMDB aunque hay clave (R22) | El enriquecimiento corre en un worker del renderer; acepta un resultado solo si la nota dividida por 10 pasa 0,85; busca sin idioma; solo encolan las grillas; la ficha y el Inicio solo leen | Confirmada |
+| Año mal leído ("2012 - 2009") | `YEAR_REGEX` toma el primer número de 4 cifras, aunque sea el título | Confirmada |
+| La clave TMDB llega al renderer | `tmdb:getKey` devuelve la clave en claro | Confirmada |
 
 ## Scope
 
@@ -38,10 +41,17 @@ Inicio:
 - Filas: Continuar viendo, Películas agregadas recientemente, Series agregadas recientemente, Favoritos (si hay) y Canales.
 - Todas las filas de la app con el mismo desplazamiento: flechas al pasar por el borde y sin barra.
 
-Fecha de alta del proveedor:
+Datos del catálogo (migración `0005` en `catalog.db`):
 
-- Columna nueva `provider_added_at` en películas, series y canales (migración `0005`). Se llena con `added` de Xtream (películas y canales) y con `last_modified` de series cuando viene. En M3U queda vacía.
-- "Agregadas recientemente" ordena por `provider_added_at` descendente y, sin fecha, por orden de importación (`id` descendente). Hay que actualizar la lista una vez para tener las fechas.
+- Columnas nuevas en películas, series y canales: `provider_added_at` (fecha de alta del proveedor), `title_year` (año del proveedor o del nombre), `quality` (etiqueta de calidad del nombre) y `derived` (marca de cálculo hecho).
+- `provider_added_at` se llena con `added` de Xtream (películas y canales) y con `last_modified` de series cuando viene. En M3U queda vacía. Hay que actualizar la lista una vez para tener las fechas.
+- `title_year` y `quality` los calcula la ingesta; las filas que ya existen se completan al arrancar.
+- "Agregadas recientemente" ordena por `provider_added_at` descendente y, sin fecha, por orden de importación (`id` descendente).
+- Main guarda la base en disco justo después de migrar, para que la ingesta (otro hilo, que lee el archivo) vea las columnas nuevas.
+
+Datos propios de la persona (`library.db`, nueva):
+
+- Favoritos y caché de TMDB van en una base aparte, solo de main. La ingesta reescribe `catalog.db` y main la recarga; lo que main escribiera ahí se perdería (problema de dos dueños, C06). Main guarda `library.db` en disco al poco de cada cambio y al salir.
 
 En vivo, Películas y Series:
 
@@ -56,9 +66,22 @@ Canales con varias calidades:
 - En una categoría, las entradas que solo difieren por la etiqueta de calidad o por un sufijo `op2`/`op3` se muestran como una tarjeta. La tarjeta muestra las calidades como botones; un clic en la tarjeta abre la mejor (4K > FHD > HD > HQ > SD > LQ).
 - El reproductor no cambia: anterior y siguiente siguen la lista del proveedor.
 
+TMDB en main (C13):
+
+- Cliente, preprocesador y cola en main. El renderer ya no habla con TMDB ni guarda enriquecimiento: se borran el worker, el controlador, el cliente, el preprocesador y las tablas de IndexedDB de enriquecimiento. `idb` y `fake-indexeddb` quedan porque los usa la posición de reproducción (C12).
+- Idioma: español de México; si falta la sinopsis, la de España y luego la inglesa.
+- Coincidencia por título y año, nunca por la nota: se compara el título limpio con `title` y `original_title` de los 5 primeros resultados; se acepta con parecido alto y año igual o a un año de distancia. Sin año, solo título. Si no hay coincidencia, "sin datos" por 7 días; un error de red o un 5xx no pisa lo guardado y se reintenta después.
+- Cola en main sin duplicados, 4 pedidos a la vez, respeta `Retry-After` en 429. Primero lo que está en pantalla (Inicio, filas, grillas, ficha); después, de a poco, el resto del catálogo de películas y series, para que el filtro por género abarque todo.
+- `catalog:list` y `catalog:grouped` devuelven cada título ya con póster, fondo, sinopsis, nota y géneros de TMDB. La interfaz vuelve a pedir mientras queden títulos pendientes.
+- Ficha: `tmdb:details` trae al abrir fondo grande, sinopsis, géneros, duración, nota, año, reparto con fotos (10) y tráiler. El tráiler abre YouTube en el navegador desde main, que solo acepta un identificador de video de YouTube.
+- Filtro por género en Películas y Series, con nombres en español.
+- Año corregido: solo un año entre paréntesis o al final del nombre, entre 1900 y el año próximo, y nunca si el título quedaría vacío. Se quitan comillas al buscar.
+- Se elimina `tmdb:getKey`: la clave no sale de main. En Ajustes se puede cambiar o borrar.
+- Atribución de TMDB en Ajustes y en la ficha.
+
 Favoritos:
 
-- Tabla `favorites` (migración `0005`) e IPC `favorites:list`, `favorites:toggle` y `favorites:has`, validados con Zod.
+- Tabla `favorites` en `library.db` e IPC `favorites:list`, `favorites:toggle` y `favorites:has`, validados con Zod.
 - Se guardan por tipo y nombre, no por `id`, porque hoy los `id` cambian al actualizar la lista (C07). C07 los pasa a la identidad estable.
 - Botón en la ficha de película y serie y en la tarjeta de canal. Pantalla Favoritos con tres filas: canales, películas y series.
 
@@ -73,8 +96,8 @@ Idioma:
 ### Out of Scope
 
 - Guía de TV: no se consulta la EPG ni se arregla "No programme" (C15). Solo cambia el idioma.
-- Datos de TMDB, géneros y filtro por género (C13).
-- Identidad estable y credenciales (C07); refresh en dos fases (C08); cambio de base a `better-sqlite3` (C06). La migración `0005` se escribe para sql.js y se porta en C06.
+- Cifrado de la clave TMDB con `safeStorage` y quitar `node-machine-id` y `encryption.ts`: pasa a C07, junto con las credenciales, para no obligar ahora a escribir la clave de nuevo. Así este paquete no toca `package.json`.
+- Identidad estable y credenciales (C07); refresh en dos fases (C08); cambio de base a `better-sqlite3` (C06). La migración `0005` y `library.db` se escriben para sql.js y se portan en C06.
 - Navegación por teclado y control remoto (C17).
 - Ocultar canales o categorías (R13) y vistos recientemente (R17).
 
@@ -83,6 +106,8 @@ Idioma:
 - Rendimiento: hay categorías con cientos de títulos y la grilla de "Ver todo" no está virtualizada. Se pagina de a 60 desde main; la virtualización completa queda en C14.
 - Agrupar calidades depende de cómo nombra el proveedor; un nombre raro queda como tarjeta suelta, sin perder el canal.
 - Favoritos por nombre: dos títulos con el mismo nombre y tipo comparten favorito hasta C07.
+- TMDB completo de todo el catálogo lleva tiempo (miles de títulos); mientras tanto el filtro por género muestra solo lo ya enriquecido y lo dice.
+- Una coincidencia equivocada de TMDB muestra datos de otra obra; el umbral de parecido se fija con un corpus de nombres reales del proveedor en los tests.
 
 ## Verificación
 

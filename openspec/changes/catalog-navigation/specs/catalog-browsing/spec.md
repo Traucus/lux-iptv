@@ -66,7 +66,7 @@ The Inicio banner MUST rotate among the 5 most recently added movies and series 
 
 ### Requirement: Section Toolbar
 
-En vivo, Películas and Series MUST offer a search box, a sort selector (Agregadas recientemente, A–Z, Año), a year filter, a quality filter and a text list of categories. With no search, filter or category chosen, the section MUST show rows by category. Otherwise it MUST show a grid of matching items from the whole section, loaded in pages of 60 from main as the person reaches the end.
+En vivo, Películas and Series MUST offer a search box, a sort selector (Agregadas recientemente, A–Z, Año), a year filter, a quality filter and a text list of categories; Películas and Series MUST also offer a genre filter, which MUST say when part of the section has no TMDB data yet. With no search, filter or category chosen, the section MUST show rows by category. Otherwise it MUST show a grid of matching items from the whole section, loaded in pages of 60 from main as the person reaches the end.
 
 #### Scenario: Search
 
@@ -117,6 +117,16 @@ The person MUST be able to add and remove a movie, series or channel from favori
 - GIVEN a favorite movie
 - WHEN the list is refreshed and the movie gets a new id
 - THEN it MUST still appear in Favoritos and open its current entry
+
+### Requirement: Rich Detail Page
+
+The movie and series detail MUST request `tmdb:details` on open and show, when available, a large backdrop, overview, genres, runtime, rating, year, a cast row with photos and a trailer button, plus the TMDB attribution. Without TMDB data it MUST show the provider data and a single notice.
+
+#### Scenario: Matched movie
+
+- GIVEN a movie matched in TMDB with cast and trailer
+- WHEN the detail opens
+- THEN the cast row and the trailer button MUST be visible
 
 ### Requirement: Spanish Interface
 
