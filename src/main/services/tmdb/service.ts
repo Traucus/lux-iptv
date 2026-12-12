@@ -18,6 +18,7 @@ import { findMatch, type TmdbSummary } from './matcher.js';
 import { withEnrichment, withoutEnrichment } from './merge.js';
 import { personCredits, TmdbPersonCache, type PersonCreditsResult, type TmdbAuthState } from './person.js';
 import { realClock, TmdbQueue, type QueueClock, type QueuePriority } from './queue.js';
+import { emptySeason, seasonDetails, TmdbSeasonCache, type SeasonResult } from './season.js';
 
 export type TmdbKeySource = {
   hasTmdbKey(): boolean;
@@ -48,6 +49,7 @@ const CATALOG_TABLES: Record<TmdbContentType, string> = { movie: 'vod_movies', s
 export class TmdbService {
   readonly cache: TmdbCache;
   readonly personCache: TmdbPersonCache;
+  readonly seasonCache: TmdbSeasonCache;
   private readonly queue: TmdbQueue;
   private readonly clock: QueueClock;
   private client: TmdbClient | null = null;
@@ -62,6 +64,7 @@ export class TmdbService {
     this.clock = options.clock ?? realClock;
     this.cache = new TmdbCache(options.library, this.clock.now);
     this.personCache = new TmdbPersonCache(options.library, this.clock.now);
+    this.seasonCache = new TmdbSeasonCache(options.library, this.clock.now);
     this.queue = new TmdbQueue({
       concurrency: options.concurrency ?? 4,
       clock: this.clock,
@@ -188,9 +191,11 @@ export class TmdbService {
     if (row.status !== 'matched' || row.tmdbId === null) return emptyDetails('not_found');
     const fresh = row.detailsAt !== null && this.clock.now() - row.detailsAt < MATCH_TTL_MS;
     const stored = parseStoredDetails(row.detailsJson);
-    // Cast saved before person ids were kept is stale too; if the refetch
-    // fails, the stored cast is still served (with id 0).
-    if ((!fresh || !stored || stored.castWithoutIds) && this.isActive()) {
+    // Cast saved before person ids were kept, and details saved before
+    // fichas v2, are stale too; if the refetch fails, the stored details are
+    // still served (cast id 0, v2 fields null / []).
+    const outdated = stored !== null && (stored.castWithoutIds || stored.beforeV2);
+    if ((!fresh || !stored || outdated) && this.isActive()) {
       return buildTmdbDetails(type, row, (await this.queueDetails(type, name, row.tmdbId)) ?? stored);
     }
     return buildTmdbDetails(type, row, stored);
@@ -226,6 +231,29 @@ export class TmdbService {
   /** Acting credits of a TMDB person (7-day cache in library.db). */
   personCredits(personId: number): Promise<PersonCreditsResult> {
     return personCredits(this, this.personCache, personId);
+  }
+
+  /** True while a job with this key is waiting or running in the queue. */
+  hasJob(key: string): boolean {
+    return this.queue.has(key);
+  }
+
+  /**
+   * One season of a catalog series (by its name and provider year, matched
+   * like the catalog and tmdb:details). A series not matched yet gives empty
+   * data with its enrichment status (a missing row is queued).
+   */
+  async season(catalogName: string, seasonNumber: number, providerYear: number | null = null): Promise<SeasonResult> {
+    const name = this.cacheName('series', catalogName);
+    const row = this.cache.get('series', name);
+    if (!row || this.cache.isExpired(row)) {
+      void this.request('series', name, row ? 'background' : 'visible', providerYear);
+    }
+    if (row?.status !== 'matched' || row.tmdbId === null) {
+      const status = row ? 'not_found' : this.missingStatus('series', name, false);
+      return { ok: true, season: emptySeason(status, seasonNumber) };
+    }
+    return seasonDetails(this, this.seasonCache, row.tmdbId, seasonNumber);
   }
 
   /** Cache names of matched items with these TMDB ids. */

@@ -2,7 +2,9 @@ import { describe, it, expect } from 'vitest';
 import {
   continueTarget,
   firstSeasonNumber,
+  isEpisodeWatched,
   isWatched,
+  watchCounts,
   movieButtonLabel,
   orderedEpisodes,
   positionKey,
@@ -152,6 +154,36 @@ describe('continueTarget with specials (season 0)', () => {
       ]),
     ).toBe(3);
     expect(firstSeasonNumber([])).toBeNull();
+  });
+});
+
+describe('continueTarget with watched marks', () => {
+  function marked(ids: number[], from = 100): Map<string, SavedPosition> {
+    return positions(ids.map((id, index) => [id, { position: 0, duration: 0, updatedAt: from + index, watched: true }]));
+  }
+
+  it('marking season 1 watched (in play order) gives "Siguiente: T2 E1" (spec)', () => {
+    const ids = Array.from({ length: 20 }, (_, i) => 101 + i);
+    expect(continueTarget(seasons(), marked(ids))?.label).toBe('Siguiente: T2 E1');
+  });
+
+  it('a mark counts as 100 %, even with an old partial position', () => {
+    const map = positions([[103, { position: 100, duration: 1000, updatedAt: 5, watched: true }]]);
+    expect(progressOf(map.get('episode:103'))).toBe(1);
+    expect(continueTarget(seasons(), map)?.label).toBe('Siguiente: T1 E4');
+  });
+
+  it('skips episodes already marked ahead of the last one', () => {
+    const map = new Map([...marked([104, 105], 1), ...positions([[103, at(0.95, 10)]])]);
+    expect(continueTarget(seasons(), map)?.label).toBe('Siguiente: T1 E6');
+  });
+
+  it('watchCounts and isEpisodeWatched use marks and the 90 % rule', () => {
+    const map = new Map([...marked([101]), ...positions([[102, at(0.95, 1)], [103, at(0.5, 2)]])]);
+    const s1 = seasons(false)[0]?.episodes ?? [];
+    expect(watchCounts(s1, map)).toEqual({ total: 20, watched: 2, unwatched: 18 });
+    expect(isEpisodeWatched(ep(103, 1, 3), map)).toBe(false);
+    expect(movieButtonLabel({ position: 600, duration: 6000, updatedAt: 1, watched: true })).toBe('Reproducir');
   });
 });
 

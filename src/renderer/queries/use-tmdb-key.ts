@@ -11,12 +11,19 @@ import type { TmdbKeyInput } from '../../shared/types/ipc';
 
 const api = createLuxAPI();
 
-/** A new or removed key changes what main merges into every catalog read. */
-function invalidateTmdbData(qc: QueryClient): void {
+/**
+ * A new or removed key changes what main merges into every catalog read and
+ * every TMDB read (details, seasons, people…). `['tmdb', 'hasKey']` is left
+ * out: the mutation has just set it.
+ */
+export function invalidateTmdbData(qc: QueryClient): void {
   void qc.invalidateQueries({ queryKey: ['catalog'] });
   void qc.invalidateQueries({ queryKey: ['catalog-grouped'] });
   void qc.invalidateQueries({ queryKey: ['catalog-facets'] });
-  void qc.invalidateQueries({ queryKey: ['tmdb', 'details'] });
+  void qc.invalidateQueries({
+    queryKey: ['tmdb'],
+    predicate: (query) => query.queryKey[1] !== 'hasKey',
+  });
 }
 
 /**

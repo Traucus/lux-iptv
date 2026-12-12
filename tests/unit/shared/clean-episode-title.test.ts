@@ -1,5 +1,19 @@
 import { describe, it, expect } from 'vitest';
-import { cleanEpisodeTitle } from '../../../src/shared/catalog-naming';
+import { cleanEpisodeTitle, isGenericEpisodeName } from '../../../src/shared/catalog-naming';
+
+describe('isGenericEpisodeName', () => {
+  it('is true for placeholder names and empty values', () => {
+    for (const name of ['Episodio 3', 'Episode 12', 'Capítulo 4', 'capitulo 4', 'Ep. 2', '  EPISODIO 10 ', '', null, undefined]) {
+      expect(isGenericEpisodeName(name)).toBe(true);
+    }
+  });
+
+  it('is false for real titles', () => {
+    for (const name of ['El regreso', 'Episodio 3: El regreso', 'Pilot', '3 episodios después']) {
+      expect(isGenericEpisodeName(name)).toBe(false);
+    }
+  });
+});
 
 const AANG = 'Avatar: La leyenda de Aang';
 

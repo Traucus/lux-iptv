@@ -66,9 +66,10 @@ describe('ipc handlers', () => {
       'tmdb:hasKey',
       'tmdb:clearKey',
       'tmdb:details',
+      'tmdb:personTitles',
+      'tmdb:season',
       // Catalog navigation
       'catalog:facets',
-      'app:openTrailer',
       // Player
       'player:getSource',
       'player:play',
@@ -84,6 +85,8 @@ describe('ipc handlers', () => {
     }
     expect(handlers.has('player:getProxiedUrl')).toBe(false);
     expect(handlers.has('tmdb:getKey')).toBe(false);
+    // Fichas v2: the trailer plays inside the app; nothing opens the browser.
+    expect(handlers.has('app:openTrailer')).toBe(false);
     // Favorites need library.db.
     expect(handlers.has('favorites:list')).toBe(false);
   });

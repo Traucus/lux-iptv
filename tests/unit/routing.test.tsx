@@ -47,7 +47,6 @@ const mockApi = vi.hoisted(() => ({
     has: vi.fn().mockResolvedValue({ data: false }),
     toggle: vi.fn(),
   },
-  app: { openTrailer: vi.fn() },
   ingest: { start: vi.fn(), refresh: vi.fn(), cancel: vi.fn(), getProgress: vi.fn(), onProgress: vi.fn(() => () => undefined) },
   enrichment: { getStatus: vi.fn() },
   tmdb: {
@@ -55,6 +54,7 @@ const mockApi = vi.hoisted(() => ({
     hasKey: vi.fn().mockResolvedValue({ data: false }),
     clearKey: vi.fn(),
     details: vi.fn().mockResolvedValue({ error: { code: 'NOT_FOUND', message: 'no key' } }),
+    season: vi.fn().mockResolvedValue({ error: { code: 'NOT_FOUND', message: 'no key' } }),
   },
   epg: { nowNext: vi.fn().mockResolvedValue({ data: { items: [] } }) },
   config: {
@@ -73,7 +73,13 @@ vi.mock('../../src/renderer/lib/api', () => ({ createLuxAPI: () => mockApi }));
 vi.mock('../../src/renderer/db/playback-resume', () => ({
   listPositions: vi.fn().mockResolvedValue([]),
   getPosition: vi.fn().mockResolvedValue(null),
-  createPositionThrottler: () => ({ throttle: vi.fn(), flush: vi.fn().mockResolvedValue(undefined) }),
+}));
+vi.mock('../../src/renderer/db/position-throttler', () => ({
+  createPositionThrottler: () => ({
+    throttle: vi.fn(),
+    flush: vi.fn().mockResolvedValue(undefined),
+    leave: vi.fn().mockResolvedValue(undefined),
+  }),
 }));
 vi.mock('../../src/renderer/components/organisms/VideoPlayer', () => ({
   VideoPlayer: ({ source }: { source: { url: string } }) =>
@@ -211,6 +217,20 @@ describe('App shell keeps the sidebar while the content scrolls', () => {
     expectShell();
     screen.getByLabelText('Series').click();
     await waitFor(() => expect(window.location.hash).toBe('#/series'));
+  });
+
+  it('renders the season page inside the shell with Series lit', async () => {
+    mockApi.catalog.getById.mockResolvedValueOnce({
+      data: {
+        series: { id: 7, name: 'Serie', url: '', groupTitle: null, cover: null, year: 2020 },
+        seasons: [{ seasonNumber: 2, episodes: [{ id: 701, seriesId: 7, name: 'Uno', url: '', season: 2, episode: 1, cover: null, addedAt: 0 }] }],
+      },
+    });
+    window.location.hash = '#/content/series/7/temporada/2';
+    renderApp();
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Temporada 2' })).toBeTruthy());
+    expectShell();
+    expect(screen.getByLabelText('Series').querySelector('[data-active]')).toBeTruthy();
   });
 
   it('does not render the sidebar during playback', async () => {

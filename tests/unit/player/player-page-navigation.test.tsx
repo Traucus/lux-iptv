@@ -15,7 +15,13 @@ const getPosition = vi.hoisted(() => vi.fn());
 vi.mock('../../../src/renderer/lib/api', () => ({ createLuxAPI: () => mockApi }));
 vi.mock('../../../src/renderer/db/playback-resume', () => ({
   getPosition,
-  createPositionThrottler: () => ({ throttle: vi.fn(), flush: vi.fn().mockResolvedValue(undefined) }),
+}));
+vi.mock('../../../src/renderer/db/position-throttler', () => ({
+  createPositionThrottler: () => ({
+    throttle: vi.fn(),
+    flush: vi.fn().mockResolvedValue(undefined),
+    leave: vi.fn().mockResolvedValue(undefined),
+  }),
 }));
 vi.mock('../../../src/renderer/components/organisms/VideoPlayer', () => ({
   VideoPlayer: (props: {

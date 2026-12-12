@@ -12,6 +12,8 @@ export interface EpisodeRowProps {
   onSelectEpisode?: (episode: EpisodeData) => void;
   /** Episode brought into view when the row opens (where the person left off). */
   focusEpisodeId?: number | null;
+  /** Control of each card (e.g. the ✓ to mark it watched); see EpisodeCard `action`. */
+  renderAction?: (episode: EpisodeData) => React.ReactNode;
   className?: string;
 }
 
@@ -20,6 +22,7 @@ export function EpisodeRow({
   episodes,
   onSelectEpisode,
   focusEpisodeId = null,
+  renderAction,
   className = '',
 }: EpisodeRowProps): React.ReactElement {
   if (episodes.length === 0) {
@@ -39,7 +42,11 @@ export function EpisodeRow({
       className={`!mb-0 ${className}`}
       scrollToIndex={focusIndex != null && focusIndex >= 0 ? focusIndex : null}
       renderItem={(episode) => (
-        <EpisodeCard episode={episode} onSelect={onSelectEpisode ? () => onSelectEpisode(episode) : undefined} />
+        <EpisodeCard
+          episode={episode}
+          onSelect={onSelectEpisode ? () => onSelectEpisode(episode) : undefined}
+          action={renderAction?.(episode)}
+        />
       )}
     />
   );

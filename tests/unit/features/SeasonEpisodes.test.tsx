@@ -41,9 +41,11 @@ describe('SeasonEpisodes default season', () => {
     expect(screen.queryByText(/Episodio 1$/)).toBeNull();
   });
 
-  it('opens on season 0 when it is the only one', () => {
+  it('shows season 0 without tabs when it is the only one', () => {
     show([{ seasonNumber: 0, episodes: [ep(1, 0, 1)] }]);
-    expect(selectedTab()).toMatch(/^Temporada 0/);
+    // A single season needs no tabs: its episodes are shown directly (fichas v2).
+    expect(screen.queryAllByRole('tab')).toHaveLength(0);
+    expect(screen.getByText(/Episodio 1$/)).toBeTruthy();
   });
 
   it('follows the focus when there is one', () => {

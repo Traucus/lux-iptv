@@ -138,6 +138,14 @@ describe('molecules', () => {
       expect(html).not.toContain('episode-watched');
     });
 
+    it('renders an action next to the card, outside its selectable part', () => {
+      const html = render(<EpisodeCard episode={base} action={<button type="button">ok</button>} />);
+      expect(html).toContain('data-testid="episode-card"');
+      expect(html).toContain('pr-10');
+      expect(html.indexOf('<button type="button">ok</button>')).toBeGreaterThan(html.indexOf('3. Pilot'));
+      expect(render(<EpisodeCard episode={base} />)).not.toContain('episode-card');
+    });
+
     it('renders the watched mark from 90 %', () => {
       expect(render(<EpisodeCard episode={{ ...base, progress: 0.89 }} />)).not.toContain('episode-watched');
       const html = render(<EpisodeCard episode={{ ...base, progress: 0.9 }} />);

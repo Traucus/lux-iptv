@@ -9,15 +9,19 @@ import type { EnrichedCatalogItem } from '../../../shared/types/ipc';
 export function PosterItemCard({
   type,
   item,
+  className,
 }: {
   type: 'movie' | 'series';
   item: EnrichedCatalogItem;
+  /** Extra classes for the card (e.g. a smaller width). */
+  className?: string;
 }): React.ReactElement {
   const navigate = useNavigate();
   if (type === 'series') {
     return (
       <SeriesPosterCard
         series={toSeriesPoster(item)}
+        className={className}
         onSelect={() => navigate(`/content/series/${item.id}`)}
       />
     );
@@ -25,6 +29,7 @@ export function PosterItemCard({
   return (
     <MoviePosterCard
       movie={toMoviePoster(item)}
+      className={className}
       onSelect={() => navigate(`/content/movie/${item.id}`)}
     />
   );

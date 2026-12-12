@@ -23,10 +23,37 @@ export interface EpisodeData {
 export interface EpisodeCardProps {
   episode: EpisodeData;
   onSelect?: (episode: EpisodeData) => void;
+  /**
+   * Control shown at the end of the title line (e.g. the ✓ to mark it
+   * watched). It sits next to the card, not inside the selectable part, so
+   * no control is nested in another.
+   */
+  action?: React.ReactNode;
   className?: string;
 }
 
-export function EpisodeCard({ episode, onSelect, className = '' }: EpisodeCardProps): React.ReactElement {
+export function EpisodeCard({ episode, onSelect, action, className = '' }: EpisodeCardProps): React.ReactElement {
+  const card = <EpisodeCardBody episode={episode} onSelect={onSelect} withAction={action != null} className={className} />;
+  if (action == null) return card;
+  return (
+    <div className="relative w-64 flex-shrink-0" data-testid="episode-card">
+      {card}
+      <div className="absolute bottom-2 right-2">{action}</div>
+    </div>
+  );
+}
+
+function EpisodeCardBody({
+  episode,
+  onSelect,
+  withAction,
+  className,
+}: {
+  episode: EpisodeData;
+  onSelect?: (episode: EpisodeData) => void;
+  withAction: boolean;
+  className: string;
+}): React.ReactElement {
   const [imgFailed, setImgFailed] = useState(false);
   const showThumb = episode.thumbnailUrl && !imgFailed;
   const watched = episode.progress >= WATCHED_FROM;
@@ -68,9 +95,11 @@ export function EpisodeCard({ episode, onSelect, className = '' }: EpisodeCardPr
             </div>
           ) : null}
         </div>
-        <p className="px-1 text-sm font-medium text-white truncate" title={episode.title}>
-          {`${episode.episode}. ${episode.title}`}
-        </p>
+        <div className={withAction ? 'min-h-8 flex items-center pr-10' : undefined}>
+          <p className="min-w-0 px-1 text-sm font-medium text-white truncate" title={episode.title}>
+            {`${episode.episode}. ${episode.title}`}
+          </p>
+        </div>
       </div>
     </Focusable>
   );

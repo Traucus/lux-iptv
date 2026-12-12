@@ -21,7 +21,14 @@ const mockApi = vi.hoisted(() => ({
 vi.mock('../../../src/renderer/lib/api', () => ({ createLuxAPI: () => mockApi }));
 vi.mock('../../../src/renderer/db/playback-resume', () => ({
   getPosition: vi.fn().mockResolvedValue(null),
-  createPositionThrottler: () => ({ throttle: vi.fn(), flush: vi.fn().mockResolvedValue(undefined) }),
+}));
+const throttlerLeave = vi.hoisted(() => vi.fn());
+vi.mock('../../../src/renderer/db/position-throttler', () => ({
+  createPositionThrottler: () => ({
+    throttle: vi.fn(),
+    flush: vi.fn().mockResolvedValue(undefined),
+    leave: throttlerLeave.mockResolvedValue(undefined),
+  }),
 }));
 vi.mock('../../../src/renderer/components/organisms/VideoPlayer', () => ({
   VideoPlayer: ({
@@ -105,8 +112,11 @@ describe('PlayerPage libmpv playback', () => {
   it('stops libmpv when leaving the player', async () => {
     const view = renderWatch('/watch/movie/42');
     await waitFor(() => expect(mockApi.player.play).toHaveBeenCalled());
+    throttlerLeave.mockClear();
     view.unmount();
     expect(mockApi.player.stop).toHaveBeenCalled();
+    // The pending position write is settled (or dropped) when the player goes.
+    expect(throttlerLeave).toHaveBeenCalledTimes(1);
   });
 
   it('plays live/9 via libmpv and hides SeekBar', async () => {

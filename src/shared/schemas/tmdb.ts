@@ -13,13 +13,15 @@ export const TmdbDetailsInputSchema = z.object({
 
 export type TmdbDetailsInputParsed = z.infer<typeof TmdbDetailsInputSchema>;
 
+export const TmdbSeasonInputSchema = z.object({
+  seriesId: z.number().int().positive(),
+  season: z.number().int().min(0).max(200),
+});
+
+export type TmdbSeasonInputParsed = z.infer<typeof TmdbSeasonInputSchema>;
+
 export const TmdbPersonTitlesInputSchema = z.object({
   personId: z.number().int().positive(),
 });
 
 export type TmdbPersonTitlesInputParsed = z.infer<typeof TmdbPersonTitlesInputSchema>;
-
-/** A YouTube video id: exactly 11 characters from [A-Za-z0-9_-]. */
-export const OpenTrailerInputSchema = z.object({
-  key: z.string().regex(/^[A-Za-z0-9_-]{11}$/),
-});

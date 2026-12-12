@@ -1,4 +1,4 @@
-import type { IpcResult, IngestStartInput, IngestStartOutput, IngestCancelInput, IngestProgressInput, IngestProgress, CatalogListInput, CatalogListOutput, CatalogGetByIdInput, CatalogItem, CatalogType, CatalogGroupedInput, CatalogGroupedOutput, CatalogFacetsInput, CatalogFacetsOutput, CatalogRelatedInput, CatalogRelatedOutput, TmdbPersonTitlesInput, TmdbPersonTitlesOutput, FavoriteKey, FavoritesListOutput, TmdbDetails, TmdbDetailsInput, OpenTrailerInput, SeriesDetail, EnrichmentStatus, TmdbKeyInput, TmdbKeyOutput, EpgNowNextInput, EpgNowNextOutput, HasSource, SourceSummary, Episode } from '../../shared/types/ipc';
+import type { IpcResult, IngestStartInput, IngestStartOutput, IngestCancelInput, IngestProgressInput, IngestProgress, CatalogListInput, CatalogListOutput, CatalogGetByIdInput, CatalogItem, CatalogType, CatalogGroupedInput, CatalogGroupedOutput, CatalogFacetsInput, CatalogFacetsOutput, CatalogRelatedInput, CatalogRelatedOutput, TmdbPersonTitlesInput, TmdbPersonTitlesOutput, FavoriteKey, FavoritesListOutput, TmdbDetails, TmdbDetailsInput, TmdbSeasonInput, TmdbSeasonDetails,SeriesDetail, EnrichmentStatus, TmdbKeyInput, TmdbKeyOutput, EpgNowNextInput, EpgNowNextOutput, HasSource, SourceSummary, Episode } from '../../shared/types/ipc';
 import type { MediaFormat } from '../../shared/types/player';
 import type {
   AspectMode,
@@ -43,9 +43,6 @@ export type TypedLuxAPI = {
     toggle: (input: FavoriteKey) => Promise<IpcResult<{ favorite: boolean }>>;
     has: (input: FavoriteKey) => Promise<IpcResult<boolean>>;
   };
-  app: {
-    openTrailer: (input: OpenTrailerInput) => Promise<IpcResult<true>>;
-  };
   enrichment: {
     getStatus: () => Promise<IpcResult<EnrichmentStatus>>;
   };
@@ -58,6 +55,7 @@ export type TypedLuxAPI = {
     clearKey: () => Promise<IpcResult<void>>;
     details: (input: TmdbDetailsInput) => Promise<IpcResult<TmdbDetails>>;
     personTitles: (input: TmdbPersonTitlesInput) => Promise<IpcResult<TmdbPersonTitlesOutput>>;
+    season: (input: TmdbSeasonInput) => Promise<IpcResult<TmdbSeasonDetails>>;
   };
   config: {
     saveCredentials: (input: CredentialsConfig) => Promise<IpcResult<{ ok: boolean }>>;

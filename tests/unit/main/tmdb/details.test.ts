@@ -95,7 +95,7 @@ describe('TMDB details', () => {
     });
     expect(details.cast).toHaveLength(10);
     const detailCall = fetch.calls.find((c) => c.url.pathname === '/3/tv/1399');
-    expect(detailCall?.url.searchParams.get('append_to_response')).toBe('credits,videos');
+    expect(detailCall?.url.searchParams.get('append_to_response')).toBe('credits,videos,content_ratings');
     expect(detailCall?.url.searchParams.get('language')).toBe('es-MX');
 
     const calls = fetch.calls.length;

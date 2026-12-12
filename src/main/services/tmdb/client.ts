@@ -122,13 +122,21 @@ export class TmdbClient {
     return typeof data.overview === 'string' ? data.overview.trim() : '';
   }
 
-  /** Full record with credits and videos for the detail page. */
+  /**
+   * Full record for the detail page: credits, videos and the age ratings
+   * (`release_dates` for movies, `content_ratings` for TV) in one request.
+   */
   details<T>(kind: TmdbKind, id: number): Promise<T> {
     return this.get<T>(`/${kind}/${id}`, {
       language: 'es-MX',
-      append_to_response: 'credits,videos',
+      append_to_response: kind === 'movie' ? 'credits,videos,release_dates' : 'credits,videos,content_ratings',
       include_video_language: 'es,en,null',
     });
+  }
+
+  /** One season of a TV show with its cast, for the season page. */
+  season<T>(tvId: number, seasonNumber: number): Promise<T> {
+    return this.get<T>(`/tv/${tvId}/season/${seasonNumber}`, { language: 'es-MX', append_to_response: 'credits' });
   }
 
   /** A person with their movie and TV credits (`combined_credits`), for the person screen. */

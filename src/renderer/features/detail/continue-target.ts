@@ -5,6 +5,8 @@ export interface SavedPosition {
   position: number;
   duration: number;
   updatedAt: number;
+  /** Marked as watched: counts as 100 % everywhere. */
+  watched?: boolean;
 }
 
 /** Saved positions keyed `${type}:${id}` (`movie:42`, `episode:7`). */
@@ -29,8 +31,9 @@ export function positionKey(type: 'movie' | 'episode', id: number): string {
   return `${type}:${id}`;
 }
 
-/** Share watched, 0 to 1. Without a known duration it is 0. */
+/** Share watched, 0 to 1. A watched mark is 1; without a known duration it is 0. */
 export function progressOf(saved: SavedPosition | undefined): number {
+  if (saved?.watched) return 1;
   if (!saved || !(saved.duration > 0) || !(saved.position > 0)) return 0;
   return Math.min(1, saved.position / saved.duration);
 }
@@ -112,10 +115,28 @@ export function continueTarget(
     inSpecials && (!inMain || inSpecials.updatedAt > inMain.updatedAt) ? [specials, inSpecials] : [main, inMain];
   const entry = last ? sequence[last.index] : undefined;
   if (!last || !entry) return target('play', first);
-  const progress = progressOf(positions.get(positionKey('episode', entry.episode.id)));
-  if (!isWatched(progress)) return target('continue', entry);
-  const next = sequence[last.index + 1];
+  if (!isEntryWatched(entry, positions)) return target('continue', entry);
+  // The next one not watched yet: episodes marked ahead are skipped.
+  const next = sequence.slice(last.index + 1).find((candidate) => !isEntryWatched(candidate, positions));
   return next ? target('next', next) : target('play', first);
+}
+
+function isEntryWatched(entry: Entry, positions: PositionMap): boolean {
+  return isEpisodeWatched(entry.episode, positions);
+}
+
+/** Watched at 90 % or more, or marked as watched. */
+export function isEpisodeWatched(episode: Episode, positions: PositionMap): boolean {
+  return isWatched(progressOf(positions.get(positionKey('episode', episode.id))));
+}
+
+/** Episodes and how many of them are watched. */
+export function watchCounts(
+  episodes: readonly Episode[],
+  positions: PositionMap,
+): { total: number; watched: number; unwatched: number } {
+  const watched = episodes.filter((episode) => isEpisodeWatched(episode, positions)).length;
+  return { total: episodes.length, watched, unwatched: episodes.length - watched };
 }
 
 /**
@@ -123,6 +144,6 @@ export function continueTarget(
  * position with unknown duration counts as below); otherwise "Reproducir".
  */
 export function movieButtonLabel(saved: SavedPosition | undefined): string {
-  if (!saved || !(saved.position > 0)) return 'Reproducir';
+  if (!saved || saved.watched || !(saved.position > 0)) return 'Reproducir';
   return isWatched(progressOf(saved)) ? 'Reproducir' : 'Continuar';
 }

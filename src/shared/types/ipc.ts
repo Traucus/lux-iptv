@@ -179,11 +179,68 @@ export type TmdbDetails = {
   cast: TmdbCastMember[];
   /** YouTube video id, 11 characters. */
   trailerKey: string | null;
+  // ── v2 fields (fichas v2). Null / [] when TMDB has no value. ──
+  tagline: string | null;
+  voteCount: number | null;
+  /** Age rating: Chile's certification, else the United States'. */
+  ageRating: string | null;
+  originalTitle: string | null;
+  /** Spanish language name, e.g. "Inglés". */
+  originalLanguage: string | null;
+  /** Spanish country names. */
+  countries: string[];
+  /** Movie: ISO date of the release (primary). */
+  releaseDate: string | null;
+  /** Movie only. */
+  directors: TmdbCrewMember[];
+  writers: TmdbCrewMember[];
+  /** Series only. */
+  creators: TmdbCrewMember[];
+  networks: string[];
+  /** Series: 'En emisión' | 'Finalizada' | 'Cancelada' | other Spanish label. */
+  seriesStatus: string | null;
+  firstAirYear: number | null;
+  lastAirYear: number | null;
+  totalEpisodes: number | null;
+  seasons: TmdbSeasonSummary[];
+};
+
+export type TmdbCrewMember = { id: number; name: string; job: string | null; profileUrl: string | null };
+
+export type TmdbSeasonSummary = {
+  seasonNumber: number;
+  name: string | null;
+  posterUrl: string | null;
+  episodeCount: number | null;
+  airYear: number | null;
 };
 
 export type TmdbDetailsInput = { type: 'movie' | 'series'; id: number };
 
-export type OpenTrailerInput = { key: string };
+// ─── TMDB season (season page) ────────────────────────────────────────────────
+/** `seriesId` is the catalog series id (not the TMDB id). */
+export type TmdbSeasonInput = { seriesId: number; season: number };
+
+export type TmdbSeasonEpisode = {
+  episodeNumber: number;
+  /** Null when TMDB has only a generic name ("Episodio 3"). */
+  name: string | null;
+  overview: string | null;
+  stillUrl: string | null;
+  /** Minutes. */
+  runtime: number | null;
+};
+
+export type TmdbSeasonDetails = {
+  status: CatalogEnrichmentStatus;
+  seasonNumber: number;
+  name: string | null;
+  overview: string | null;
+  posterUrl: string | null;
+  airYear: number | null;
+  cast: TmdbCastMember[];
+  episodes: TmdbSeasonEpisode[];
+};
 
 export type CatalogGroupedOutput = {
   groups: Array<{
@@ -287,8 +344,8 @@ export interface LuxAPI {
   'favorites:toggle': (input: FavoriteKey) => Promise<IpcResult<{ favorite: boolean }>>;
   'favorites:has': (input: FavoriteKey) => Promise<IpcResult<boolean>>;
 
-  // App
-  'app:openTrailer': (input: OpenTrailerInput) => Promise<IpcResult<true>>;
+  // TMDB season page
+  'tmdb:season': (input: TmdbSeasonInput) => Promise<IpcResult<TmdbSeasonDetails>>;
 
   // EPG
   'epg:nowNext': (input: EpgNowNextInput) => Promise<IpcResult<EpgNowNextOutput>>;

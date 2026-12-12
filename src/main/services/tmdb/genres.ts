@@ -65,7 +65,7 @@ export function genreNames(type: TmdbContentType, ids: readonly number[]): strin
 }
 
 export const TMDB_IMAGE_BASE_URL = 'https://image.tmdb.org/t/p';
-export type TmdbImageSize = 'w185' | 'w342' | 'w780' | 'w1280' | 'original';
+export type TmdbImageSize = 'w185' | 'w300' | 'w342' | 'w500' | 'w780' | 'w1280' | 'original';
 
 /** CDN URL for a stored TMDB image path, or null when there is none. */
 export function tmdbImageUrl(path: string | null | undefined, size: TmdbImageSize): string | null {

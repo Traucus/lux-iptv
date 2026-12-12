@@ -79,33 +79,65 @@ function CastCard({
   );
 }
 
-/** Cast row with photos (initials when TMDB has no photo). Hidden without cast. */
+/** Row of people cards with photos (initials when TMDB has no photo). Hidden when empty. */
+export function PeopleRow({
+  title,
+  people,
+  onOpenPerson,
+}: {
+  title: string;
+  people: readonly TmdbCastMember[];
+  onOpenPerson?: (personId: number) => void;
+}): React.ReactElement | null {
+  if (people.length === 0) return null;
+  return (
+    <CategoryRow<TmdbCastMember>
+      title={title}
+      items={people}
+      className="!mb-0"
+      itemKey={(member, index) => `${member.id}:${member.name}:${index}`}
+      renderItem={(member) => <CastCard member={member} onOpenPerson={onOpenPerson} />}
+    />
+  );
+}
+
+/** Cast row in its own panel (season page: "Reparto de la temporada"). Hidden without cast. */
 export function CastRow({
   cast,
   onOpenPerson,
+  title = 'Reparto',
 }: {
   cast: readonly TmdbCastMember[];
   onOpenPerson?: (personId: number) => void;
+  title?: string;
 }): React.ReactElement | null {
   if (cast.length === 0) return null;
   return (
-    <DetailPanel label="Reparto">
-      <CategoryRow<TmdbCastMember>
-        title="Reparto"
-        items={cast}
-        className="!mb-0"
-        itemKey={(member, index) => `${member.id}:${member.name}:${index}`}
-        renderItem={(member) => <CastCard member={member} onOpenPerson={onOpenPerson} />}
-      />
+    <DetailPanel label={title}>
+      <PeopleRow title={title} people={cast} onOpenPerson={onOpenPerson} />
     </DetailPanel>
   );
 }
 
 export function TmdbAttribution(): React.ReactElement {
   return (
-    <p className="text-xs text-gray-400" data-testid="tmdb-attribution" data-section="Atribución">
+    <p className="text-xs text-gray-400 px-1" data-testid="tmdb-attribution">
       {TMDB_ATTRIBUTION}
     </p>
+  );
+}
+
+/**
+ * Last line of a detail or season page: the TMDB attribution, small, on
+ * the dark page band so it reads over any backdrop. Only when the page
+ * shows TMDB data (`shown`).
+ */
+export function TmdbFooter({ shown }: { shown: boolean }): React.ReactElement | null {
+  if (!shown) return null;
+  return (
+    <footer className="self-start max-w-5xl px-3 py-2 rounded-lg bg-black/60">
+      <TmdbAttribution />
+    </footer>
   );
 }
 

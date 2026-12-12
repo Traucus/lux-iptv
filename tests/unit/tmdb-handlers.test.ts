@@ -79,6 +79,7 @@ describe('tmdb IPC handlers', () => {
         'tmdb:details',
         'tmdb:hasKey',
         'tmdb:personTitles',
+        'tmdb:season',
         'tmdb:setKey',
       ]);
     });

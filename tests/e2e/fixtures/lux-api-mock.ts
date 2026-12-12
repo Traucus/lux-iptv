@@ -34,6 +34,18 @@ export async function installLuxApiMock(page: Page): Promise<void> {
         clearKey: noop,
         details: async () => ({ data: null }),
         personTitles: async () => ({ data: { personId: 0, name: null, profileUrl: null, items: [] } }),
+        season: async () => ({
+          data: {
+            status: 'not_found',
+            seasonNumber: 1,
+            name: null,
+            overview: null,
+            posterUrl: null,
+            airYear: null,
+            cast: [],
+            episodes: [],
+          },
+        }),
       },
       player: {
         getSource: noop,

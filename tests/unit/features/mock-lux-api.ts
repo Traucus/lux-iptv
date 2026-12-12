@@ -9,7 +9,8 @@
  *   import { mockApi, resetMockApi } from './mock-lux-api';
  */
 import { vi } from 'vitest';
-import type { EnrichedCatalogItem } from '../../../src/shared/types/ipc';
+import type { EnrichedCatalogItem, TmdbDetails } from '../../../src/shared/types/ipc';
+import { notFoundTmdbDetails, tmdbSeason } from '../../fixtures/tmdb-details';
 
 export const mockApi = {
   catalog: {
@@ -25,7 +26,6 @@ export const mockApi = {
     toggle: vi.fn(),
     has: vi.fn(),
   },
-  app: { openTrailer: vi.fn() },
   ingest: {
     start: vi.fn(),
     refresh: vi.fn(),
@@ -34,7 +34,14 @@ export const mockApi = {
     onProgress: vi.fn(() => () => undefined),
   },
   enrichment: { getStatus: vi.fn() },
-  tmdb: { setKey: vi.fn(), hasKey: vi.fn(), clearKey: vi.fn(), details: vi.fn(), personTitles: vi.fn() },
+  tmdb: {
+    setKey: vi.fn(),
+    hasKey: vi.fn(),
+    clearKey: vi.fn(),
+    details: vi.fn(),
+    personTitles: vi.fn(),
+    season: vi.fn(),
+  },
   epg: { nowNext: vi.fn() },
   config: {
     saveCredentials: vi.fn(),
@@ -55,11 +62,11 @@ export function resetMockApi(): void {
   mockApi.favorites.list.mockResolvedValue({ data: { items: [] } });
   mockApi.favorites.toggle.mockResolvedValue({ data: { favorite: true } });
   mockApi.favorites.has.mockResolvedValue({ data: false });
-  mockApi.app.openTrailer.mockResolvedValue({ data: true });
   mockApi.ingest.refresh.mockResolvedValue({ data: { jobId: 'j1' } });
   mockApi.ingest.onProgress.mockImplementation(() => () => undefined);
   mockApi.tmdb.hasKey.mockResolvedValue({ data: true });
   mockApi.tmdb.details.mockResolvedValue({ data: notFoundDetails() });
+  mockApi.tmdb.season.mockResolvedValue({ data: tmdbSeason({ status: 'not_found' }) });
   mockApi.tmdb.personTitles.mockResolvedValue({
     data: { personId: 1, name: null, profileUrl: null, items: [] },
   });
@@ -69,34 +76,8 @@ export function resetMockApi(): void {
   mockApi.config.sourceSummary.mockResolvedValue({ data: { configured: true } });
 }
 
-export function notFoundDetails(): {
-  status: 'not_found';
-  tmdbId: null;
-  title: null;
-  overview: null;
-  posterUrl: null;
-  backdropUrl: null;
-  genres: string[];
-  runtime: null;
-  voteAverage: null;
-  year: null;
-  cast: [];
-  trailerKey: null;
-} {
-  return {
-    status: 'not_found',
-    tmdbId: null,
-    title: null,
-    overview: null,
-    posterUrl: null,
-    backdropUrl: null,
-    genres: [],
-    runtime: null,
-    voteAverage: null,
-    year: null,
-    cast: [],
-    trailerKey: null,
-  };
+export function notFoundDetails(): TmdbDetails {
+  return notFoundTmdbDetails();
 }
 
 /** A catalog item as main returns it from catalog:list / catalog:grouped. */

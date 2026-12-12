@@ -88,11 +88,12 @@ Implementado el 2026-12-11 en dos mitades paralelas (main e interfaz) sobre cont
 ## 11. Ampliación: fichas v2
 
 - [x] 11.0 Maquetas aprobadas por la persona (2026-12-12), con "Marcar como vista"
-- [ ] 11.1 Main: `tmdb:details` ampliado (frase, votos, clasificación CL/EE. UU., equipo, cadena, estado, temporadas, países, título e idioma original) con caché vieja que se vuelve a pedir; póster `w500`
-- [ ] 11.2 Main: `tmdb:season` con `tmdb_season_cache`; quitar `app:openTrailer`; política de contenido con `frame-src` solo para `youtube-nocookie.com`
-- [ ] 11.3 Interfaz: cabecera a pantalla completa, panel de información con reparto y equipo, orden nuevo, "Títulos similares" más chicos
-- [ ] 11.4 Interfaz: fila de temporadas y página `/content/series/:id/temporada/:n` con grilla de capítulos y datos de TMDB
-- [ ] 11.5 Interfaz: marcar como visto en película, capítulo, temporada y serie; contadores y Continuar con marcas
-- [ ] 11.6 Interfaz: ventana del tráiler dentro de la app
+- [x] 11.1 Main: `tmdb:details` ampliado (frase, votos, clasificación CL/EE. UU., equipo, cadena, estado, temporadas, países, título e idioma original) con caché vieja que se vuelve a pedir; póster `w500`
+- [x] 11.2 Main: `tmdb:season` con `tmdb_season_cache`; quitar `app:openTrailer`; política de contenido con `frame-src` solo para `youtube-nocookie.com`
+- [x] 11.3 Interfaz: cabecera a pantalla completa, panel de información con reparto y equipo, orden nuevo, "Títulos similares" más chicos
+- [x] 11.4 Interfaz: fila de temporadas y página `/content/series/:id/temporada/:n` con grilla de capítulos y datos de TMDB
+- [x] 11.5 Interfaz: marcar como visto en película, capítulo, temporada y serie; contadores y Continuar con marcas
+- [x] 11.6 Interfaz: ventana del tráiler dentro de la app
+- 11.7 avance: gates typecheck sin errores, lint 0 errores (18 `no-console` previas), 126 archivos y 1362 tests, cobertura 93,16 / 88,9 / 88,94 / 93,16. Revisión independiente, una pasada: sin bloqueantes; 3 medios (marca de visto borrada al abrir y salir del reproductor; marcar un capítulo viejo movía Continuar; serie de una temporada sin ✓ por capítulo) y 9 bajos (Esc dentro del video; sin aviso de error del tráiler; atribución TMDB; temporada guardada oculta sin clave; consultas de temporada sin refrescar al guardar la clave; búsqueda sin año; tiempo agotado como error; tráiler abierto al navegar; especiales en el conteo). Corregidos todos; Esc dentro del video no se puede capturar (spec aclarada). Sin segunda pasada
 - [ ] 11.7 Gates, revisión independiente, commit, `ci-local.sh`, `ci-windows.sh`, instalador; prueba del tráiler incrustado en Windows
 - [ ] 11.8 Prueba de la persona: cabecera llena la pantalla; información y reparto; temporadas de una serie larga y página de temporada; marcar como visto; tráiler dentro de la app

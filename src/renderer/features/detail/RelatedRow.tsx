@@ -4,11 +4,15 @@ import { PosterItemCard } from '../catalog/PosterItemCard';
 import type { EnrichedCatalogItem } from '../../../shared/types/ipc';
 import { DetailPanel } from './DetailExtras';
 
-export const RELATED_TITLES = { movie: 'Más como esta', series: 'Series parecidas' } as const;
+export const RELATED_TITLE = 'Títulos similares';
+
+/** About two thirds of the regular poster card (w-44), smaller than the header poster. */
+export const RELATED_CARD_CLASS = '!w-[7.5rem]';
 
 /**
- * "Más como esta" / "Series parecidas": titles chosen by main, as posters in
- * the app's arrow row. Opening one replaces the detail. Hidden when empty.
+ * "Títulos similares": titles chosen by main, as small posters in the app's
+ * arrow row. Always the last section. Opening one replaces the detail.
+ * Hidden when empty.
  */
 export function RelatedRow({
   type,
@@ -18,14 +22,13 @@ export function RelatedRow({
   items: readonly EnrichedCatalogItem[];
 }): React.ReactElement | null {
   if (items.length === 0) return null;
-  const title = RELATED_TITLES[type];
   return (
-    <DetailPanel label={title}>
+    <DetailPanel label={RELATED_TITLE}>
       <CategoryRow<EnrichedCatalogItem>
-        title={title}
+        title={RELATED_TITLE}
         items={items}
         className="!mb-0"
-        renderItem={(item) => <PosterItemCard type={type} item={item} />}
+        renderItem={(item) => <PosterItemCard type={type} item={item} className={RELATED_CARD_CLASS} />}
       />
     </DetailPanel>
   );

@@ -3,13 +3,15 @@ import {
   TmdbDetailsInputSchema,
   TmdbKeyInputSchema,
   TmdbPersonTitlesInputSchema,
+  TmdbSeasonInputSchema,
 } from '../../../shared/schemas/tmdb.js';
-import type { IpcResult, TmdbDetails, TmdbPersonTitlesOutput } from '../../../shared/types/ipc.js';
+import type { IpcResult, TmdbDetails, TmdbPersonTitlesOutput, TmdbSeasonDetails } from '../../../shared/types/ipc.js';
 import type { SqlJsCompatDb } from '../../db/sqljs-adapter.js';
 import type { TmdbKeyVault } from '../../services/tmdb-key.js';
 import { emptyDetails } from '../../services/tmdb/details.js';
 import { tmdbImageUrl } from '../../services/tmdb/genres.js';
 import type { PersonCreditsResult } from '../../services/tmdb/person.js';
+import { emptySeason, type SeasonResult } from '../../services/tmdb/season.js';
 import { tableForType } from './catalog/mappers.js';
 import { titlesForCacheNames } from './catalog/related.js';
 import type { CatalogEnricher } from './catalog/types.js';
@@ -30,18 +32,25 @@ export interface TmdbPeopleSource extends CatalogEnricher {
   namesForTmdbIds(type: 'movie' | 'series', tmdbIds: readonly number[]): Set<string>;
 }
 
+/** The slice of the TMDB service `tmdb:season` uses. */
+export interface TmdbSeasonSource {
+  season(catalogName: string, seasonNumber: number, providerYear: number | null): Promise<SeasonResult>;
+}
+
 export type TmdbHandlerDeps = {
-  /** Catalog DB, to resolve `tmdb:details({ type, id })` to a name. */
+  /** Catalog DB, to resolve `tmdb:details({ type, id })` and `tmdb:season({ seriesId })` to a name. */
   db?: SqlJsCompatDb;
   service?: TmdbDetailsSource;
   people?: TmdbPeopleSource;
+  seasons?: TmdbSeasonSource;
 };
 
 type PersonFailure = Extract<PersonCreditsResult, { ok: false }>['reason'];
 
 /**
- * Error codes of `tmdb:personTitles`. No key and a rejected key are both
- * AUTH_FAILED; `details.reason` tells them apart for the screen.
+ * Error codes of `tmdb:personTitles` and `tmdb:season`. No key and a
+ * rejected key are both AUTH_FAILED; `details.reason` tells them apart for
+ * the screen.
  */
 function personError(reason: PersonFailure): IpcResult<never> {
   switch (reason) {
@@ -122,6 +131,22 @@ export function registerTmdbHandlers(ipcMain: IpcMain, vault: TmdbKeyVault, deps
     try {
       const year = typeof row.year === 'number' ? row.year : null;
       return { data: await deps.service.details(type, String(row.name ?? ''), year) };
+    } catch (err) {
+      return { error: { code: 'INTERNAL', message: err instanceof Error ? err.message : 'Unknown error' } };
+    }
+  });
+
+  ipcMain.handle('tmdb:season', async (_event, input: unknown): Promise<IpcResult<TmdbSeasonDetails>> => {
+    const result = TmdbSeasonInputSchema.safeParse(input);
+    if (!result.success) return invalidInput(result.error.issues);
+    const { seriesId, season } = result.data;
+    const row = deps.db?.prepare(`SELECT name, year FROM ${tableForType('series')} WHERE id = ?`).get(seriesId);
+    if (!row) return { error: { code: 'NOT_FOUND', message: `series id ${seriesId} not found` } };
+    if (!deps.seasons) return { data: emptySeason('not_found', season) };
+    try {
+      const year = typeof row.year === 'number' ? row.year : null;
+      const res = await deps.seasons.season(String(row.name ?? ''), season, year);
+      return res.ok ? { data: res.season } : personError(res.reason);
     } catch (err) {
       return { error: { code: 'INTERNAL', message: err instanceof Error ? err.message : 'Unknown error' } };
     }

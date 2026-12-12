@@ -172,6 +172,16 @@ export function cleanEpisodeTitle(name: string, seriesName: string, episode: num
   return WORD_CHAR.test(rest) ? rest : fallback;
 }
 
+const GENERIC_EPISODE_NAME = /^\s*(?:episodio|episode|cap[ií]tulo|ep\.?)\s*\d+\s*$/i;
+
+/**
+ * True for a placeholder episode name ("Episodio 3", "Episode 3",
+ * "Capítulo 3"), which says nothing beyond the number.
+ */
+export function isGenericEpisodeName(name: string | null | undefined): boolean {
+  return !name || !name.trim() || GENERIC_EPISODE_NAME.test(name.normalize('NFC'));
+}
+
 /**
  * Name of a live channel without its quality tag or "op2"/"op3" suffix, used
  * to group the entries of one channel inside a category.

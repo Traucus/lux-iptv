@@ -1,4 +1,5 @@
-import { app, BrowserWindow } from 'electron';
+import { app, BrowserWindow, session } from 'electron';
+import { isAppNavigation, withEmbedReferer, YOUTUBE_EMBED_URL_PATTERNS } from './services/tmdb/trailer-embed.js';
 import { backfillDerivedColumns } from './ipc/handlers/catalog/derive.js';
 import { openLibraryDb, type LibraryDb } from './db/library.js';
 import { TmdbService } from './services/tmdb/service.js';
@@ -113,8 +114,32 @@ function startSmokeTest(): Promise<void> {
   });
 }
 
+/**
+ * The window never leaves the app: no new windows (window.open, target=_blank,
+ * the trailer embed's links) and no navigation of the top window away from
+ * the app page. Nothing is handed to an external browser.
+ */
+function lockNavigation(window: BrowserWindow): void {
+  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  window.webContents.on('will-navigate', (event, url) => {
+    if (!isAppNavigation(window.webContents.getURL(), url)) event.preventDefault();
+  });
+}
+
+/**
+ * The in-app trailer embed needs a Referer (see trailer-embed.ts). Only
+ * youtube-nocookie.com requests are touched, and only when they carry none.
+ */
+function installTrailerEmbedReferer(): void {
+  session.defaultSession.webRequest.onBeforeSendHeaders(
+    { urls: [...YOUTUBE_EMBED_URL_PATTERNS] },
+    (details, callback) => callback({ requestHeaders: withEmbedReferer(details.requestHeaders) }),
+  );
+}
+
 function createWindow(): void {
   mainWindow = buildWindow();
+  lockNavigation(mainWindow);
 
   // Load renderer (dev server or built file)
   const target = resolveRendererTarget();
@@ -140,6 +165,8 @@ app.whenReady().then(async () => {
     await startSmokeTest();
     return;
   }
+
+  installTrailerEmbedReferer();
 
   // Initialize sql.js WASM module before any database operations
   await initSqlJsModule();

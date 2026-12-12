@@ -38,6 +38,16 @@ export function renderScreen(
   return { ...result, client };
 }
 
+/**
+ * happy-dom loads an iframe's page over the network; the trailer dialog
+ * renders a YouTube iframe, so tests turn that off. No-op outside happy-dom.
+ */
+export function disableIframeLoading(): void {
+  // happy-dom still logs "Iframe page loading is disabled": expected, no request is made.
+  const happy = (window as unknown as { happyDOM?: { settings: { disableIframePageLoading: boolean } } }).happyDOM;
+  if (happy) happy.settings.disableIframePageLoading = true;
+}
+
 export const spatialNavigationMock = {
   SpatialNavigationFocusableView: ({
     children,

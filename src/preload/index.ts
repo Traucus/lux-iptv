@@ -27,9 +27,6 @@ const luxAPI = {
     toggle: (input: unknown) => ipcRenderer.invoke('favorites:toggle', input),
     has: (input: unknown) => ipcRenderer.invoke('favorites:has', input),
   },
-  app: {
-    openTrailer: (input: unknown) => ipcRenderer.invoke('app:openTrailer', input),
-  },
   enrichment: {
     getStatus: () => ipcRenderer.invoke('enrichment:getStatus'),
   },
@@ -42,6 +39,7 @@ const luxAPI = {
     clearKey: () => ipcRenderer.invoke('tmdb:clearKey'),
     details: (input: unknown) => ipcRenderer.invoke('tmdb:details', input),
     personTitles: (input: unknown) => ipcRenderer.invoke('tmdb:personTitles', input),
+    season: (input: unknown) => ipcRenderer.invoke('tmdb:season', input),
   },
   player: {
     /**

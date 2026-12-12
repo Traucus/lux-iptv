@@ -237,7 +237,7 @@ Movies, episodes, seasons and series MUST have a control to mark them watched or
 
 ### Requirement: In-App Trailer
 
-The trailer button MUST open the YouTube embed (`https://www.youtube-nocookie.com/embed/<key>`) in an in-app dialog closed by ✕ or Esc, and MUST NOT open an external browser. The content security policy MUST allow only that origin in `frame-src`. If embedding proves unreliable in the Windows test, the trailer button MUST be removed. A trailer that fails to play MUST show a message in the dialog.
+The trailer button MUST open the YouTube embed (`https://www.youtube-nocookie.com/embed/<key>`) in an in-app dialog closed by ✕, a click outside the video, or Esc while focus is outside the video (a cross-origin iframe swallows keys), and MUST NOT open an external browser. The dialog MUST close when the route changes. The content security policy MUST allow only that origin in `frame-src`. If embedding proves unreliable in the Windows test, the trailer button MUST be removed. A trailer that fails to play, as reported by the embed's player error event, MUST show a message in the dialog.
 
 ### Requirement: Person Screen
 

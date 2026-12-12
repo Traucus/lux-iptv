@@ -17,3 +17,5 @@ export { useTmdbDetails } from './use-tmdb-details';
 export { useRelated } from './use-related';
 export { usePersonTitles } from './use-person-titles';
 export { usePlaybackPositions } from './use-playback-positions';
+export { useMarkWatched } from './use-watched';
+export { useTmdbSeason } from './use-tmdb-season';

@@ -7,7 +7,6 @@ import { createSqlJsDb, initSqlJsModule, type SqlJsCompatDb } from '../../src/ma
 import { loadMigrations, migrate } from '../../src/main/db/migrate';
 import { LIBRARY_FLUSH_DELAY_MS, LibraryDb, openLibraryDb } from '../../src/main/db/library';
 import { registerFavoritesHandlers } from '../../src/main/ipc/handlers/favorites';
-import { registerAppHandlers } from '../../src/main/ipc/handlers/app';
 import type { FavoritesListOutput } from '../../src/shared/types/ipc';
 
 const MIGRATIONS_DIR = join(__dirname, '../../src/main/db/migrations');
@@ -162,25 +161,5 @@ describe('favorites IPC', () => {
     const { data } = (await handlers['favorites:list']?.({})) as { data: FavoritesListOutput };
     expect(data.items).toHaveLength(1);
     expect(data.items[0]?.item?.id).toBe(99);
-  });
-});
-
-describe('app:openTrailer', () => {
-  it('opens only a YouTube watch URL for a valid id', async () => {
-    const openExternal = vi.fn().mockResolvedValue(undefined);
-    const { ipc, handlers } = capture();
-    registerAppHandlers(ipc, { openExternal });
-    expect(await handlers['app:openTrailer']?.({}, { key: 'dQw4w9WgXcQ' })).toEqual({ data: true });
-    expect(openExternal).toHaveBeenCalledWith('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
-    for (const bad of [{ key: 'https://evil.example' }, { key: 'short' }, { key: 'dQw4w9WgXc/' }, {}]) {
-      expect(await handlers['app:openTrailer']?.({}, bad)).toEqual(
-        expect.objectContaining({ error: expect.objectContaining({ code: 'INVALID_INPUT' }) }),
-      );
-    }
-    expect(openExternal).toHaveBeenCalledTimes(1);
-    openExternal.mockRejectedValueOnce(new Error('no browser'));
-    expect(await handlers['app:openTrailer']?.({}, { key: 'dQw4w9WgXcQ' })).toEqual(
-      expect.objectContaining({ error: expect.objectContaining({ code: 'INTERNAL' }) }),
-    );
   });
 });

@@ -1,5 +1,6 @@
-import { displayYear, formatRuntimeMinutes, imageUrl } from '../../lib/catalog-view';
-import type { CatalogItem, TmdbCastMember, TmdbDetails } from '../../../shared/types/ipc';
+import { displayYear, imageUrl } from '../../lib/catalog-view';
+import type { CatalogItem, EnrichedCatalogItem, TmdbCastMember, TmdbDetails } from '../../../shared/types/ipc';
+import { castAndCrew, detailInfoRows, movieMeta, seriesMeta, type InfoRow } from './detail-info';
 
 export const NO_TMDB_NOTICE = 'Sin datos de TMDB para este título';
 export const PENDING_TMDB_NOTICE = 'Buscando datos en TMDB…';
@@ -8,12 +9,16 @@ export const TMDB_ATTRIBUTION =
 
 export interface DetailView {
   title: string;
+  tagline: string | null;
   meta: string[];
   overview: string | null;
   genres: string[];
   backdropUrl: string | null;
   posterUrl: string | null;
-  cast: TmdbCastMember[];
+  /** "Reparto y equipo": cast, then directors or creators. */
+  people: TmdbCastMember[];
+  /** "Información" rows; missing values are left out. */
+  info: InfoRow[];
   trailerKey: string | null;
   hasTmdb: boolean;
   notice: string | null;
@@ -23,8 +28,9 @@ export interface ProviderExtras {
   overview?: string | null;
   backdropUrl?: string | null;
   genres?: string[];
-  /** Extra meta entries after year/runtime/rating (e.g. "3 temporadas"). */
-  meta?: string[];
+  /** Series: seasons and episodes the provider lists. */
+  seasonCount?: number;
+  episodeCount?: number;
 }
 
 /**
@@ -33,25 +39,24 @@ export interface ProviderExtras {
  * repeated anywhere in the page.
  */
 export function buildDetailView(
+  kind: 'movie' | 'series',
   item: CatalogItem,
   details: TmdbDetails | null | undefined,
   loading: boolean,
   extras: ProviderExtras = {},
 ): DetailView {
   const hasTmdb = details?.status === 'enriched';
-  const tmdb = hasTmdb ? details : null;
+  const tmdb = hasTmdb && details ? details : null;
   const year = tmdb?.year ?? displayYear(item);
-  const runtime = formatRuntimeMinutes(tmdb?.runtime);
-  const meta = [
-    year ? String(year) : null,
-    runtime,
-    tmdb?.voteAverage != null ? `★ ${tmdb.voteAverage.toFixed(1)}` : null,
-    ...(extras.meta ?? []),
-  ].filter((entry): entry is string => Boolean(entry));
+  const meta =
+    kind === 'movie'
+      ? movieMeta({ tmdb, year })
+      : seriesMeta({ tmdb, year, seasonCount: extras.seasonCount ?? 0, episodeCount: extras.episodeCount ?? 0 });
   const pending = loading || details?.status === 'pending';
 
   return {
     title: item.name,
+    tagline: tmdb?.tagline?.trim() ? tmdb.tagline.trim() : null,
     meta,
     overview: tmdb?.overview ?? extras.overview ?? null,
     genres: tmdb?.genres.length ? tmdb.genres : (extras.genres ?? []),
@@ -61,9 +66,18 @@ export function buildDetailView(
       imageUrl(tmdb?.posterUrl) ??
       imageUrl(item.cover),
     posterUrl: imageUrl(tmdb?.posterUrl) ?? imageUrl(item.cover),
-    cast: tmdb?.cast ?? [],
+    people: castAndCrew(kind, tmdb),
+    info: detailInfoRows(kind, tmdb),
     trailerKey: tmdb?.trailerKey ?? null,
     hasTmdb,
     notice: hasTmdb ? null : pending ? PENDING_TMDB_NOTICE : NO_TMDB_NOTICE,
   };
+}
+
+/**
+ * Whether a detail page shows TMDB data: its own details, or a similar
+ * title with TMDB art. The attribution line goes with it.
+ */
+export function showsTmdbData(hasTmdb: boolean, related: readonly EnrichedCatalogItem[]): boolean {
+  return hasTmdb || related.some((item) => item.enrichmentStatus === 'enriched');
 }

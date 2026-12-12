@@ -37,6 +37,13 @@ const LIBRARY_SCHEMA = `
     payload TEXT NOT NULL,
     fetched_at INTEGER NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS tmdb_season_cache (
+    tmdb_id INTEGER NOT NULL,
+    season_number INTEGER NOT NULL,
+    payload TEXT NOT NULL,
+    fetched_at INTEGER NOT NULL,
+    PRIMARY KEY (tmdb_id, season_number)
+  );
 `;
 
 /** Debounce for writing library.db after a change. */

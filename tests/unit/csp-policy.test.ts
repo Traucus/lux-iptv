@@ -129,6 +129,22 @@ describe('Content-Security-Policy', () => {
     });
   });
 
+  describe('frame-src (in-app trailer)', () => {
+    it('allows only the youtube-nocookie embed origin', () => {
+      const directives = parseCsp(cspContent);
+      expect(directives.get('frame-src')).toEqual(['https://www.youtube-nocookie.com']);
+    });
+
+    it('no other directive opens YouTube or a wildcard frame source', () => {
+      const directives = parseCsp(cspContent);
+      for (const [name, sources] of directives) {
+        if (name === 'frame-src') continue;
+        expect(sources.some((source) => /youtube/i.test(source))).toBe(false);
+      }
+      expect(directives.has('child-src')).toBe(false);
+    });
+  });
+
   describe('style-src', () => {
     it('declares style-src so inline styles from react-tv-space-navigation are not blocked', () => {
       const directives = parseCsp(cspContent);

@@ -5,7 +5,15 @@ import type { EpisodeData } from '../../components/molecules/EpisodeCard';
 import { cleanEpisodeTitle } from '../../../shared/catalog-naming';
 import type { Episode } from '../../../shared/types/ipc';
 import { DetailPanel } from './DetailExtras';
-import { firstSeasonNumber, positionKey, progressOf, type PositionMap, type SeasonEpisodes as Season } from './continue-target';
+import { EpisodeWatchToggle } from './WatchControls';
+import {
+  firstSeasonNumber,
+  isWatched,
+  positionKey,
+  progressOf,
+  type PositionMap,
+  type SeasonEpisodes as Season,
+} from './continue-target';
 
 export interface SeasonEpisodesProps {
   seasons: readonly Season[];
@@ -14,6 +22,8 @@ export interface SeasonEpisodesProps {
   /** Season and episode where the person left off; shown when the page opens. */
   focus?: { season: number; episodeId: number } | null;
   onSelectEpisode?: (episode: Episode) => void;
+  /** ✓ of each card: marks one episode watched or not (receives the new state). */
+  onToggleEpisode?: (episode: Episode, watched: boolean) => void;
 }
 
 function toEpisodeData(ep: Episode, seriesName: string, positions: PositionMap): EpisodeData {
@@ -39,6 +49,7 @@ export function SeasonEpisodes({
   positions,
   focus = null,
   onSelectEpisode,
+  onToggleEpisode,
 }: SeasonEpisodesProps): React.ReactElement {
   const sorted = [...seasons].sort((a, b) => a.seasonNumber - b.seasonNumber);
   // Opens on the lowest season numbered 1 or more; specials (0) only when alone.
@@ -52,17 +63,19 @@ export function SeasonEpisodes({
   return (
     <DetailPanel label="Capítulos">
       <section aria-label="Temporadas">
-        <div role="tablist" className="flex gap-2 overflow-x-auto scrollbar-none pb-2 mb-4">
-          {sorted.map((season) => (
-            <SeasonTab
-              key={season.seasonNumber}
-              seasonNumber={season.seasonNumber}
-              active={season.seasonNumber === current?.seasonNumber}
-              episodeCount={season.episodes.length}
-              onSelect={() => setPicked(season.seasonNumber)}
-            />
-          ))}
-        </div>
+        {sorted.length > 1 ? (
+          <div role="tablist" className="flex gap-2 overflow-x-auto scrollbar-none pb-2 mb-4">
+            {sorted.map((season) => (
+              <SeasonTab
+                key={season.seasonNumber}
+                seasonNumber={season.seasonNumber}
+                active={season.seasonNumber === current?.seasonNumber}
+                episodeCount={season.episodes.length}
+                onSelect={() => setPicked(season.seasonNumber)}
+              />
+            ))}
+          </div>
+        ) : null}
         <EpisodeRow
           key={current?.seasonNumber ?? 0}
           episodes={episodes.map((ep) => toEpisodeData(ep, seriesName, positions))}
@@ -72,6 +85,22 @@ export function SeasonEpisodes({
               ? (data) => {
                   const original = episodes.find((e) => e.id === data.id);
                   if (original) onSelectEpisode(original);
+                }
+              : undefined
+          }
+          renderAction={
+            onToggleEpisode
+              ? (data) => {
+                  const original = episodes.find((e) => e.id === data.id);
+                  if (!original) return null;
+                  const watched = isWatched(data.progress);
+                  return (
+                    <EpisodeWatchToggle
+                      watched={watched}
+                      episode={data.episode}
+                      onToggle={() => onToggleEpisode(original, !watched)}
+                    />
+                  );
                 }
               : undefined
           }

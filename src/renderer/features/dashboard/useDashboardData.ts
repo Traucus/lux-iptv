@@ -25,8 +25,9 @@ export interface DashboardData {
 }
 
 async function loadContinueWatching(): Promise<EnrichedCatalogItem[]> {
+  // A title marked as watched is not "in progress".
   const positions = (await listPositions()).filter(
-    (row) => row.id.startsWith('movie:') || row.id.startsWith('episode:'),
+    (row) => !row.watched && (row.id.startsWith('movie:') || row.id.startsWith('episode:')),
   );
   const items: EnrichedCatalogItem[] = [];
   for (const row of positions.slice(0, ROW_LIMIT)) {

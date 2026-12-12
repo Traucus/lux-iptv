@@ -5,7 +5,7 @@
  * keeps the provider data with ONE Spanish notice and never repeats the group.
  * Favorites toggle by type and name. Series episodes still play.
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
 import React from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 
@@ -17,7 +17,8 @@ vi.mock('../../../src/renderer/lib/api', async () => {
 
 import { DetailPage } from '../../../src/renderer/features/detail/DetailPage';
 import { mockApi, notFoundDetails, resetMockApi } from './mock-lux-api';
-import { renderScreen } from './render-screen';
+import { disableIframeLoading, renderScreen } from './render-screen';
+import { tmdbDetails } from '../../fixtures/tmdb-details';
 import type { TmdbDetails } from '../../../src/shared/types/ipc';
 
 const RAW_MOVIE = {
@@ -30,8 +31,7 @@ const RAW_MOVIE = {
   contentType: 'movie',
 };
 
-const MATCHED: TmdbDetails = {
-  status: 'enriched',
+const MATCHED: TmdbDetails = tmdbDetails({
   tmdbId: 603,
   title: 'Matrix',
   overview: 'Un hacker descubre que la realidad es una simulación.',
@@ -46,11 +46,13 @@ const MATCHED: TmdbDetails = {
     { id: 0, name: 'Carrie-Anne Moss', character: 'Trinity', profileUrl: null },
   ],
   trailerKey: 'vKQi3bBA1y8',
-};
+});
 
 function renderDetail(path: string) {
   return renderScreen(React.createElement(DetailPage), { path, routePath: '/content/:type/:id' });
 }
+
+beforeAll(disableIframeLoading);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -93,7 +95,7 @@ describe('DetailPage', () => {
     mockApi.tmdb.details.mockResolvedValue({ data: MATCHED });
     renderDetail('/content/movie/1');
 
-    await waitFor(() => expect(screen.getByLabelText('Reparto')).toBeTruthy());
+    await waitFor(() => expect(screen.getByLabelText('Reparto y equipo')).toBeTruthy());
     expect(screen.getByTestId('movie-synopsis').textContent).toContain('realidad es una simulación');
     expect(screen.getByText('Acción')).toBeTruthy();
     expect(screen.getByTestId('detail-meta').textContent).toBe('1999 · 2 h 16 min · ★ 8.2');
@@ -105,8 +107,14 @@ describe('DetailPage', () => {
     expect(screen.queryByText('Sin datos de TMDB para este título')).toBeNull();
     expect(screen.getByTestId('tmdb-attribution').textContent).toContain('no está avalado ni certificado por TMDB');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ver tráiler' }));
-    expect(mockApi.app.openTrailer).toHaveBeenCalledWith({ key: 'vKQi3bBA1y8' });
+    // The trailer plays inside the app, in a dialog; Esc closes it.
+    fireEvent.click(screen.getByRole('button', { name: 'Tráiler' }));
+    const dialog = screen.getByRole('dialog', { name: 'Tráiler de Raw Title' });
+    expect(dialog.querySelector('iframe')?.getAttribute('src')).toMatch(
+      /^https:\/\/www\.youtube-nocookie\.com\/embed\/vKQi3bBA1y8\?autoplay=1&rel=0&modestbranding=1&enablejsapi=1/,
+    );
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: /Reproducir/ }));
     expect(screen.getByTestId('location').textContent).toBe('/watch/movie/1');
@@ -132,7 +140,7 @@ describe('DetailPage', () => {
     expect(screen.getByTestId('location').textContent).toBe('/movies');
   });
 
-  it('renders series detail with Spanish season tabs and plays an episode', async () => {
+  it('renders a series with two seasons as a seasons row', async () => {
     mockApi.catalog.getById.mockResolvedValue({
       data: {
         series: { id: 1, name: 'Breaking Bad', url: '', groupTitle: null, cover: null, year: 2008 },
@@ -155,15 +163,16 @@ describe('DetailPage', () => {
     renderDetail('/content/series/1');
 
     await waitFor(() => {
-      expect(screen.getByRole('tab', { name: /Temporada 1/ })).toBeTruthy();
+      expect(screen.getByLabelText('Temporada 1, 1 capítulo')).toBeTruthy();
     });
     expect(mockApi.catalog.getById).toHaveBeenCalledWith({ type: 'series', id: 1 });
     expect(mockApi.tmdb.details).toHaveBeenCalledWith({ type: 'series', id: 1 });
-    expect(screen.getByRole('tab', { name: /Temporada 2/ })).toBeTruthy();
-    expect(screen.getByTestId('detail-meta').textContent).toContain('2 temporadas');
+    expect(screen.getByLabelText('Temporada 2, 1 capítulo')).toBeTruthy();
+    expect(screen.queryAllByRole('tab')).toHaveLength(0);
+    expect(screen.getByTestId('detail-meta').textContent).toBe('2008 · 2 temporadas · 2 capítulos');
     expect(screen.getByRole('button', { name: /Agregar a favoritos/ })).toBeTruthy();
 
-    fireEvent.click(screen.getByLabelText('Episodio 1: Pilot'));
+    fireEvent.click(screen.getByRole('button', { name: /Reproducir T1 E1/ }));
     expect(screen.getByTestId('location').textContent).toBe('/watch/episode/100');
   });
 

@@ -19,7 +19,6 @@ vi.mock('../../../src/renderer/db/playback-resume', () => ({
   listPositions: mockListPositions,
   getPosition: vi.fn(),
   setPosition: vi.fn(),
-  createPositionThrottler: () => ({ throttle: vi.fn(), flush: vi.fn() }),
 }));
 
 import { DashboardPage } from '../../../src/renderer/features/dashboard/DashboardPage';
@@ -171,6 +170,13 @@ describe('DashboardPage', () => {
     });
     fireEvent.click(screen.getByLabelText(/Película Pilot/i));
     expect(screen.getByTestId('location').textContent).toBe('/watch/episode/9');
+  });
+
+  it('leaves titles marked as watched out of Continuar viendo', async () => {
+    mockListPositions.mockResolvedValue([{ id: 'episode:9', watched: true }, { id: 'movie:4' }]);
+    renderScreen(React.createElement(DashboardPage));
+    await waitFor(() => expect(mockApi.catalog.getById).toHaveBeenCalledWith({ type: 'movie', id: 4 }));
+    expect(mockApi.catalog.getById).not.toHaveBeenCalledWith({ type: 'episode', id: 9 });
   });
 
   it('shows the Favoritos row only when there are favorites', async () => {

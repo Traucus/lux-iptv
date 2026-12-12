@@ -3,7 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useLeavePlayer } from '../../components/organisms/video-player/use-leave-player';
 import { useQuery } from '@tanstack/react-query';
 import { VideoPlayer } from '../../components/organisms/VideoPlayer';
-import { getPosition, createPositionThrottler } from '../../db/playback-resume';
+import { getPosition } from '../../db/playback-resume';
+import { createPositionThrottler } from '../../db/position-throttler';
 import { Season, resolveFirstEpisode } from './next-episode';
 import type { Episode, CatalogItem } from '../../../shared/types/ipc';
 import { createLuxAPI } from '../../lib/api';
@@ -59,7 +60,11 @@ export const PlayerPage: React.FC = () => {
   }, [contentType, navigate]);
 
   useEffect(() => {
+    const throttler = throttlerRef.current;
     return () => {
+      // No write after the player is gone; the last position only if it
+      // moved (opening a title marked as watched and leaving keeps the mark).
+      throttler.leave().catch(console.error);
       const player = createLuxAPI().player;
       void player.stop();
       // Leaving the player never leaves the window in fullscreen.

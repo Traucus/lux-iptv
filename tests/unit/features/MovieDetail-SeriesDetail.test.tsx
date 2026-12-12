@@ -21,6 +21,7 @@ import { MovieDetail } from '../../../src/renderer/features/detail/MovieDetail.t
 import { SeriesDetailView } from '../../../src/renderer/features/detail/SeriesDetail.tsx';
 import { formatRuntimeMinutes } from '../../../src/renderer/lib/catalog-view';
 import type { CatalogItem, Episode, SeriesDetail, TmdbDetails } from '../../../src/shared/types/ipc';
+import { tmdbDetails } from '../../fixtures/tmdb-details';
 
 const movie: CatalogItem = {
   id: 1,
@@ -37,21 +38,18 @@ const movie: CatalogItem = {
 };
 
 function details(overrides: Partial<TmdbDetails> = {}): TmdbDetails {
-  return {
-    status: 'enriched',
+  return tmdbDetails({
     tmdbId: 603,
     title: 'Matrix',
     overview: 'A hacker discovers reality is a simulation.',
-    posterUrl: 'https://image.tmdb.org/t/p/w342/p.jpg',
+    posterUrl: 'https://image.tmdb.org/t/p/w500/p.jpg',
     backdropUrl: 'https://image.tmdb.org/t/p/original/b.jpg',
     genres: ['Acción', 'Ciencia ficción', 'Aventura'],
     runtime: 142,
     voteAverage: 8.7,
     year: 1999,
-    cast: [],
-    trailerKey: null,
     ...overrides,
-  };
+  });
 }
 
 function wrap(ui: React.ReactElement): ReturnType<typeof render> {
@@ -84,7 +82,8 @@ describe('MovieDetail', () => {
     expect(document.querySelector('img[data-role="poster"]')?.getAttribute('src')).toBe('https://provider/cover.jpg');
     expect(screen.getAllByText('Sin datos de TMDB para este título')).toHaveLength(1);
     expect(screen.queryByText('Sci-Fi')).toBeNull();
-    expect(screen.queryByLabelText('Reparto')).toBeNull();
+    expect(screen.queryByLabelText('Reparto y equipo')).toBeNull();
+    expect(screen.queryByLabelText('Información')).toBeNull();
   });
 
   it('says it is still looking while main has the title pending', () => {
@@ -95,7 +94,7 @@ describe('MovieDetail', () => {
 
   it('hides the trailer button without a trailer key', () => {
     wrap(<MovieDetail item={movie} details={details()} onOpenTrailer={() => undefined} />);
-    expect(screen.queryByRole('button', { name: 'Ver tráiler' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Tráiler' })).toBeNull();
   });
 });
 
@@ -156,7 +155,7 @@ describe('SeriesDetailView', () => {
     expect(document.querySelector('img[data-role="backdrop"]')?.getAttribute('src')).toBe('https://provider/back.jpg');
     expect(screen.getByText('Drama')).toBeTruthy();
     expect(screen.getAllByText('Sin datos de TMDB para este título')).toHaveLength(1);
-    expect(screen.getByTestId('detail-meta').textContent).toBe('2022 · 1 temporada');
+    expect(screen.getByTestId('detail-meta').textContent).toBe('2022 · 1 temporada · 2 capítulos');
   });
 
   it('shows the cast row and trailer button when TMDB has them', () => {
@@ -168,9 +167,9 @@ describe('SeriesDetailView', () => {
         onOpenTrailer={onOpenTrailer}
       />,
     );
-    expect(screen.getByLabelText('Reparto')).toBeTruthy();
+    expect(screen.getByLabelText('Reparto y equipo')).toBeTruthy();
     expect(screen.getByText('Adam Scott')).toBeTruthy();
-    screen.getByRole('button', { name: 'Ver tráiler' }).click();
+    screen.getByRole('button', { name: 'Tráiler' }).click();
     expect(onOpenTrailer).toHaveBeenCalledWith('xEQP4VVuyrY');
   });
 });
