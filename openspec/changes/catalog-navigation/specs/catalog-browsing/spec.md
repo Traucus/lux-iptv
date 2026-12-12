@@ -199,6 +199,46 @@ The series play button MUST read the saved playback positions. With the most rec
 - GIVEN a movie without TMDB data in category "Estrenos"
 - THEN the related titles MUST come from "Estrenos"
 
+### Requirement: Full-Height Detail Header (v2)
+
+The movie and series header MUST fill the visible height of the content area on open, with a poster about 300 px tall. A movie header MUST show the tagline, year, runtime, age rating, vote average with vote count, genres and overview; a series header MUST show the year range, status, season and episode counts, age rating, vote average with vote count, genres and overview. The age rating MUST be Chile's when TMDB has it, else the United States'. Missing values MUST be omitted. Under the poster it MUST show "En progreso — T{s} · E{e}" or "Vista" when applicable.
+
+#### Scenario: Movie without Chilean rating
+
+- GIVEN TMDB release dates with a US certification "R" and no CL entry
+- THEN the header MUST show "R"
+
+### Requirement: Detail Information Panel (v2)
+
+Below the header, a panel MUST show for movies: direction, writing, release date, country, original title and original language; for series: creators, network, status, country, original title and original language; followed by "Reparto y equipo" (cast, then directors or creators). This data MUST come from the same `tmdb:details` request; stored details lacking these fields MUST be refetched once.
+
+### Requirement: Detail Section Order (v2)
+
+This replaces "Detail Section Order". A movie detail MUST show, in order: header, information panel, "Títulos similares". A series detail MUST show: header, seasons row (or the episode row when it has a single season), information panel, "Títulos similares". Related cards MUST be smaller than the main poster.
+
+### Requirement: Seasons Row And Season Page
+
+A series with more than one season MUST show a row of season posters (TMDB season poster, else the series poster) labeled "Temporada N", "N capítulos", and a ✓ when all are watched or the unwatched count; season 0 MUST come last. Choosing a season MUST open `/content/series/:id/temporada/:n` inside the app shell, with a compact header (season poster, link to the series, season name, year, episode and watched counts, season overview, a play or continue button for that season, mark season watched, and links to the other seasons), a grid of all its episodes (image, name, "Capítulo N", runtime or minutes left, progress, watched mark and a mark-watched control) and the season cast. Episode names, stills, runtimes and overviews MUST come from `tmdb:season` matched by episode number; a generic TMDB name ("Episodio N", "Episode N") or a missing episode MUST fall back to the clean provider title.
+
+#### Scenario: Generic TMDB episode name
+
+- GIVEN TMDB names episode 3 "Episodio 3" and the provider names it "Serie - S01E03 - El regreso"
+- THEN the card MUST read "El regreso"
+
+### Requirement: Mark As Watched
+
+Movies, episodes, seasons and series MUST have a control to mark them watched or unwatched. Marking a season or series MUST mark all its episodes. Unmarking MUST also clear the saved position. A watched mark MUST count as 100 % for the continue button, watched marks and counts. Marks MUST be stored with the playback positions under the same `${type}:${id}` key.
+
+#### Scenario: Mark season watched
+
+- GIVEN season 1 with 20 episodes and none watched
+- WHEN the person marks season 1 as watched
+- THEN the series button MUST read "Siguiente: T2 E1" when season 2 exists
+
+### Requirement: In-App Trailer
+
+The trailer button MUST open the YouTube embed (`https://www.youtube-nocookie.com/embed/<key>`) in an in-app dialog closed by ✕ or Esc, and MUST NOT open an external browser. The content security policy MUST allow only that origin in `frame-src`. If embedding proves unreliable in the Windows test, the trailer button MUST be removed. A trailer that fails to play MUST show a message in the dialog.
+
 ### Requirement: Person Screen
 
 Each cast member in a detail MUST link to `/persona/:id`, inside the app shell, showing the photo, the name and an "En tu lista" grid with the catalog movies and series where that person acts. Without a TMDB key, or after a 401, the screen MUST say so instead of the grid.

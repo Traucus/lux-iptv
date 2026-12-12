@@ -195,3 +195,84 @@ Reparto clicable:
 - Tests: limpieza de títulos con nombres reales del proveedor; elección de Continuar o Siguiente; `catalog:related` con y sin géneros; `tmdb:personTitles` con caché, 401 y cruce; ficha de película y serie con las secciones en orden.
 - Revisión por un agente que no implementó.
 - Prueba de la persona en Windows con "Enemigo público" y "Avatar: La leyenda de Aang" (ver `tasks.md`, sección 10).
+
+## Ampliación: fichas v2 (2026-12-12)
+
+**Estado:** APROBADA por la persona el 2026-12-12 tras ver las maquetas ("Me gustan las maquetas y sí, marcar como vista. Súper bueno"). Sale de su prueba del instalador `57f123a` y de capturas de Plex como referencia de estructura (no de aspecto).
+
+### Evidencia
+
+| Pedido de la persona | Situación en `57f123a` |
+|---|---|
+| La cabecera debe ocupar la pantalla; "no tiene sentido mostrar solo un pedazo" | Caja de texto de unos 780 px y póster de 176 px; las tarjetas de "Más como esta" quedan del mismo tamaño que el póster |
+| "Hay un pequeño resumen y nada más" | Solo sinopsis, géneros, año, duración y nota |
+| El tráiler "me manda a YouTube por fuera; debiera reproducirlo aquí adentro o no hacerlo" | `app:openTrailer` abre el navegador |
+| Orden: capítulos, información y reparto, y similares abajo | Similares antes del reparto |
+| Series con muchas temporadas (Yellowstone) | Una fila de capítulos con pestañas; nombres del proveedor |
+
+### Scope
+
+Cabecera (película y serie):
+
+- Ocupa toda la altura visible del área de contenido al entrar. Póster de unos 300 px de alto (TMDB `w500`), título más grande.
+- Película: frase promocional (`tagline`), año, duración, clasificación por edad, nota con cantidad de votos, géneros, sinopsis.
+- Serie: años (inicio–fin), estado (En emisión / Finalizada), temporadas, capítulos, clasificación por edad, nota con votos, géneros, sinopsis.
+- Clasificación por edad: la de Chile si TMDB la tiene, si no la de Estados Unidos.
+- Bajo el póster: "En progreso — T{s} · E{e}" o "Vista". En el póster de una serie, la cantidad de capítulos sin ver o ✓ si están todos vistos.
+- Botones: Reproducir / Continuar, Tráiler, Favoritos y Marcar como vista.
+
+Información (al bajar):
+
+- Película: dirección, guion, estreno, país, título original e idioma original.
+- Serie: creadores, cadena, estado, país, título original e idioma original.
+- "Reparto y equipo": el reparto y, al final, dirección (película) o creadores (serie).
+- Un dato que TMDB no tiene no se muestra.
+- Todo sale de la misma consulta de la ficha (`append_to_response` con `credits`, `videos` y `release_dates` o `content_ratings`). Los detalles guardados sin estos campos se vuelven a pedir una vez, como el reparto sin `id`.
+
+Orden:
+
+- Película: cabecera, información con reparto y equipo, "Títulos similares".
+- Serie: cabecera, temporadas (o capítulos si tiene una sola), información con reparto y equipo, "Títulos similares".
+- "Títulos similares" reemplaza a "Más como esta" y "Series parecidas", con tarjetas más chicas que hoy (unos dos tercios).
+
+Temporadas:
+
+- Serie con más de una temporada: fila de pósteres de temporada (de TMDB; sin póster, el de la serie) con "Temporada N", "N capítulos" y ✓ si están todos vistos, o la cantidad sin ver. La temporada 0 (especiales) va al final.
+- Al tocar una, se abre la página de la temporada `/content/series/:id/temporada/:n`, dentro del marco con menú.
+- Serie con una sola temporada: la fila de capítulos actual, directo en la ficha.
+
+Página de temporada:
+
+- Cabecera compacta: póster de la temporada, enlace a la serie, nombre de la temporada (de TMDB, o "Temporada N"), año, capítulos y vistos, sinopsis de la temporada, botón Continuar o Reproducir de esa temporada, Marcar temporada como vista y saltos a las otras temporadas.
+- Grilla con todos los capítulos: imagen, nombre, "Capítulo N", duración o minutos que quedan, barra de progreso, ✓ y marcar como visto.
+- Nombre, imagen, duración y sinopsis por capítulo de TMDB: IPC nuevo `tmdb:season({seriesId, season})` en main, una consulta `/tv/{id}/season/{n}` en es-MX con `append_to_response=credits` por la misma cola, guardada 7 días en `library.db` (tabla nueva `tmdb_season_cache`). Se cruza por número de capítulo. Un nombre genérico de TMDB ("Episodio 3") o un capítulo que TMDB no tiene usa el nombre del proveedor limpio.
+- Al final, el reparto de la temporada.
+
+Marcar como vista:
+
+- Película, capítulo, temporada y serie. Marcar como visto guarda la marca; desmarcar borra la marca y la posición guardada.
+- Lo marcado cuenta como visto al 100 % para Continuar, Siguiente, ✓ y contadores.
+- Se guarda junto a las posiciones de reproducción (IndexedDB `lux-playback`), con la misma clave `${type}:${id}`. Hereda el límite de C07: al actualizar la lista cambian los `id`.
+
+Tráiler dentro de la app:
+
+- Botón Tráiler abre una ventana dentro de la app con el reproductor incrustado de YouTube (`youtube-nocookie.com/embed/<id>`); cerrar con ✕ o Esc. La política de contenido permite solo ese origen en `frame-src`. Se elimina `app:openTrailer`: la app ya no abre el navegador.
+- Prueba en Windows con tráileres reales. Si YouTube no deja reproducirlos dentro de la app (errores 150/152/153) de forma confiable, se quita el botón Tráiler. Si un tráiler puntual falla, la ventana lo dice y se cierra.
+
+### Out of Scope
+
+- Reseñas de usuarios de TMDB (casi todas en inglés), notas de IMDb o Rotten Tomatoes (TMDB no las da) y "Más formas de ver".
+- Sincronizar lo visto entre equipos.
+
+### Riesgos
+
+- El reproductor incrustado de YouTube puede no funcionar en Electron; por eso se prueba antes y hay salida sin botón.
+- `tmdb:season` suma una consulta por temporada abierta; queda en caché 7 días.
+- Marcas de visto por `id` hasta C07.
+
+### Verificación
+
+- Gates, cobertura sin bajar, `ci-local.sh` y `ci-windows.sh` en verde.
+- Tests: datos nuevos de la ficha con y sin caché vieja; clasificación por edad Chile/EE. UU.; `tmdb:season` con caché, nombres genéricos y cruce; marcar y desmarcar en película, capítulo, temporada y serie; Continuar con marcas; orden de secciones; página de temporada; ventana del tráiler y política de contenido.
+- Revisión por un agente que no implementó.
+- Prueba de la persona (ver `tasks.md`, sección 11).

@@ -69,6 +69,16 @@ The queue MUST deduplicate by content type and name, run at most 4 requests at o
 - WHEN `app:openTrailer` receives "https://evil.example"
 - THEN it MUST return an invalid-input error and open nothing
 
+### Requirement: Extended Details And Seasons (v2)
+
+`tmdb:details` MUST also return tagline, vote count, age rating (CL, else US, from `release_dates` or `content_ratings`), directors and writers (movie), creators, networks, status, first and last air year, season list with number, name, poster and episode count (series), production countries, original title and original language, in one request with `append_to_response`. `tmdb:season({seriesId, season})` MUST validate input with Zod, fetch `/tv/{id}/season/{n}` in `es-MX` with `append_to_response=credits` through the same queue, store it 7 days in `library.db` table `tmdb_season_cache`, and return season name, overview, poster, air year, cast and per-episode number, name, still, runtime and overview. Network failures MUST NOT overwrite a stored result. `app:openTrailer` MUST be removed.
+
+#### Scenario: Cached season
+
+- GIVEN season 1 of a series stored 3 days ago
+- WHEN `tmdb:season` runs for it
+- THEN it MUST NOT call TMDB
+
 ### Requirement: Person Credits
 
 Each `TmdbCastMember` MUST include the TMDB person `id`. `tmdb:personTitles({personId})` MUST validate input with Zod, fetch `/person/{id}` with `append_to_response=combined_credits` in `es-MX` through the same queue, store the result for 7 days in `library.db` table `tmdb_person_cache`, and return the catalog movies and series whose matched TMDB id appears among the acting credits. A network error MUST NOT overwrite a stored result; a 401 MUST return an error the screen can show.
