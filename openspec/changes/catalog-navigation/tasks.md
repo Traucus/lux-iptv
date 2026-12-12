@@ -79,7 +79,8 @@ Implementado el 2026-12-11 en dos mitades paralelas (main e interfaz) sobre cont
 - [x] 10.5 Fila de capítulos con flechas, título limpio, progreso y apertura donde quedaste; botón Continuar o Siguiente
 - [x] 10.6 Filas "Más como esta" y "Series parecidas"; orden de secciones
 - [x] 10.7 Pantalla de persona `/persona/:id`
-- [ ] 10.8 Gates, revisión independiente, commit, `ci-local.sh`, `ci-windows.sh`, instalador
+- [x] 10.8 Gates, revisión independiente, commit, `ci-local.sh`, `ci-windows.sh`, instalador
+  - Commit `57f123a`: `ci-local.sh` y `ci-windows.sh` VERDE. Instalador `C:\Users\felip\lux-ci\artifacts\57f123ac4091\Lux IPTV Setup 0.1.0.exe`, SHA-256 `3BE806E9F1A3FFABADF1B9527E818825FF86D1CA834446B371FDCC2B14295871`
   - Gates: typecheck sin errores; lint 0 errores (18 advertencias `no-console` previas); 115 archivos y 1271 tests; cobertura 92 / 88,09 / 88,02 / 92 (antes 91,36 / 87,17 / 87,52 / 91,36)
   - Revisión independiente, una pasada: 1 alto (reparto guardado sin id, sin enlace hasta 30 días), 6 medios (fondo 24 px corrido por el padding de `main`; títulos limpios con restos "(2014)", "ES", "(Latino)", "(US)"; temporada 0 como primera; parecidas repetidas por categoría; recorrido completo de la tabla en main; película "Reproducir" con 90 % o más frente a la spec) y 4 bajos (título igual a la serie queda "Capítulo N"; duración desconocida; endpoint de persona distinto a la spec; desenfoque costoso). Corregidos todos salvo el título igual a la serie (aceptado) y el desenfoque (más liviano, a mirar en Windows). Spec ajustada: película "Continuar" bajo 90 %, temporada 0 solo si es la única, `/person/{id}` con `append_to_response`. Sin segunda pasada
 - [ ] 10.9 Prueba de la persona: fondo visible en "Enemigo público" y "Avatar"; parecidas; capítulos en fila con títulos limpios; Continuar tras ver medio capítulo; actor que lleva a sus títulos
