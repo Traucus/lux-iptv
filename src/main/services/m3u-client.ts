@@ -35,6 +35,10 @@ export interface M3UEntry {
   containerExtension: string;
   /** Xtream/M3U direct source when present. Empty when unused. */
   directSource: string;
+  /** Provider "added" date in Unix seconds (Xtream only). Null/absent for M3U. */
+  providerAddedAt?: number | null;
+  /** Release year reported by the provider (Xtream only). */
+  providerYear?: number | null;
 }
 
 const ALLOWED_EXTENSIONS = ['.m3u', '.m3u8'];

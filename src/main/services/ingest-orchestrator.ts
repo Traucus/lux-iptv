@@ -80,6 +80,12 @@ function countsOf(counts: IngestDoneMessage['counts']): JobProgress {
   };
 }
 
+/** Told when an ingest starts and when it ends, whatever the outcome (TMDB pauses meanwhile). */
+export interface IngestLifecycleListener {
+  onIngestStarted(): void;
+  onIngestFinished(outcome: 'done' | 'cancelled' | 'error'): void;
+}
+
 export class IngestOrchestrator {
   private static workerPath: string = resolveDefaultWorkerPath();
   private static dbPath: string | undefined = undefined;
@@ -104,6 +110,21 @@ export class IngestOrchestrator {
 
   setDb(db: SqlJsCompatDb): void {
     this.db = db;
+  }
+
+  private lifecycle: IngestLifecycleListener | null = null;
+
+  setLifecycleListener(listener: IngestLifecycleListener | null): void {
+    this.lifecycle = listener;
+  }
+
+  private notifyLifecycle(outcome: 'done' | 'cancelled' | 'error' | 'started'): void {
+    try {
+      if (outcome === 'started') this.lifecycle?.onIngestStarted();
+      else this.lifecycle?.onIngestFinished(outcome);
+    } catch (err) {
+      console.error('[ingest] lifecycle listener failed', err);
+    }
   }
 
   start(input: IngestStartInput): { jobId: string } {
@@ -149,6 +170,7 @@ export class IngestOrchestrator {
       worker,
     };
     this.bindWorker(worker);
+    this.notifyLifecycle('started');
     worker.postMessage({ type: 'START' });
     return { jobId };
   }
@@ -253,6 +275,7 @@ export class IngestOrchestrator {
     });
     this.mainWindow.webContents.send('catalog:ingestion-complete', msg.counts);
     this.releaseWorker(worker);
+    this.notifyLifecycle('done');
   }
 
   private markCancelled(worker: Worker, msg: IngestDoneMessage | IngestCancelledMessage): void {
@@ -262,6 +285,7 @@ export class IngestOrchestrator {
     this.db?.reload();
     this.publishProgress();
     this.releaseWorker(worker);
+    this.notifyLifecycle('cancelled');
   }
 
   private markFailed(worker: Worker, rawMessage: string, code: string, retryable: boolean): void {
@@ -277,6 +301,7 @@ export class IngestOrchestrator {
       retryable,
     });
     this.releaseWorker(worker);
+    this.notifyLifecycle('error');
   }
 
   private publishProgress(message?: string): void {

@@ -1,14 +1,18 @@
 import type { BrowserWindow } from 'electron';
-import { app, dialog, ipcMain } from 'electron';
+import { app, dialog, ipcMain, shell } from 'electron';
 import { join } from 'node:path';
 import type { IngestOrchestrator } from '../services/ingest-orchestrator.js';
 import type { TmdbKeyVault } from '../services/tmdb-key.js';
 import type { SqlJsCompatDb } from '../db/sqljs-adapter.js';
+import type { LibraryDb } from '../db/library.js';
 import type { ConfigService } from '../services/config-service.js';
+import type { TmdbService } from '../services/tmdb/service.js';
 import { registerIngestHandlers } from './handlers/ingest.js';
 import { registerTmdbHandlers } from './handlers/tmdb.js';
 import { registerEnrichmentHandlers } from './handlers/enrichment.js';
 import { registerCatalogHandlers } from './handlers/catalog.js';
+import { registerFavoritesHandlers } from './handlers/favorites.js';
+import { registerAppHandlers } from './handlers/app.js';
 import { registerPlayerHandlers } from './handlers/player.js';
 import { registerConfigHandlers } from './handlers/config.js';
 import { registerEpgHandlers } from './handlers/epg.js';
@@ -30,6 +34,10 @@ export interface HandlerDeps {
   ingestOrchestrator: IngestOrchestrator;
   tmdbVault: TmdbKeyVault;
   configService: ConfigService;
+  /** library.db: favorites and TMDB cache. Favorites channels need it. */
+  library?: LibraryDb;
+  /** TMDB enrichment in main. Without it catalog items carry no TMDB data. */
+  tmdbService?: TmdbService;
 }
 
 async function showSubtitleDialog(window: BrowserWindow): Promise<string | null> {
@@ -56,9 +64,14 @@ export function registerHandlers(deps: HandlerDeps): void {
       if (!creds?.server || !creds.username || !creds.password) return null;
       return { server: creds.server, username: creds.username, password: creds.password };
     },
+    enricher: deps.tmdbService,
   });
-  registerEnrichmentHandlers(ipcMain);
-  registerTmdbHandlers(ipcMain, deps.tmdbVault);
+  if (deps.library) {
+    registerFavoritesHandlers(ipcMain, { library: deps.library, db: deps.db, enricher: deps.tmdbService });
+  }
+  registerAppHandlers(ipcMain, { openExternal: (url) => shell.openExternal(url) });
+  registerEnrichmentHandlers(ipcMain, deps.tmdbService);
+  registerTmdbHandlers(ipcMain, deps.tmdbVault, { db: deps.db, service: deps.tmdbService });
   registerPlayerHandlers(ipcMain, {
     db: deps.db,
     mainWindow: deps.mainWindow,

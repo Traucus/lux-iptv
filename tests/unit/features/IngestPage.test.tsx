@@ -85,7 +85,7 @@ describe('IngestPage', () => {
     const { wrapper } = setup();
     render(<IngestPage />, { wrapper });
     expect(screen.getByRole('tab', { name: /Xtream Codes API/i })).toBeTruthy();
-    expect(screen.getByRole('tab', { name: /M3U Playlist URL/i })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /Lista M3U \(URL\)/i })).toBeTruthy();
   });
 
   it('switches to Xtream tab and shows server/username/password fields', async () => {
@@ -107,11 +107,11 @@ describe('IngestPage', () => {
     const listNameInput = document.getElementById('cf-listname') as HTMLInputElement;
     fireEvent.change(listNameInput, { target: { value: 'My List' } });
 
-    const submit = screen.getByRole('button', { name: /Start Ingestion/i });
+    const submit = screen.getByRole('button', { name: /Cargar lista/i });
     fireEvent.click(submit);
 
     await waitFor(() => {
-      expect(screen.getByText(/URL must start with http/i)).toBeTruthy();
+      expect(screen.getByText(/La URL tiene que empezar con http/i)).toBeTruthy();
     });
 
     expect(mockApi.ingest.start).not.toHaveBeenCalled();
@@ -128,7 +128,7 @@ describe('IngestPage', () => {
       target: { value: 'My List' },
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /Start Ingestion/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Cargar lista/i }));
 
     await waitFor(() => {
       expect(mockApi.ingest.start).toHaveBeenCalledWith(
@@ -152,10 +152,10 @@ describe('IngestPage', () => {
     fireEvent.change(document.getElementById('cf-listname') as HTMLInputElement, {
       target: { value: 'L' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /Start Ingestion/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Cargar lista/i }));
 
     await waitFor(() => {
-      expect(screen.getByRole('dialog', { name: /Ingestion progress/i })).toBeTruthy();
+      expect(screen.getByRole('dialog', { name: /Progreso de la carga/i })).toBeTruthy();
     });
   });
 
@@ -193,7 +193,7 @@ describe('IngestPage', () => {
       expect(screen.getByText('Legacy List')).toBeTruthy();
     });
     expect(document.getElementById('cf-password')).toBeNull();
-    expect(screen.getByRole('button', { name: /Replace source/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Reemplazar fuente/i })).toBeTruthy();
   });
 
   it('shows a blank form with password show/hide when no source is saved', async () => {
@@ -209,7 +209,7 @@ describe('IngestPage', () => {
     expect(password).toBeTruthy();
     expect(password.value).toBe('');
     expect(password.type).toBe('password');
-    expect(screen.getByRole('button', { name: /Show password/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Mostrar contraseña/i })).toBeTruthy();
     expect(mockApi.config.loadCredentials).not.toHaveBeenCalled();
   });
 
@@ -221,9 +221,9 @@ describe('IngestPage', () => {
     render(<IngestPage />, { wrapper });
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /Replace source/i })).toBeTruthy();
+      expect(screen.getByRole('button', { name: /Reemplazar fuente/i })).toBeTruthy();
     });
-    fireEvent.click(screen.getByRole('button', { name: /Replace source/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Reemplazar fuente/i }));
 
     fireEvent.click(screen.getByRole('tab', { name: /Xtream Codes API/i }));
     expect((document.getElementById('cf-server') as HTMLInputElement).value).toBe('');
@@ -231,7 +231,7 @@ describe('IngestPage', () => {
     expect((document.getElementById('cf-password') as HTMLInputElement).value).toBe('');
     expect(mockApi.config.loadCredentials).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: /Start Ingestion/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Cargar lista/i }));
     expect(mockApi.ingest.start).not.toHaveBeenCalled();
   });
 
@@ -245,7 +245,7 @@ describe('IngestPage', () => {
     fireEvent.change(document.getElementById('tmdb-api-key') as HTMLInputElement, {
       target: { value: 'abc123def456' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /Save TMDB key/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Guardar clave de TMDB/i }));
 
     await waitFor(() => {
       expect(mockApi.tmdb.setKey).toHaveBeenCalledWith({ key: 'abc123def456' });
@@ -266,10 +266,10 @@ describe('IngestPage', () => {
     fireEvent.change(document.getElementById('tmdb-api-key') as HTMLInputElement, {
       target: { value: 'abc123def456' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /Save TMDB key/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Guardar clave de TMDB/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(/rejected by TMDB/i)).toBeTruthy();
+      expect(screen.getByText(/TMDB rechazó/i)).toBeTruthy();
     });
     expect(screen.getByTestId('tmdb-key-onboarding')).toBeTruthy();
     expect(screen.queryByTestId('tmdb-key-configured')).toBeNull();

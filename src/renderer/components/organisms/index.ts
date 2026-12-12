@@ -4,8 +4,8 @@
 export { HeroBanner } from './HeroBanner';
 export type { HeroBannerProps } from './HeroBanner';
 
-export { ContentCarousel } from './ContentCarousel';
-export type { ContentCarouselProps } from './ContentCarousel';
+export { FeaturedBanner } from './FeaturedBanner';
+export type { FeaturedBannerProps, FeaturedSlide } from './FeaturedBanner';
 
 export { Sidebar } from './Sidebar';
 export type { SidebarProps, SidebarSection } from './Sidebar';

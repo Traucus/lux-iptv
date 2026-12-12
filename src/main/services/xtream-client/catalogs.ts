@@ -13,6 +13,7 @@ import {
   type XtreamVodStream,
 } from './types.js';
 import { buildHonestStreamUrl, normalizeContainerExtension } from './urls.js';
+import { parseProviderDate, parseProviderYear } from './provider-fields.js';
 
 /**
  * Fetches all live streams from the Xtream API and converts them to M3UEntry format.
@@ -68,6 +69,7 @@ export async function fetchXtreamLive(
           isUsableDirectSource(directSource) ? undefined : 'm3u8',
         ) || 'm3u8',
         directSource: isUsableDirectSource(directSource) ? directSource : '',
+        providerAddedAt: parseProviderDate(s.added),
       };
     });
 }
@@ -125,6 +127,8 @@ export async function fetchXtreamVod(
         mediaFormat: detectMediaFormat(url),
         containerExtension: ext,
         directSource: isUsableDirectSource(directSource) ? directSource : '',
+        providerAddedAt: parseProviderDate(s.added),
+        providerYear: parseProviderYear(s.year),
       };
     });
 }
@@ -186,6 +190,8 @@ export async function fetchXtreamSeries(
       mediaFormat: detectMediaFormat(url),
       containerExtension: 'm3u8',
       directSource: '',
+      providerAddedAt: parseProviderDate(series.last_modified),
+      providerYear: parseProviderYear(series.year) ?? parseProviderYear(series.releaseDate),
     });
   }
 

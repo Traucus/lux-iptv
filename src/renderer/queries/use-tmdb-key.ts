@@ -1,8 +1,23 @@
-import { useMutation, useQuery, useQueryClient, type UseMutationResult, type UseQueryResult } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+  type UseMutationResult,
+  type UseQueryResult,
+} from '@tanstack/react-query';
 import { createLuxAPI } from '../lib/api';
 import type { TmdbKeyInput } from '../../shared/types/ipc';
 
 const api = createLuxAPI();
+
+/** A new or removed key changes what main merges into every catalog read. */
+function invalidateTmdbData(qc: QueryClient): void {
+  void qc.invalidateQueries({ queryKey: ['catalog'] });
+  void qc.invalidateQueries({ queryKey: ['catalog-grouped'] });
+  void qc.invalidateQueries({ queryKey: ['catalog-facets'] });
+  void qc.invalidateQueries({ queryKey: ['tmdb', 'details'] });
+}
 
 /**
  * useTmdbKey — checks if a TMDB API key is configured.
@@ -36,6 +51,7 @@ export function useSetTmdbKey(): UseMutationResult<{ valid: boolean }, Error, Tm
     onSuccess: (data) => {
       if (data.valid) {
         qc.setQueryData(['tmdb', 'hasKey'], true);
+        invalidateTmdbData(qc);
       }
     },
   });
@@ -55,6 +71,7 @@ export function useClearTmdbKey(): UseMutationResult<void, Error, void> {
     },
     onSuccess: () => {
       qc.setQueryData(['tmdb', 'hasKey'], false);
+      invalidateTmdbData(qc);
     },
   });
 }

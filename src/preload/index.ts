@@ -19,6 +19,15 @@ const luxAPI = {
     getById: (input: unknown) => ipcRenderer.invoke('catalog:getById', input),
     groups: (input: unknown) => ipcRenderer.invoke('catalog:groups', input),
     grouped: (input: unknown) => ipcRenderer.invoke('catalog:grouped', input),
+    facets: (input: unknown) => ipcRenderer.invoke('catalog:facets', input),
+  },
+  favorites: {
+    list: () => ipcRenderer.invoke('favorites:list'),
+    toggle: (input: unknown) => ipcRenderer.invoke('favorites:toggle', input),
+    has: (input: unknown) => ipcRenderer.invoke('favorites:has', input),
+  },
+  app: {
+    openTrailer: (input: unknown) => ipcRenderer.invoke('app:openTrailer', input),
   },
   enrichment: {
     getStatus: () => ipcRenderer.invoke('enrichment:getStatus'),
@@ -29,8 +38,8 @@ const luxAPI = {
   tmdb: {
     setKey: (input: unknown) => ipcRenderer.invoke('tmdb:setKey', input),
     hasKey: () => ipcRenderer.invoke('tmdb:hasKey'),
-    getKey: () => ipcRenderer.invoke('tmdb:getKey'),
     clearKey: () => ipcRenderer.invoke('tmdb:clearKey'),
+    details: (input: unknown) => ipcRenderer.invoke('tmdb:details', input),
   },
   player: {
     /**

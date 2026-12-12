@@ -95,13 +95,17 @@ export function IngestProgressHost(): React.ReactElement | null {
       setPhase(nextPhase);
       setCounts(nextCounts);
       if (nextPhase === 'ERROR') {
-        setErrorMessage(progressText(p) ?? 'Ingestion failed');
+        setErrorMessage(progressText(p) ?? 'No se pudo cargar la lista');
       } else if (nextPhase === 'CANCELLED') {
         setErrorMessage(null);
       }
       if (nextPhase === 'PERSIST' || nextPhase === 'DONE') {
         void queryClient.invalidateQueries({ queryKey: ['catalog'] });
         void queryClient.invalidateQueries({ queryKey: ['catalog-grouped'] });
+        void queryClient.invalidateQueries({ queryKey: ['catalog-groups'] });
+        void queryClient.invalidateQueries({ queryKey: ['catalog-facets'] });
+        // Favorites resolve to the current row by name: refresh them after a new list.
+        void queryClient.invalidateQueries({ queryKey: ['favorites'] });
       }
       if (nextPhase === 'DONE') {
         doneTimer.current = window.setTimeout(dismiss, 2000);

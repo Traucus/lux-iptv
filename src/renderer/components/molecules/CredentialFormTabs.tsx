@@ -14,12 +14,12 @@ export interface CredentialFormTabsProps {
 
 const TABS: Array<{ key: CredentialSource; label: string }> = [
   { key: 'xtream', label: 'Xtream Codes API' },
-  { key: 'm3u', label: 'M3U Playlist URL' },
+  { key: 'm3u', label: 'Lista M3U (URL)' },
 ];
 
 export function CredentialFormTabs({ active, onChange, className = '' }: CredentialFormTabsProps): React.ReactElement {
   return (
-    <div role="tablist" aria-label="Ingest source" className={`flex gap-2 ${className}`}>
+    <div role="tablist" aria-label="Tipo de fuente" className={`flex gap-2 ${className}`}>
       {TABS.map((tab) => {
         const isActive = tab.key === active;
         return (

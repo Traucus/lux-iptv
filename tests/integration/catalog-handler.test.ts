@@ -91,6 +91,16 @@ describe('catalog handler', () => {
         FOREIGN KEY (series_id) REFERENCES series(id) ON DELETE CASCADE
       );
     `);
+    // Migration 0005 columns (search reads search_name).
+    for (const table of ['live_channels', 'vod_movies', 'series']) {
+      db.exec(`
+        ALTER TABLE ${table} ADD COLUMN provider_added_at INTEGER;
+        ALTER TABLE ${table} ADD COLUMN title_year INTEGER;
+        ALTER TABLE ${table} ADD COLUMN quality TEXT;
+        ALTER TABLE ${table} ADD COLUMN search_name TEXT;
+        ALTER TABLE ${table} ADD COLUMN derived INTEGER NOT NULL DEFAULT 0;
+      `);
+    }
   });
 
   afterEach(() => {

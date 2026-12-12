@@ -1,4 +1,7 @@
 import { app, BrowserWindow } from 'electron';
+import { backfillDerivedColumns } from './ipc/handlers/catalog/derive.js';
+import { openLibraryDb, type LibraryDb } from './db/library.js';
+import { TmdbService } from './services/tmdb/service.js';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { initSqlJsModule } from './db/sqljs-adapter.js';
@@ -21,6 +24,11 @@ const smoke = parseSmokeArgs(process.argv);
 let mainWindow: BrowserWindow | null = null;
 let dbHandle: ReturnType<typeof createDb> | null = null;
 let ingestOrchestrator: IngestOrchestrator | null = null;
+let libraryDb: LibraryDb | null = null;
+let tmdbService: TmdbService | null = null;
+
+/** Delay before the first background TMDB pass, so startup reads go first. */
+const TMDB_BACKGROUND_START_MS = 10_000;
 
 /**
  * Resolves the preload script path. The compiled main bundle lives at
@@ -144,6 +152,11 @@ app.whenReady().then(async () => {
     const migrationsDir = join(__dirname, 'db', 'migrations');
     const migrations = loadMigrations(migrationsDir);
     migrate(dbHandle.sqlite, migrations);
+    // Rows imported before 0005 get their year and quality now.
+    backfillDerivedColumns(dbHandle.sqlite);
+    // The ingest worker reads the file: write the migrated schema (and the
+    // backfill) before any ingest can start.
+    dbHandle.sqlite.flush();
     // Keep the handle open for the lifetime of the app — close on quit.
 
     // Create the window AFTER migration but BEFORE services that need it.
@@ -157,6 +170,9 @@ app.whenReady().then(async () => {
     ingestOrchestrator = new IngestOrchestrator(mainWindow);
     ingestOrchestrator.setDb(dbHandle.sqlite);
     const tmdbVault = createTmdbKeyVault(join(app.getPath('userData'), 'tmdb.key'));
+    libraryDb = openLibraryDb(join(app.getPath('userData'), 'library.db'));
+    tmdbService = new TmdbService({ library: libraryDb, catalogDb: dbHandle.sqlite, keySource: tmdbVault });
+    ingestOrchestrator.setLifecycleListener(tmdbService);
 
     // Register every IPC channel in one shot.
     registerHandlers({
@@ -165,7 +181,10 @@ app.whenReady().then(async () => {
       ingestOrchestrator,
       tmdbVault,
       configService: new ConfigService(app.getPath('userData')),
+      library: libraryDb,
+      tmdbService,
     });
+    setTimeout(() => tmdbService?.startBackgroundPass(), TMDB_BACKGROUND_START_MS).unref();
   } catch (err) {
     console.error('Fatal: database migration failed', err);
     app.exit(1);
@@ -180,6 +199,10 @@ app.whenReady().then(async () => {
 });
 
 app.on('before-quit', () => {
+  tmdbService?.dispose();
+  tmdbService = null;
+  libraryDb?.close();
+  libraryDb = null;
   dbHandle?.sqlite.close();
   dbHandle = null;
   ingestOrchestrator = null;

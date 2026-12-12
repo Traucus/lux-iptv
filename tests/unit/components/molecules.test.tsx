@@ -56,14 +56,15 @@ function render(element: React.ReactElement): string {
 
 describe('molecules', () => {
   describe('ChannelCard', () => {
-    it('renders channel name and LIVE badge', () => {
+    it('renders channel name and the Spanish live badge', () => {
       const html = render(
         <ChannelCard
           channel={{ id: 1, name: 'HBO', groupTitle: 'Premium', logo: null, currentProgram: null }}
         />,
       );
       expect(html).toContain('HBO');
-      expect(html).toContain('LIVE');
+      expect(html).toContain('EN VIVO');
+      expect(html).not.toContain('>LIVE<');
     });
 
     it('renders current program when provided', () => {
@@ -106,7 +107,7 @@ describe('molecules', () => {
         />,
       );
       expect(html).toContain('Breaking Bad');
-      expect(html).toContain('5 seasons');
+      expect(html).toContain('5 temporadas');
     });
 
     it('handles singular season label', () => {
@@ -115,7 +116,7 @@ describe('molecules', () => {
           series={{ id: 1, name: 'Chernobyl', year: 2019, posterPath: null, seasonCount: 1, enriched: true }}
         />,
       );
-      expect(html).toContain('1 season<');
+      expect(html).toContain('1 temporada<');
     });
   });
 
@@ -176,8 +177,8 @@ describe('molecules', () => {
       expect(html).toContain('Action, Sci-Fi');
       expect(html).toContain('8.8');
       expect(html).toContain('A thief');
-      expect(html).toContain('Play');
-      expect(html).toContain('More Info');
+      expect(html).toContain('Reproducir');
+      expect(html).toContain('Más información');
     });
 
     it('hides year/rating when missing', () => {
@@ -198,7 +199,7 @@ describe('molecules', () => {
       );
       expect(html).toContain('aria-selected="true"');
       expect(html).toContain('Xtream Codes API');
-      expect(html).toContain('M3U Playlist URL');
+      expect(html).toContain('Lista M3U (URL)');
       expect(html).toContain('bg-primary-500');
     });
 
@@ -221,12 +222,13 @@ describe('molecules', () => {
           onCancel={() => undefined}
         />,
       );
-      expect(html).toContain('Processing IPTV Playlist');
+      expect(html).toContain('Procesando la lista IPTV');
       expect(html).toContain('role="progressbar"');
       expect(html).toContain('100');
       expect(html).toContain('250');
       expect(html).toContain('30');
-      expect(html).toContain('Cancel');
+      expect(html).toContain('Películas');
+      expect(html).toContain('Cancelar');
     });
 
     it('renders DONE message with no cancel button', () => {
@@ -237,8 +239,8 @@ describe('molecules', () => {
           counts={{ live: 0, movies: 0, series: 0, radio: 0, total: 0 }}
         />,
       );
-      expect(html).toContain('Ingestion Complete!');
-      expect(html).not.toContain('Cancel');
+      expect(html).toContain('¡Lista cargada!');
+      expect(html).not.toContain('Cancelar');
     });
 
     it('renders error state with Retry button', () => {
@@ -252,11 +254,11 @@ describe('molecules', () => {
           onCancel={() => undefined}
         />,
       );
-      expect(html).toContain('Ingestion Failed');
+      expect(html).toContain('Error al cargar la lista');
       expect(html).toContain('Network unreachable');
-      expect(html).toContain('Retry');
-      expect(html).toContain('Close');
-      expect(html).not.toContain('Ingestion Complete!');
+      expect(html).toContain('Reintentar');
+      expect(html).toContain('Cerrar');
+      expect(html).not.toContain('¡Lista cargada!');
     });
 
     it('renders cancelled copy and never calls it complete', () => {
@@ -268,10 +270,10 @@ describe('molecules', () => {
           onCancel={() => undefined}
         />,
       );
-      expect(html).toContain('Ingestion Cancelled');
-      expect(html).not.toContain('Ingestion Complete!');
-      expect(html).toContain('Close');
-      expect(html).not.toContain('>Cancel</button>');
+      expect(html).toContain('Carga cancelada');
+      expect(html).not.toContain('¡Lista cargada!');
+      expect(html).toContain('Cerrar');
+      expect(html).not.toContain('>Cancelar</button>');
     });
   });
 
@@ -302,7 +304,7 @@ describe('molecules', () => {
     it('marks active tab', () => {
       const html = render(<SeasonTab seasonNumber={2} active episodeCount={10} />);
       expect(html).toContain('aria-selected="true"');
-      expect(html).toContain('Season 2');
+      expect(html).toContain('Temporada 2');
       expect(html).toContain('(10)');
       expect(html).toContain('bg-primary-500');
     });

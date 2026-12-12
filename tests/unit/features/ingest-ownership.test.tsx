@@ -94,10 +94,10 @@ function submitSource(): void {
     target: { value: 'https://example.com/p.m3u' },
   });
   fireEvent.change(document.getElementById('cf-listname') as HTMLInputElement, { target: { value: 'L' } });
-  fireEvent.click(screen.getByRole('button', { name: /Start Ingestion/i }));
+  fireEvent.click(screen.getByRole('button', { name: /Cargar lista/i }));
 }
 
-const dialogs = () => screen.queryAllByRole('dialog', { name: /ingestion progress/i });
+const dialogs = () => screen.queryAllByRole('dialog', { name: /progreso de la carga/i });
 
 async function startOwnAttempt(): Promise<void> {
   mockApi.ingest.start.mockResolvedValue({ data: { jobId: 'own' } });
@@ -123,7 +123,7 @@ describe('attempt started outside the ingest page', () => {
     emit('refresh', 'FETCH');
     visit('/ingest');
     expect(dialogs()).toHaveLength(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
     expect(mockApi.ingest.cancel).toHaveBeenCalledWith({ jobId: 'refresh' });
   });
 
@@ -131,7 +131,7 @@ describe('attempt started outside the ingest page', () => {
     renderApp('/ingest');
     emit('refresh', 'ERROR', 'Provider unreachable');
     expect(screen.getByText('Provider unreachable')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
     visit('/movies');
     expect(dialogs()).toHaveLength(0);
   });
@@ -145,7 +145,7 @@ describe('attempt started outside the ingest page', () => {
     emit('refresh', 'FETCH');
     emit('refresh', 'DONE');
 
-    expect(screen.getByText('Ingestion Failed')).toBeTruthy();
+    expect(screen.getByText('Error al cargar la lista')).toBeTruthy();
     expect(dialogs()).toHaveLength(1);
     expect(mockApi.config.saveCredentials).not.toHaveBeenCalled();
   });
@@ -157,7 +157,7 @@ describe('attempt started outside the ingest page', () => {
     await waitFor(() => expect(screen.getByText(/INGEST_IN_PROGRESS/)).toBeTruthy());
 
     emit('refresh', 'ERROR', 'Provider unreachable');
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
 
     expect(dialogs()).toHaveLength(1);
     expect(screen.getByText('Provider unreachable')).toBeTruthy();
@@ -174,7 +174,7 @@ describe('attempt started by the ingest page', () => {
   it('completes on the page and saves the submitted source', async () => {
     await startOwnAttempt();
     emit('own', 'DONE');
-    expect(screen.getByText('Ingestion Complete!')).toBeTruthy();
+    expect(screen.getByText('¡Lista cargada!')).toBeTruthy();
     expect(mockApi.config.saveCredentials).toHaveBeenCalledWith(
       expect.objectContaining({ url: 'https://example.com/p.m3u', listName: 'L' }),
     );
@@ -184,7 +184,7 @@ describe('attempt started by the ingest page', () => {
     await startOwnAttempt();
     emit('own', 'ERROR', 'Provider unreachable');
     expect(screen.getByText('Provider unreachable')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
     expect(dialogs()).toHaveLength(1);
     visit('/movies');
     expect(dialogs()).toHaveLength(0);
@@ -202,6 +202,6 @@ describe('attempt started by the ingest page', () => {
     emit('own', 'FETCH');
     visit('/movies');
     expect(dialogs()).toHaveLength(1);
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toBeTruthy();
   });
 });

@@ -51,36 +51,36 @@ export function ProgressOverlay({
   const isDone = phase === 'DONE';
   const isCancelled = phase === 'CANCELLED';
   const title = isError
-    ? 'Ingestion Failed'
+    ? 'Error al cargar la lista'
     : isCancelled
-      ? 'Ingestion Cancelled'
+      ? 'Carga cancelada'
       : isDone
-        ? 'Ingestion Complete!'
-        : 'Processing IPTV Playlist…';
+        ? '¡Lista cargada!'
+        : 'Procesando la lista IPTV…';
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-lg"
       role="dialog"
       aria-modal="true"
-      aria-label="Ingestion progress"
+      aria-label="Progreso de la carga"
     >
       <div className="w-full max-w-lg mx-4 p-8 rounded-2xl glass-heavy shadow-glass-lg animate-fade-in">
         <div className="flex items-center gap-3 mb-6">
-          {!isError && !isDone && !isCancelled ? <Spinner size="md" /> : null}
+          {!isError && !isDone && !isCancelled ? <Spinner size="md" label="Cargando" /> : null}
           <h2 className="text-2xl font-semibold text-white">{title}</h2>
         </div>
 
         <ProgressBar value={percent} showPercent className="mb-6" />
 
         <div className="grid grid-cols-3 gap-3 mb-6">
-          <CountCard label="Live TV" value={counts.live} active={isPhaseActive(phase, 'live')} />
-          <CountCard label="Movies" value={counts.movies} active={isPhaseActive(phase, 'movies')} />
+          <CountCard label="En vivo" value={counts.live} active={isPhaseActive(phase, 'live')} />
+          <CountCard label="Películas" value={counts.movies} active={isPhaseActive(phase, 'movies')} />
           <CountCard label="Series" value={counts.series} active={isPhaseActive(phase, 'series')} />
         </div>
 
         <p className="text-xs text-gray-400 text-center uppercase tracking-wide mb-6">
-          Phase: <span className="text-gray-200 font-medium">{phase}</span>
+          Fase: <span className="text-gray-200 font-medium">{phase}</span>
         </p>
 
         {isError && errorMessage ? (
@@ -92,17 +92,17 @@ export function ProgressOverlay({
         <div className="flex items-center justify-end gap-3">
           {isError && onRetry ? (
             <Button onClick={onRetry} variant="primary">
-              Retry
+              Reintentar
             </Button>
           ) : null}
           {(isError || isCancelled) && onCancel ? (
             <Button onClick={onCancel} variant="glass">
-              Close
+              Cerrar
             </Button>
           ) : null}
           {!isError && !isDone && !isCancelled && onCancel ? (
             <Button onClick={onCancel} variant="glass">
-              Cancel
+              Cancelar
             </Button>
           ) : null}
         </div>

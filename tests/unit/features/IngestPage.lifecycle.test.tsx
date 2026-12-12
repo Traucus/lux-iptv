@@ -81,23 +81,23 @@ describe('IngestPage lifecycle', () => {
     render(<IngestPage />, { wrapper });
     fireEvent.change(document.getElementById('cf-url') as HTMLInputElement, { target: { value: 'https://example.com/p.m3u' } });
     fireEvent.change(document.getElementById('cf-listname') as HTMLInputElement, { target: { value: 'L' } });
-    fireEvent.click(screen.getByRole('button', { name: /Start Ingestion/i }));
-    await waitFor(() => expect(screen.getByRole('dialog', { name: /Ingestion progress/i })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /Cargar lista/i }));
+    await waitFor(() => expect(screen.getByRole('dialog', { name: /Progreso de la carga/i })).toBeTruthy());
   }
 
   it('keeps processing copy while running and shows cancelled instead of complete', async () => {
     const { wrapper } = setup();
     await startM3u(wrapper);
-    expect(screen.getByText('Processing IPTV Playlist…')).toBeTruthy();
-    expect(screen.queryByText('Ingestion Complete!')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByText('Procesando la lista IPTV…')).toBeTruthy();
+    expect(screen.queryByText('¡Lista cargada!')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
     await waitFor(() => expect(mockApi.ingest.cancel).toHaveBeenCalledWith({ jobId: 'job-life' }));
-    expect(screen.getByRole('dialog', { name: /Ingestion progress/i })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: /Progreso de la carga/i })).toBeTruthy();
     act(() => {
       progressListeners.current[0]?.({ phase: 'CANCELLED', live: 1, movies: 0, series: 0, radio: 0, total: 1 });
     });
-    expect(screen.getByText('Ingestion Cancelled')).toBeTruthy();
-    expect(screen.queryByText('Ingestion Complete!')).toBeNull();
+    expect(screen.getByText('Carga cancelada')).toBeTruthy();
+    expect(screen.queryByText('¡Lista cargada!')).toBeNull();
   });
 
   it('shows failure, retry, and a close action', async () => {
@@ -108,11 +108,11 @@ describe('IngestPage lifecycle', () => {
         phase: 'ERROR', live: 0, movies: 0, series: 0, radio: 0, total: 0, message: 'Provider refused the connection',
       });
     });
-    expect(screen.getByText('Ingestion Failed')).toBeTruthy();
+    expect(screen.getByText('Error al cargar la lista')).toBeTruthy();
     expect(screen.getByText('Provider refused the connection')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(screen.queryByRole('dialog', { name: /Ingestion progress/i })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(screen.queryByRole('dialog', { name: /Progreso de la carga/i })).toBeNull();
   });
 
   it('resubmits the same source on retry and does not treat the failure as success', async () => {
@@ -130,7 +130,7 @@ describe('IngestPage lifecycle', () => {
       });
     });
     mockApi.ingest.start.mockImplementationOnce(() => new Promise(() => undefined));
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
     await waitFor(() => {
       expect(mockApi.ingest.start).toHaveBeenCalledTimes(2);
     });
@@ -141,9 +141,9 @@ describe('IngestPage lifecycle', () => {
         listName: 'L',
       }),
     );
-    expect(screen.queryByRole('dialog', { name: /Ingestion progress/i })).toBeNull();
-    expect(screen.queryByText('Ingestion Failed')).toBeNull();
-    expect(screen.queryByText('Ingestion Complete!')).toBeNull();
+    expect(screen.queryByRole('dialog', { name: /Progreso de la carga/i })).toBeNull();
+    expect(screen.queryByText('Error al cargar la lista')).toBeNull();
+    expect(screen.queryByText('¡Lista cargada!')).toBeNull();
     expect(mockApi.config.saveCredentials).not.toHaveBeenCalled();
   });
 
@@ -164,9 +164,9 @@ describe('IngestPage lifecycle', () => {
     fireEvent.change(document.getElementById('cf-listname') as HTMLInputElement, {
       target: { value: 'Home' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /Start Ingestion/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Cargar lista/i }));
     await waitFor(() => {
-      expect(screen.getByRole('dialog', { name: /Ingestion progress/i })).toBeTruthy();
+      expect(screen.getByRole('dialog', { name: /Progreso de la carga/i })).toBeTruthy();
     });
     act(() => {
       progressListeners.current[0]?.({
@@ -180,7 +180,7 @@ describe('IngestPage lifecycle', () => {
       });
     });
     mockApi.ingest.start.mockImplementationOnce(() => new Promise(() => undefined));
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
     await waitFor(() => {
       expect(mockApi.ingest.start).toHaveBeenCalledTimes(2);
     });
@@ -195,8 +195,8 @@ describe('IngestPage lifecycle', () => {
         },
       }),
     );
-    expect(screen.queryByText('Ingestion Complete!')).toBeNull();
-    expect(screen.queryByText('Ingestion Failed')).toBeNull();
+    expect(screen.queryByText('¡Lista cargada!')).toBeNull();
+    expect(screen.queryByText('Error al cargar la lista')).toBeNull();
     expect(mockApi.config.saveCredentials).not.toHaveBeenCalled();
   });
 

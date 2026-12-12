@@ -14,7 +14,7 @@ export function EpisodeGrid({ episodes, onSelectEpisode, className = '' }: Episo
   if (episodes.length === 0) {
     return (
       <div className={`text-sm text-gray-400 ${className}`} aria-live="polite">
-        No episodes available.
+        No hay episodios disponibles.
       </div>
     );
   }

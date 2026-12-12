@@ -61,6 +61,8 @@ export interface XtreamVodStream {
   container_extension: string;
   custom_sid: string;
   direct_source: string;
+  /** Some panels report the release year here. */
+  year?: string | number | null;
   user_agent?: unknown;
   referer?: unknown;
 }
@@ -82,6 +84,9 @@ export interface XtreamSeries {
   episode_run_time: string;
   category_id: string;
   category_ids: number[];
+  /** Unix seconds of the last change; used as the provider date for series. */
+  last_modified?: string | number | null;
+  year?: string | number | null;
 }
 
 export type HonestStreamUrlInput = {

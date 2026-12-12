@@ -4,7 +4,7 @@ import type { IngestSource } from '../../../shared/types/ipc';
 
 const SOURCE_LABEL: Record<IngestSource, string> = {
   xtream: 'Xtream Codes API',
-  m3u: 'M3U Playlist URL',
+  m3u: 'Lista M3U (URL)',
 };
 
 export interface SourceVaultCardProps {
@@ -23,7 +23,7 @@ export function SourceVaultCard({ listName, source, host, onReplace }: SourceVau
         {host ? <p className="text-gray-300 text-sm">{host}</p> : null}
       </div>
       <Button type="button" variant="glass" onClick={onReplace}>
-        Replace source
+        Reemplazar fuente
       </Button>
     </div>
   );

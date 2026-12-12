@@ -25,27 +25,28 @@ export interface CredentialsFormProps {
 }
 
 const URL_PATTERN = /^https?:\/\/.+/i;
+const URL_ERROR = 'La URL tiene que empezar con http:// o https://';
 
 export function validateCredentials(value: CredentialsFormValue): { [field: string]: string } {
   const errors: { [field: string]: string } = {};
 
   if (!value.listName.trim()) {
-    errors.listName = 'List name is required';
+    errors.listName = 'El nombre de la lista es obligatorio';
   }
 
   if (value.source === 'xtream') {
     if (!value.server || !URL_PATTERN.test(value.server)) {
-      errors.server = 'URL must start with http:// or https://';
+      errors.server = URL_ERROR;
     }
     if (!value.username?.trim()) {
-      errors.username = 'Username is required';
+      errors.username = 'El usuario es obligatorio';
     }
     if (!value.password) {
-      errors.password = 'Password is required';
+      errors.password = 'La contraseña es obligatoria';
     }
   } else if (value.source === 'm3u') {
     if (!value.url || !URL_PATTERN.test(value.url)) {
-      errors.url = 'URL must start with http:// or https://';
+      errors.url = URL_ERROR;
     }
   }
 
@@ -93,7 +94,7 @@ export function CredentialsForm({
       aria-labelledby="credentials-form-title"
       className={`flex flex-col gap-6 w-full max-w-xl ${className}`}
     >
-      <h2 id="credentials-form-title" className="sr-only">Credentials</h2>
+      <h2 id="credentials-form-title" className="sr-only">Datos de la fuente</h2>
 
       <CredentialFormTabs active={source} onChange={onSourceChange} />
 
@@ -101,7 +102,7 @@ export function CredentialsForm({
         <div className="flex flex-col gap-4">
           <TextField
             id="cf-server"
-            label="Server URL"
+            label="URL del servidor"
             value={value.server ?? ''}
             onChange={(v) => {
               onChange({ ...value, server: v });
@@ -115,7 +116,7 @@ export function CredentialsForm({
           />
           <TextField
             id="cf-username"
-            label="Username"
+            label="Usuario"
             value={value.username ?? ''}
             onChange={(v) => {
               onChange({ ...value, username: v });
@@ -128,7 +129,9 @@ export function CredentialsForm({
           />
           <PasswordField
             id="cf-password"
-            label="Password"
+            label="Contraseña"
+            showLabel="Mostrar contraseña"
+            hideLabel="Ocultar contraseña"
             value={value.password ?? ''}
             onChange={(v) => {
               onChange({ ...value, password: v });
@@ -147,7 +150,7 @@ export function CredentialsForm({
         <div className="flex flex-col gap-4">
           <TextField
             id="cf-url"
-            label="M3U Playlist URL"
+            label="URL de la lista M3U"
             value={value.url ?? ''}
             onChange={(v) => {
               onChange({ ...value, url: v });
@@ -159,7 +162,7 @@ export function CredentialsForm({
             error={showError('url')}
           />
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-gray-200">Or load local file</label>
+            <label className="text-sm font-medium text-gray-200">O carga un archivo local</label>
             <div className="flex gap-2 items-center">
               <Input
                 value={localFile}
@@ -178,23 +181,23 @@ export function CredentialsForm({
                   onChange({ ...value, url: 'file:///mocked/playlist.m3u' });
                 }}
               >
-                Browse
+                Examinar
               </Button>
             </div>
-            <p className="text-xs text-gray-500">File must be inside the userData directory.</p>
+            <p className="text-xs text-gray-500">El archivo tiene que estar dentro de la carpeta de datos de la app.</p>
           </div>
         </div>
       ) : null}
 
       <TextField
         id="cf-listname"
-        label="List Name"
+        label="Nombre de la lista"
         value={value.listName}
         onChange={(v) => {
           onChange({ ...value, listName: v });
           setTouched((t) => ({ ...t, listName: true }));
         }}
-        placeholder="My IPTV"
+        placeholder="Mi IPTV"
         required
         error={showError('listName')}
       />
@@ -207,7 +210,7 @@ export function CredentialsForm({
           disabled={hasErrors && Object.values(touched).some(Boolean)}
           loading={submitting}
         >
-          Start Ingestion
+          Cargar lista
         </Button>
       </div>
     </form>

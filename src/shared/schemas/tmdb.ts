@@ -5,3 +5,15 @@ export const TmdbKeyInputSchema = z.object({
 });
 
 export type TmdbKeyInputParsed = z.infer<typeof TmdbKeyInputSchema>;
+
+export const TmdbDetailsInputSchema = z.object({
+  type: z.enum(['movie', 'series']),
+  id: z.number().int().positive(),
+});
+
+export type TmdbDetailsInputParsed = z.infer<typeof TmdbDetailsInputSchema>;
+
+/** A YouTube video id: exactly 11 characters from [A-Za-z0-9_-]. */
+export const OpenTrailerInputSchema = z.object({
+  key: z.string().regex(/^[A-Za-z0-9_-]{11}$/),
+});

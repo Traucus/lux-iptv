@@ -1,6 +1,17 @@
 import { sqliteTable, integer, text, uniqueIndex, index } from 'drizzle-orm/sqlite-core';
 import { sql } from 'drizzle-orm';
 
+/** Migration 0005: provider date, title year, quality tag, search name and derived flag. */
+function navigationColumns() {
+  return {
+    providerAddedAt: integer('provider_added_at'),
+    titleYear: integer('title_year'),
+    quality: text('quality'),
+    searchName: text('search_name'),
+    derived: integer('derived').notNull().default(0),
+  };
+}
+
 // ─── live_channels ────────────────────────────────────────────────────────────
 export const liveChannels = sqliteTable(
   'live_channels',
@@ -23,6 +34,7 @@ export const liveChannels = sqliteTable(
     containerExtension: text('container_extension').notNull().default(''),
     directSource: text('direct_source').notNull().default(''),
     addedAt: integer('added_at').notNull(),
+    ...navigationColumns(),
   },
   (t) => ({
     byXtreamId: uniqueIndex('live_xtream_id_uq')
@@ -55,6 +67,7 @@ export const vodMovies = sqliteTable(
     directSource: text('direct_source').notNull().default(''),
     year: integer('year'),
     addedAt: integer('added_at').notNull(),
+    ...navigationColumns(),
   },
   (t) => ({
     byXtreamId: uniqueIndex('vod_xtream_id_uq')
@@ -87,6 +100,7 @@ export const series = sqliteTable(
     directSource: text('direct_source').notNull().default(''),
     year: integer('year'),
     addedAt: integer('added_at').notNull(),
+    ...navigationColumns(),
   },
   (t) => ({
     byXtreamId: uniqueIndex('series_xtream_id_uq')

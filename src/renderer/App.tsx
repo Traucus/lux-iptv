@@ -5,11 +5,12 @@ import { DashboardPage } from './features/dashboard/DashboardPage';
 import { LivePage } from './features/live/LivePage';
 import { MoviesPage } from './features/movies/MoviesPage';
 import { SeriesPage } from './features/series/SeriesPage';
+import { FavoritesPage } from './features/favorites/FavoritesPage';
 import { DetailPage } from './features/detail/DetailPage';
 import { PlayerPage } from './features/player/PlayerPage';
 import { IngestProgressHost } from './features/ingest/IngestProgressHost';
-import { EnrichmentHost } from './features/catalog/EnrichmentHost';
 import { EpgPage } from './features/epg/EpgPage';
+import { AppShell } from './features/shell/AppShell';
 
 /**
  * Application root component.
@@ -17,29 +18,34 @@ import { EpgPage } from './features/epg/EpgPage';
  * REQ-ROUTER-1: HashRouter (not BrowserRouter) so deep links resolve under
  * the `file://` protocol used by packaged Electron builds.
  *
- * Routes:
- *   /                  → DashboardPage (Screen 3)
- *   /ingest            → IngestPage (Screen 2)
- *   /live              → LivePage
+ * Every screen except the player lives inside the AppShell layout route
+ * (fixed sidebar, only the content scrolls):
+ *   /                  → DashboardPage (Inicio)
+ *   /live              → LivePage (En vivo; `?group=` is the category grid)
  *   /movies            → MoviesPage
  *   /series            → SeriesPage
- *   /content/:type/:id → DetailPage (Screen 4). Type is movie|series — never inferred from id.
+ *   /favorites         → FavoritesPage
+ *   /epg               → EpgPage (Guía)
+ *   /ingest            → IngestPage (Ajustes)
+ *   /content/:type/:id → DetailPage. Type is movie|series — never inferred from id.
+ * Outside the shell, full screen:
  *   /watch/:type/:id   → PlayerPage
- *   /epg               → EpgPage (Screen 9)
  */
 function App(): React.ReactElement {
   return (
     <HashRouter>
       <IngestProgressHost />
-      <EnrichmentHost />
       <Routes>
-        <Route path="/" element={<DashboardPage />} />
-        <Route path="/ingest" element={<IngestPage />} />
-        <Route path="/live" element={<LivePage />} />
-        <Route path="/movies" element={<MoviesPage />} />
-        <Route path="/series" element={<SeriesPage />} />
-        <Route path="/epg" element={<EpgPage />} />
-        <Route path="/content/:type/:id" element={<DetailPage />} />
+        <Route element={<AppShell />}>
+          <Route path="/" element={<DashboardPage />} />
+          <Route path="/ingest" element={<IngestPage />} />
+          <Route path="/live" element={<LivePage />} />
+          <Route path="/movies" element={<MoviesPage />} />
+          <Route path="/series" element={<SeriesPage />} />
+          <Route path="/favorites" element={<FavoritesPage />} />
+          <Route path="/epg" element={<EpgPage />} />
+          <Route path="/content/:type/:id" element={<DetailPage />} />
+        </Route>
         <Route path="/watch/:type/:id" element={<PlayerPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

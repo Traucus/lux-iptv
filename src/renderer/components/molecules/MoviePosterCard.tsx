@@ -32,7 +32,7 @@ export function MoviePosterCard({
     <Focusable
       onSelect={onSelect ? () => onSelect(movie) : undefined}
       className={`block w-44 flex-shrink-0 ${className}`}
-      aria-label={`Movie ${movie.name}${movie.year ? ` (${movie.year})` : ''}`}
+      aria-label={`Película ${movie.name}${movie.year ? ` (${movie.year})` : ''}`}
     >
       <div className="flex flex-col gap-2 p-2 rounded-xl bg-glass-light border border-white/10 hover:border-primary-500/40 transition-colors">
         <div className="relative aspect-[2/3] bg-surface-100 rounded-lg overflow-hidden">

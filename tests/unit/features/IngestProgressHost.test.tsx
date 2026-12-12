@@ -48,7 +48,7 @@ beforeEach(() => {
 describe('IngestProgressHost', () => {
   it('renders nothing until progress arrives', () => {
     renderHost();
-    expect(screen.queryByRole('dialog', { name: /ingestion progress/i })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: /progreso de la carga/i })).toBeNull();
   });
 
   it('does not stack a second overlay while the ingest page shows its own', () => {
@@ -66,9 +66,9 @@ describe('IngestProgressHost', () => {
         total: 1,
       });
     });
-    expect(screen.queryByRole('dialog', { name: /ingestion progress/i })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: /progreso de la carga/i })).toBeNull();
     act(() => release());
-    expect(screen.getByRole('dialog', { name: /ingestion progress/i })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: /progreso de la carga/i })).toBeTruthy();
   });
 
   it('does not let the DONE timer of one attempt clear the next one', () => {
@@ -81,7 +81,7 @@ describe('IngestProgressHost', () => {
       act(() => {
         vi.advanceTimersByTime(2500);
       });
-      expect(screen.getByText('Processing IPTV Playlist…')).toBeTruthy();
+      expect(screen.getByText('Procesando la lista IPTV…')).toBeTruthy();
     } finally {
       vi.useRealTimers();
     }
@@ -92,11 +92,11 @@ describe('IngestProgressHost', () => {
     try {
       renderHost();
       act(() => progressListeners[0]?.({ phase: 'DONE', live: 1, movies: 0, series: 0, radio: 0, total: 1 }));
-      expect(screen.getByText('Ingestion Complete!')).toBeTruthy();
+      expect(screen.getByText('¡Lista cargada!')).toBeTruthy();
       act(() => {
         vi.advanceTimersByTime(2000);
       });
-      expect(screen.queryByRole('dialog', { name: /ingestion progress/i })).toBeNull();
+      expect(screen.queryByRole('dialog', { name: /progreso de la carga/i })).toBeNull();
     } finally {
       vi.useRealTimers();
     }
@@ -114,12 +114,12 @@ describe('IngestProgressHost', () => {
         total: 35,
       });
     });
-    expect(screen.getByRole('dialog', { name: /ingestion progress/i })).toBeTruthy();
-    expect(screen.getByText('Processing IPTV Playlist…')).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: /progreso de la carga/i })).toBeTruthy();
+    expect(screen.getByText('Procesando la lista IPTV…')).toBeTruthy();
     expect(screen.getByText('10')).toBeTruthy();
     expect(screen.getByText('20')).toBeTruthy();
     expect(screen.getByText('5')).toBeTruthy();
-    expect(screen.queryByText('Ingestion Complete!')).toBeNull();
+    expect(screen.queryByText('¡Lista cargada!')).toBeNull();
   });
 
   it('shows failure with a close action and does not stay blocked', () => {
@@ -135,10 +135,10 @@ describe('IngestProgressHost', () => {
         message: 'Catalog write failed',
       });
     });
-    expect(screen.getByText('Ingestion Failed')).toBeTruthy();
+    expect(screen.getByText('Error al cargar la lista')).toBeTruthy();
     expect(screen.getByText('Catalog write failed')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(screen.queryByRole('dialog', { name: /ingestion progress/i })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(screen.queryByRole('dialog', { name: /progreso de la carga/i })).toBeNull();
   });
 
   it('shows cancelled copy and never success', () => {
@@ -153,10 +153,10 @@ describe('IngestProgressHost', () => {
         total: 2,
       });
     });
-    expect(screen.getByText('Ingestion Cancelled')).toBeTruthy();
-    expect(screen.queryByText('Ingestion Complete!')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy();
+    expect(screen.getByText('Carga cancelada')).toBeTruthy();
+    expect(screen.queryByText('¡Lista cargada!')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Cancelar' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Cerrar' })).toBeTruthy();
   });
 
   it('cancels a running attempt by jobId and waits for CANCELLED', () => {
@@ -172,14 +172,14 @@ describe('IngestProgressHost', () => {
         total: 4,
       });
     });
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Cerrar' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
     expect(mockApi.ingest.cancel).toHaveBeenCalledWith({ jobId: 'job-refresh' });
-    expect(screen.getByRole('dialog', { name: /ingestion progress/i })).toBeTruthy();
-    expect(screen.getByText('Processing IPTV Playlist…')).toBeTruthy();
-    expect(screen.queryByText('Ingestion Complete!')).toBeNull();
-    expect(screen.queryByText('Ingestion Cancelled')).toBeNull();
+    expect(screen.getByRole('dialog', { name: /progreso de la carga/i })).toBeTruthy();
+    expect(screen.getByText('Procesando la lista IPTV…')).toBeTruthy();
+    expect(screen.queryByText('¡Lista cargada!')).toBeNull();
+    expect(screen.queryByText('Carga cancelada')).toBeNull();
 
     act(() => {
       progressListeners[0]?.({
@@ -192,11 +192,11 @@ describe('IngestProgressHost', () => {
         total: 4,
       });
     });
-    expect(screen.getByText('Ingestion Cancelled')).toBeTruthy();
-    expect(screen.queryByText('Ingestion Complete!')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(screen.queryByRole('dialog', { name: /ingestion progress/i })).toBeNull();
+    expect(screen.getByText('Carga cancelada')).toBeTruthy();
+    expect(screen.queryByText('¡Lista cargada!')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Cancelar' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(screen.queryByRole('dialog', { name: /progreso de la carga/i })).toBeNull();
     expect(mockApi.ingest.cancel).toHaveBeenCalledTimes(1);
   });
 
@@ -212,8 +212,8 @@ describe('IngestProgressHost', () => {
         total: 2,
       });
     });
-    expect(screen.getByRole('dialog', { name: /ingestion progress/i })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+    expect(screen.getByRole('dialog', { name: /progreso de la carga/i })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Cancelar' })).toBeNull();
     expect(mockApi.ingest.cancel).not.toHaveBeenCalled();
   });
 
@@ -230,9 +230,9 @@ describe('IngestProgressHost', () => {
         total: 1,
       });
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
     expect(mockApi.ingest.cancel).toHaveBeenCalledWith({ jobId: 'job-err' });
-    expect(screen.getByRole('dialog', { name: /ingestion progress/i })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: /progreso de la carga/i })).toBeTruthy();
     act(() => {
       progressListeners[0]?.({
         phase: 'ERROR',
@@ -245,10 +245,10 @@ describe('IngestProgressHost', () => {
         message: 'Cancel failed',
       });
     });
-    expect(screen.getByText('Ingestion Failed')).toBeTruthy();
+    expect(screen.getByText('Error al cargar la lista')).toBeTruthy();
     expect(screen.getByText('Cancel failed')).toBeTruthy();
-    expect(screen.queryByText('Ingestion Complete!')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+    expect(screen.queryByText('¡Lista cargada!')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Cerrar' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Cancelar' })).toBeNull();
   });
 });

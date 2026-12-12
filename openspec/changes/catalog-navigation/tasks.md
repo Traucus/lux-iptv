@@ -10,56 +10,58 @@
 
 ## 1. Datos del catálogo (main)
 
-- [ ] 1.1 Tests que fallan: migración `0005`, fechas de Xtream, año y calidad, orden por fecha, guardado tras migrar
-- [ ] 1.2 Migración `0005` con su down; cálculo al arrancar de las filas previas
-- [ ] 1.3 Ingesta: fecha del proveedor, año y calidad
-- [ ] 1.4 `catalog:list` con orden, año, calidad y género; `catalog:facets`
+Implementado el 2026-12-11 en dos mitades paralelas (main e interfaz) sobre contratos compartidos escritos antes. Los tests se escribieron junto con el código, no siempre antes.
+
+- [x] 1.1 Tests: migración `0005`, fechas de Xtream, año y calidad, orden por fecha, guardado tras migrar
+- [x] 1.2 Migración `0005` con su down; cálculo al arrancar de las filas previas
+- [x] 1.3 Ingesta: fecha del proveedor, año y calidad (también llena `year` con el año de Xtream)
+- [x] 1.4 `catalog:list` con orden, año, calidad y género; `catalog:facets`
 
 ## 2. Biblioteca y favoritos (main)
 
-- [ ] 2.1 Tests que fallan: `library.db`, guardado, favoritos que sobreviven al refresh
-- [ ] 2.2 `library.db` y `favorites:*` con Zod, preload y `api.ts`
+- [x] 2.1 Tests: `library.db`, guardado, favoritos que sobreviven al refresh
+- [x] 2.2 `library.db` y `favorites:*` con Zod, preload y `api.ts`
 
 ## 3. TMDB en main
 
-- [ ] 3.1 Tests que fallan: corpus de nombres, coincidencia, 429, sin red, 401, idioma, caché
-- [ ] 3.2 Preprocesador, cliente, coincidencia, cola y caché en main
-- [ ] 3.3 Enriquecimiento en las lecturas del catálogo; pasada de fondo
-- [ ] 3.4 `tmdb:details` y `app:openTrailer`; quitar `tmdb:getKey`
-- [ ] 3.5 Borrar el enriquecimiento del renderer (worker, controlador, cliente, preprocesador, IndexedDB de enriquecimiento) y sus tests
+- [x] 3.1 Tests: corpus de 33 nombres, coincidencia, 429, sin red, 401, idioma, caché
+- [x] 3.2 Preprocesador, cliente, coincidencia (umbral 0,8 justificado por el corpus), cola y caché en main
+- [x] 3.3 Enriquecimiento en las lecturas del catálogo; pasada de fondo 10 s después de arrancar y tras cada ingesta
+- [x] 3.4 `tmdb:details` y `app:openTrailer`; quitado `tmdb:getKey`
+- [x] 3.5 Borrado el enriquecimiento del renderer y sus tests; también `services/queue.ts`, que solo usaba el worker
 
 ## 4. Marco y filas
 
-- [ ] 4.1 Tests que fallan: menú fijo, ficha con menú, filas sin barra
-- [ ] 4.2 `AppShell` como ruta de diseño; las páginas dejan de armar su `Sidebar`
-- [ ] 4.3 Menú en español, icono de Series y entrada Favoritos
-- [ ] 4.4 Un solo componente de fila con flechas
+- [x] 4.1 Tests: menú fijo (estructura en siete rutas), ficha con menú, filas sin barra
+- [x] 4.2 `AppShell` como ruta de diseño; las páginas dejan de armar su `Sidebar`
+- [x] 4.3 Menú en español, icono de Series y entrada Favoritos
+- [x] 4.4 Un solo componente de fila con flechas (`CategoryRow`); se borra `ContentCarousel` y se corrige la tarjeta de canal superpuesta
 
 ## 5. Inicio
 
-- [ ] 5.1 Tests que fallan: banner rotativo, mezcla de tipos, filas nuevas
-- [ ] 5.2 Banner y filas
+- [x] 5.1 Tests: banner rotativo con temporizadores falsos, pausa, mezcla de tipos
+- [x] 5.2 Banner y filas
 
 ## 6. Secciones
 
-- [ ] 6.1 Tests que fallan: búsqueda en main, categoría, año, calidad, género, limpiar
-- [ ] 6.2 Barra de herramientas, lista de categorías y grilla paginada
-- [ ] 6.3 Agrupación de calidades de canales
+- [x] 6.1 Tests: búsqueda en main, categoría, filtros, "Ver todo", cargar más, limpiar
+- [x] 6.2 Barra de herramientas, lista de categorías y grilla paginada; el estado vive en la URL. Un orden distinto de A–Z también pasa a la grilla
+- [x] 6.3 Agrupación de calidades de canales
 
 ## 7. Favoritos y fichas
 
-- [ ] 7.1 Tests que fallan: alternar, pantalla, ficha con reparto y tráiler
-- [ ] 7.2 Botones de favoritos y pantalla Favoritos
-- [ ] 7.3 Fichas dentro del marco, con datos de TMDB y sin textos repetidos
+- [x] 7.1 Tests: alternar, pantalla, ficha con reparto y tráiler
+- [x] 7.2 Botones de favoritos y pantalla Favoritos
+- [x] 7.3 Fichas dentro del marco, con datos de TMDB y sin textos repetidos
 
 ## 8. Idioma
 
-- [ ] 8.1 Textos fuera del reproductor en español; Ajustes con cambiar y borrar la clave y la atribución
+- [x] 8.1 Textos fuera del reproductor en español (tuteo); Ajustes con cambiar y borrar la clave y la atribución. Pendiente: los textos de los E2E de Playwright, que no forman parte del gate
 
 ## 9. Cierre
 
-- [ ] 9.1 typecheck, lint, test y cobertura
-- [ ] 9.2 Revisión independiente
+- [x] 9.1 typecheck sin errores; lint 0 errores (18 advertencias, `no-console`); 108 archivos y 1157 tests; cobertura 91,36 / 87,17 / 87,52 / 91,36 (base `2e8af14`: 83,21 / 85,35 / 79,48)
+- [x] 9.2 Revisión independiente, una pasada: sin bloqueantes ni altos; 5 medios ("Ungrouped" en inglés y su "Ver todo" vacío; títulos pendientes para siempre con clave ilegible y sondeo sin fin; `pendingTmdb` que nunca llega a 0; series repetidas por episodio en grillas, banner y recientes; `library.db` dañada que impedía arrancar) y 9 bajos (Retry-After tras la espera de fondo; detalle fuera de la cola; reintento sin año que filtraba por año; escritura cada 2 s; filtro por género; búsqueda con tildes; banner sin imagen; scroll entre pantallas; total de "Ver todo" en canales). Corregidos todos (el del filtro por género no hacía falta); búsqueda sin tildes con la columna `search_name` en `0005`. Sin segunda pasada
 - [ ] 9.3 Commit, `ci-local.sh`, `ci-windows.sh`, instalador
 - [ ] 9.4 Prueba de la persona: actualizar la lista; menú fijo al bajar en todas las pantallas y en la ficha; banner que rota entre lo último agregado; filas de Inicio con flechas; buscar, ordenar y filtrar (año, calidad, género) en las secciones; lista de categorías; canal con varias calidades en una tarjeta; favoritos tras reiniciar y actualizar; fichas con fondo, sinopsis en español, reparto y tráiler; todo en español
 - [ ] 9.5 Retomar la prueba de C04 (tasks 7.4 de `player-video-surface`)

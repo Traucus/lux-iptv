@@ -250,6 +250,45 @@ describe('ingest-orchestrator', () => {
     });
   });
 
+  describe('lifecycle listener (TMDB pause)', () => {
+    it('is told when an ingest starts and when it finishes, whatever the outcome', () => {
+      const listener = { onIngestStarted: vi.fn(), onIngestFinished: vi.fn() };
+      orchestrator.setLifecycleListener(listener);
+      const first = orchestrator.start({ source: 'm3u', url: 'https://example.com/a.m3u', listName: 'T' });
+      expect(listener.onIngestStarted).toHaveBeenCalledTimes(1);
+      workerInstances[0]?.emit('message', {
+        type: 'DONE',
+        jobId: first.jobId,
+        counts: { live: 0, movies: 0, series: 0, radio: 0, total: 0 },
+        durationMs: 1,
+      });
+      expect(listener.onIngestFinished).toHaveBeenLastCalledWith('done');
+
+      const second = new IngestOrchestrator(mockMainWindow as unknown as Electron.BrowserWindow);
+      second.setLifecycleListener(listener);
+      const { jobId } = second.start({ source: 'm3u', url: 'https://example.com/b.m3u', listName: 'T' });
+      workerInstances[1]?.emit('message', {
+        type: 'ERROR',
+        jobId,
+        code: 'CONNECTION_ERROR',
+        message: 'x',
+        retryable: true,
+      });
+      expect(listener.onIngestFinished).toHaveBeenLastCalledWith('error');
+    });
+
+    it('a throwing listener does not break the ingest', () => {
+      orchestrator.setLifecycleListener({
+        onIngestStarted: () => {
+          throw new Error('boom');
+        },
+        onIngestFinished: vi.fn(),
+      });
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      expect(() => orchestrator.start({ source: 'm3u', url: 'https://example.com/a.m3u', listName: 'T' })).not.toThrow();
+    });
+  });
+
   describe('getProgress', () => {
     it('returns current progress for active job', () => {
       const { jobId } = orchestrator.start({

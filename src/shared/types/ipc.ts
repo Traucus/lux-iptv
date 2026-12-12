@@ -1,3 +1,5 @@
+import type { QualityTag } from '../catalog-naming.js';
+
 // ─── Episode (series detail payload) ──────────────────────────────────────────
 export type Episode = {
   id: number;
@@ -81,17 +83,39 @@ export type IngestProgress = {
 // ─── Catalog ──────────────────────────────────────────────────────────────────
 export type CatalogType = 'live' | 'movie' | 'series' | 'episode';
 
+/** recent: provider added date desc, then import order desc. year: desc. */
+export type CatalogSort = 'recent' | 'name' | 'year';
+
 export type CatalogListInput = {
   type: CatalogType;
   limit?: number;
   offset?: number;
   search?: string;
   groupTitle?: string;
+  sort?: CatalogSort;
+  year?: number;
+  quality?: QualityTag;
+  /** TMDB genre id (movies and series only). */
+  genreId?: number;
 };
 
+/** Items always carry TMDB fields; live channels come back as not_found. */
 export type CatalogListOutput = {
-  items: CatalogItem[];
+  items: EnrichedCatalogItem[];
   total: number;
+};
+
+export type CatalogFacetsInput = { type: 'live' | 'movie' | 'series'; groupTitle?: string };
+
+export type CatalogFacetsOutput = {
+  /** Distinct `title_year` values, newest first. */
+  years: number[];
+  /** Distinct quality tags present, in QUALITY_ORDER. */
+  qualities: QualityTag[];
+  /** Spanish TMDB genres present among enriched items. Empty for live. */
+  genres: Array<{ id: number; name: string }>;
+  /** Items of the section (or category) that have no TMDB result yet. */
+  pendingTmdb: number;
 };
 
 export type CatalogGroupedInput = {
@@ -99,11 +123,48 @@ export type CatalogGroupedInput = {
   limit?: number;
 };
 
+// ─── Favorites ────────────────────────────────────────────────────────────────
+export type FavoriteContentType = 'live' | 'movie' | 'series';
+
+export type FavoriteKey = { contentType: FavoriteContentType; name: string };
+
+export type FavoriteEntry = FavoriteKey & {
+  addedAt: number;
+  /** Current catalog row with that type and name, or null when unavailable. */
+  item: EnrichedCatalogItem | null;
+};
+
+export type FavoritesListOutput = { items: FavoriteEntry[] };
+
+// ─── TMDB details (detail page) ───────────────────────────────────────────────
+export type TmdbCastMember = { name: string; character: string | null; profileUrl: string | null };
+
+export type TmdbDetails = {
+  status: CatalogEnrichmentStatus;
+  tmdbId: number | null;
+  title: string | null;
+  overview: string | null;
+  posterUrl: string | null;
+  backdropUrl: string | null;
+  genres: string[];
+  /** Minutes: movie runtime or typical episode run time. */
+  runtime: number | null;
+  voteAverage: number | null;
+  year: number | null;
+  cast: TmdbCastMember[];
+  /** YouTube video id, 11 characters. */
+  trailerKey: string | null;
+};
+
+export type TmdbDetailsInput = { type: 'movie' | 'series'; id: number };
+
+export type OpenTrailerInput = { key: string };
+
 export type CatalogGroupedOutput = {
   groups: Array<{
     title: string;
     count: number;
-    items: CatalogItem[];
+    items: EnrichedCatalogItem[];
   }>;
 };
 
@@ -131,6 +192,12 @@ export type CatalogItem = {
    * libmpv in `player:play`.
    */
   httpHeaders: Record<string, string>;
+  /** Provider "added" date in Unix seconds; null for M3U or unknown. */
+  providerAddedAt?: number | null;
+  /** Provider year or year written in the name. */
+  titleYear?: number | null;
+  /** Quality tag written in the name. */
+  quality?: QualityTag | null;
 };
 
 export type SeriesDetail = {
@@ -155,7 +222,6 @@ export type EnrichmentStatus = {
 // ─── TMDB ─────────────────────────────────────────────────────────────────────
 export type TmdbKeyInput = { key: string };
 export type TmdbKeyOutput = { valid: boolean };
-export type TmdbKeyPlainOutput = { key: string } | null;
 
 export type EpgNowNextInput = { channelIds: number[] };
 export type EpgProgrammeSummary = { title: string; startAt?: number; endAt?: number };
@@ -185,8 +251,17 @@ export interface LuxAPI {
   // TMDB
   'tmdb:setKey': (input: TmdbKeyInput) => Promise<IpcResult<TmdbKeyOutput>>;
   'tmdb:hasKey': () => Promise<IpcResult<boolean>>;
-  'tmdb:getKey': () => Promise<IpcResult<TmdbKeyPlainOutput>>;
   'tmdb:clearKey': () => Promise<IpcResult<void>>;
+  'tmdb:details': (input: TmdbDetailsInput) => Promise<IpcResult<TmdbDetails>>;
+
+  // Catalog facets and favorites
+  'catalog:facets': (input: CatalogFacetsInput) => Promise<IpcResult<CatalogFacetsOutput>>;
+  'favorites:list': () => Promise<IpcResult<FavoritesListOutput>>;
+  'favorites:toggle': (input: FavoriteKey) => Promise<IpcResult<{ favorite: boolean }>>;
+  'favorites:has': (input: FavoriteKey) => Promise<IpcResult<boolean>>;
+
+  // App
+  'app:openTrailer': (input: OpenTrailerInput) => Promise<IpcResult<true>>;
 
   // EPG
   'epg:nowNext': (input: EpgNowNextInput) => Promise<IpcResult<EpgNowNextOutput>>;

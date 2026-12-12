@@ -28,7 +28,7 @@ export function EpisodeCard({ episode, onSelect, className = '' }: EpisodeCardPr
     <Focusable
       onSelect={onSelect ? () => onSelect(episode) : undefined}
       className={`block ${className}`}
-      aria-label={`Episode ${episode.episode}: ${episode.name}`}
+      aria-label={`Episodio ${episode.episode}: ${episode.name}`}
     >
       <div className="flex gap-3 p-2 rounded-xl bg-glass-light border border-white/10 hover:border-primary-500/40 transition-colors">
         <div className="relative w-32 h-20 flex-shrink-0 bg-surface-100 rounded-md overflow-hidden">

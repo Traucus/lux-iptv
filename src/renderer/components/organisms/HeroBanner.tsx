@@ -23,7 +23,7 @@ export function HeroBanner({
   return (
     <section
       className={`relative w-full h-[45vh] min-h-[360px] overflow-hidden rounded-2xl ${className}`}
-      aria-label={`Featured: ${data.title}`}
+      aria-label={`Destacado: ${data.title}`}
     >
       {backdropUrl ? (
         <img

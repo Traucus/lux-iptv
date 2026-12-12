@@ -30,7 +30,7 @@ const mockApi = vi.hoisted(() => ({
     onProgress: vi.fn(() => () => undefined),
   },
   enrichment: { getStatus: vi.fn() },
-  tmdb: { setKey: vi.fn(), hasKey: vi.fn().mockResolvedValue({ data: true }), getKey: vi.fn(), clearKey: vi.fn() },
+  tmdb: { setKey: vi.fn(), hasKey: vi.fn().mockResolvedValue({ data: true }), clearKey: vi.fn() },
   epg: { nowNext: vi.fn() },
   config: {
     saveCredentials: vi.fn(),
@@ -105,8 +105,9 @@ describe('EpgPage FA-11', () => {
     await waitFor(() => {
       expect(screen.getByTestId('epg-now-next-list')).toBeTruthy();
       expect(screen.getByText('News at 9')).toBeTruthy();
-      expect(screen.getByText(/Next: Weather/)).toBeTruthy();
+      expect(screen.getByText(/A continuación: Weather/)).toBeTruthy();
     });
+    expect(screen.getByRole('heading', { name: 'Guía' })).toBeTruthy();
     fireEvent.click(screen.getByTestId('epg-row-3'));
     expect(screen.getByTestId('location-pathname').textContent).toBe('/watch/live/3');
   });

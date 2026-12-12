@@ -87,6 +87,16 @@
 }
 
 @layer utilities {
+  /* Horizontal rows scroll with arrows, never with a visible scrollbar. */
+  .scrollbar-none {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+
   /* Animation utilities */
   .animate-delay-100 {
     animation-delay: 100ms;

@@ -38,13 +38,13 @@ export function HeroMetadata({ data, onPlay, onMoreInfo, className = '' }: HeroM
       ) : null}
       <div className="flex items-center gap-3">
         {onPlay ? (
-          <Button onClick={onPlay} size="lg" variant="primary" aria-label={`Play ${data.title}`}>
-            ▶ Play
+          <Button onClick={onPlay} size="lg" variant="primary" aria-label={`Reproducir ${data.title}`}>
+            ▶ Reproducir
           </Button>
         ) : null}
         {onMoreInfo ? (
-          <Button onClick={onMoreInfo} size="lg" variant="glass" aria-label={`More info about ${data.title}`}>
-            More Info
+          <Button onClick={onMoreInfo} size="lg" variant="glass" aria-label={`Más información sobre ${data.title}`}>
+            Más información
           </Button>
         ) : null}
       </div>

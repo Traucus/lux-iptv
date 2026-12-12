@@ -14,8 +14,16 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import App from '../../src/renderer/App';
 
 vi.mock('react-tv-space-navigation', () => ({
-  SpatialNavigationFocusableView: ({ children, ...rest }: { children: React.ReactNode }) =>
-    React.createElement('div', rest, children),
+  SpatialNavigationFocusableView: ({
+    children,
+    onSelect,
+    viewProps: _viewProps,
+    ...rest
+  }: {
+    children: React.ReactNode;
+    onSelect?: () => void;
+    viewProps?: unknown;
+  }) => React.createElement('div', { ...rest, onClick: onSelect }, children),
   SpatialNavigationRoot: ({ children }: { children: React.ReactNode }) =>
     React.createElement(React.Fragment, null, children),
   SpatialNavigationNode: ({ children }: { children: React.ReactNode }) =>
@@ -30,10 +38,24 @@ const mockApi = vi.hoisted(() => ({
     getById: vi.fn().mockResolvedValue({
       data: { id: 42, name: 'Movie', url: 'https://origin.example/stream.m3u8', groupTitle: null, cover: null, year: 2020, contentType: 'movie', mediaFormat: 'hls', httpHeaders: {} },
     }),
+    groups: vi.fn().mockResolvedValue({ data: [] }),
+    grouped: vi.fn().mockResolvedValue({ data: { groups: [] } }),
+    facets: vi.fn().mockResolvedValue({ data: { years: [], qualities: [], genres: [], pendingTmdb: 0 } }),
   },
+  favorites: {
+    list: vi.fn().mockResolvedValue({ data: { items: [] } }),
+    has: vi.fn().mockResolvedValue({ data: false }),
+    toggle: vi.fn(),
+  },
+  app: { openTrailer: vi.fn() },
   ingest: { start: vi.fn(), refresh: vi.fn(), cancel: vi.fn(), getProgress: vi.fn(), onProgress: vi.fn(() => () => undefined) },
   enrichment: { getStatus: vi.fn() },
-  tmdb: { setKey: vi.fn(), hasKey: vi.fn().mockResolvedValue({ data: false }), getKey: vi.fn().mockResolvedValue({ data: null }), clearKey: vi.fn() },
+  tmdb: {
+    setKey: vi.fn(),
+    hasKey: vi.fn().mockResolvedValue({ data: false }),
+    clearKey: vi.fn(),
+    details: vi.fn().mockResolvedValue({ error: { code: 'NOT_FOUND', message: 'no key' } }),
+  },
   epg: { nowNext: vi.fn().mockResolvedValue({ data: { items: [] } }) },
   config: {
     saveCredentials: vi.fn(), loadCredentials: vi.fn(),
@@ -58,11 +80,6 @@ vi.mock('../../src/renderer/components/organisms/VideoPlayer', () => ({
     React.createElement('div', { 'data-testid': 'video-player', 'data-src': source.url }),
 }));
 vi.mock('../../src/renderer/features/ingest/IngestProgressHost', () => ({ IngestProgressHost: () => null }));
-vi.mock('../../src/renderer/queries/use-enrichment-data', () => ({
-  useEnrichment: vi.fn(() => ({ data: null, isPending: false })),
-  useEnrichmentBatch: vi.fn(() => []),
-  useSaveEnrichment: vi.fn(() => ({ mutate: vi.fn() })),
-}));
 
 beforeEach(() => {
   // HashRouter reads window.location.hash; reset to a known state.
@@ -137,6 +154,73 @@ function renderApp(): void {
     </QueryClientProvider>,
   );
 }
+
+/**
+ * App shell: the sidebar is a sibling of the only scrolling element (the
+ * content <main>), so scrolling a long section never moves it. The shell
+ * takes the window height and does not scroll itself.
+ */
+describe('App shell keeps the sidebar while the content scrolls', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockApi.catalog.list.mockResolvedValue({ data: { items: [], total: 0 } });
+    mockApi.catalog.grouped.mockResolvedValue({ data: { groups: [] } });
+    mockApi.catalog.getById.mockResolvedValue({
+      data: { id: 42, name: 'Movie', url: 'https://origin.example/stream.m3u8', groupTitle: null, cover: null, year: 2020, contentType: 'movie', mediaFormat: 'hls', httpHeaders: {} },
+    });
+    mockApi.config.hasSource.mockResolvedValue({ data: { configured: false } });
+    mockApi.config.sourceSummary.mockResolvedValue({ data: { configured: false } });
+    mockApi.favorites.list.mockResolvedValue({ data: { items: [] } });
+    mockApi.favorites.has.mockResolvedValue({ data: false });
+    mockApi.tmdb.details.mockResolvedValue({ error: { code: 'NOT_FOUND', message: 'no key' } });
+  });
+
+  function expectShell(): void {
+    const shell = screen.getByTestId('app-shell');
+    const sidebar = screen.getByTestId('app-sidebar');
+    const content = screen.getByTestId('app-shell-content');
+    expect(shell.className).toContain('h-screen');
+    expect(shell.className).toContain('overflow-hidden');
+    expect(sidebar.parentElement).toBe(shell);
+    expect(content.parentElement).toBe(shell);
+    expect(content.contains(sidebar)).toBe(false);
+    expect(content.className).toContain('overflow-y-auto');
+    expect(sidebar.className).not.toContain('overflow-y-auto');
+  }
+
+  it.each([
+    ['#/', 'Inicio'],
+    ['#/movies', 'Películas'],
+    ['#/series', 'Series'],
+    ['#/live', 'En vivo'],
+    ['#/favorites', 'Favoritos'],
+    ['#/epg', 'Guía'],
+    ['#/ingest', 'Ajustes'],
+  ])('renders %s inside the shell with %s lit', async (hash, label) => {
+    window.location.hash = hash;
+    renderApp();
+    await waitFor(() => expect(screen.getByTestId('app-shell')).toBeTruthy());
+    expectShell();
+    expect(screen.getByLabelText(label).querySelector('[data-active]')).toBeTruthy();
+  });
+
+  it('renders the sidebar on the movie detail and navigates from it', async () => {
+    window.location.hash = '#/content/movie/42';
+    renderApp();
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Movie' })).toBeTruthy());
+    expectShell();
+    screen.getByLabelText('Series').click();
+    await waitFor(() => expect(window.location.hash).toBe('#/series'));
+  });
+
+  it('does not render the sidebar during playback', async () => {
+    window.location.hash = '#/watch/movie/42';
+    renderApp();
+    await waitFor(() => expect(screen.getByTestId('video-player')).toBeTruthy());
+    expect(screen.queryByTestId('app-sidebar')).toBeNull();
+    expect(screen.queryByTestId('app-shell')).toBeNull();
+  });
+});
 
 describe('App /watch mounts PlayerPage', () => {
   beforeEach(() => {

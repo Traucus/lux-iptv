@@ -1,89 +1,137 @@
 // @vitest-environment happy-dom
 /**
- * DetailPage behavior tests — verifies degraded mode and series vs movie layouts.
- * Also covers the verify-report fixes: episode numbers from the Episode DTO
- * (not the SQLite primary key), enriched metadata merging, and the detail
- * fanart/backdrop wiring.
+ * Detail page: asks main for tmdb:details on open; shows backdrop, synopsis,
+ * genres, runtime, rating, cast and trailer when matched; without TMDB data it
+ * keeps the provider data with ONE Spanish notice and never repeats the group.
+ * Favorites toggle by type and name. Series episodes still play.
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 
-vi.mock('react-tv-space-navigation', () => ({
-  SpatialNavigationFocusableView: ({ children, ...rest }: { children: React.ReactNode }) =>
-    React.createElement('div', rest, children),
-  SpatialNavigationRoot: ({ children }: { children: React.ReactNode }) =>
-    React.createElement(React.Fragment, null, children),
-  SpatialNavigationNode: ({ children }: { children: React.ReactNode }) =>
-    React.createElement(React.Fragment, null, children),
-  SpatialNavigationView: ({ children }: { children: React.ReactNode }) =>
-    React.createElement(React.Fragment, null, children),
-}));
+vi.mock('react-tv-space-navigation', async () => (await import('./render-screen')).spatialNavigationMock);
+vi.mock('../../../src/renderer/lib/api', async () => {
+  const { mockApi } = await import('./mock-lux-api');
+  return { createLuxAPI: () => mockApi };
+});
 
-const mockApi = vi.hoisted(() => ({
-  catalog: { list: vi.fn(), getById: vi.fn() },
-  ingest: { start: vi.fn(), cancel: vi.fn(), getProgress: vi.fn(), onProgress: vi.fn(() => () => undefined) },
-  enrichment: { getStatus: vi.fn() },
-  tmdb: { setKey: vi.fn(), hasKey: vi.fn(), clearKey: vi.fn() },
-  epg: { nowNext: vi.fn().mockResolvedValue({ data: { items: [] } }) },
-}));
+import { DetailPage } from '../../../src/renderer/features/detail/DetailPage';
+import { mockApi, notFoundDetails, resetMockApi } from './mock-lux-api';
+import { renderScreen } from './render-screen';
+import type { TmdbDetails } from '../../../src/shared/types/ipc';
 
-vi.mock('../../../src/renderer/lib/api', () => ({
-  createLuxAPI: () => mockApi,
-}));
+const RAW_MOVIE = {
+  id: 1,
+  name: 'Raw Title',
+  url: '',
+  groupTitle: 'ESTRENOS 2024',
+  cover: 'https://provider/cover.jpg',
+  year: 2020,
+  contentType: 'movie',
+};
 
-import { DetailPage } from '../../../src/renderer/features/detail/DetailPage.tsx';
+const MATCHED: TmdbDetails = {
+  status: 'enriched',
+  tmdbId: 603,
+  title: 'Matrix',
+  overview: 'Un hacker descubre que la realidad es una simulación.',
+  posterUrl: 'https://image.tmdb.org/t/p/w342/poster.jpg',
+  backdropUrl: 'https://image.tmdb.org/t/p/w1280/backdrop.jpg',
+  genres: ['Acción', 'Ciencia ficción'],
+  runtime: 136,
+  voteAverage: 8.2,
+  year: 1999,
+  cast: [
+    { name: 'Keanu Reeves', character: 'Neo', profileUrl: 'https://image.tmdb.org/t/p/w185/keanu.jpg' },
+    { name: 'Carrie-Anne Moss', character: 'Trinity', profileUrl: null },
+  ],
+  trailerKey: 'vKQi3bBA1y8',
+};
 
-function setup(path: string) {
-  const qc = new QueryClient({
-    defaultOptions: {
-      queries: { retry: false, gcTime: 0 },
-      mutations: { retry: false },
-    },
-  });
-  const wrapper = ({ children }: { children: React.ReactNode }) =>
-    React.createElement(
-      QueryClientProvider,
-      { client: qc },
-      React.createElement(
-        MemoryRouter,
-        { initialEntries: [path] },
-        React.createElement(Routes, null,
-          React.createElement(Route, { path: '/content/:type/:id', element: children }),
-          React.createElement(Route, { path: '/content/:id', element: children }),
-        ),
-      ),
-    );
-  return { qc, wrapper };
+function renderDetail(path: string) {
+  return renderScreen(React.createElement(DetailPage), { path, routePath: '/content/:type/:id' });
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
+  resetMockApi();
 });
 
 describe('DetailPage', () => {
-  it('renders invalid id state for non-numeric IDs', async () => {
-    const { wrapper } = setup('/content/movie/abc');
-    render(<DetailPage />, { wrapper });
-    expect(screen.getByText(/Invalid content ID/i)).toBeTruthy();
+  it('renders the invalid id state in Spanish', async () => {
+    renderDetail('/content/movie/abc');
+    expect(screen.getByText(/no es válido/i)).toBeTruthy();
+    expect(mockApi.tmdb.details).not.toHaveBeenCalled();
   });
 
-  it('renders movie detail with degraded indicator when not enriched', async () => {
-    mockApi.catalog.getById.mockResolvedValue({
-      data: { id: 1, name: 'Raw Title', url: 'http://x', groupTitle: 'Drama', cover: null, year: null },
-    });
-    const { wrapper } = setup('/content/movie/1');
-    render(<DetailPage />, { wrapper });
+  it('without TMDB data shows provider data, one Spanish notice and no group', async () => {
+    mockApi.catalog.getById.mockResolvedValue({ data: RAW_MOVIE });
+    mockApi.tmdb.details.mockResolvedValue({ data: notFoundDetails() });
+    renderDetail('/content/movie/1');
 
     await waitFor(() => {
-      expect(screen.getByText(/Raw Title/i)).toBeTruthy();
-      expect(screen.getAllByText(/No enriched metadata available/i).length).toBeGreaterThan(0);
+      expect(screen.getAllByText('Sin datos de TMDB para este título')).toHaveLength(1);
+    });
+    expect(screen.getByRole('heading', { name: 'Raw Title' })).toBeTruthy();
+    expect(screen.getByTestId('detail-meta').textContent).toContain('2020');
+    expect(screen.queryByText(/ESTRENOS 2024/)).toBeNull();
+    expect(screen.queryByText(/No enriched metadata/i)).toBeNull();
+    expect(mockApi.tmdb.details).toHaveBeenCalledWith({ type: 'movie', id: 1 });
+  });
+
+  it('treats a tmdb:details error as no data', async () => {
+    mockApi.catalog.getById.mockResolvedValue({ data: RAW_MOVIE });
+    mockApi.tmdb.details.mockResolvedValue({ error: { code: 'NOT_FOUND', message: 'no key' } });
+    renderDetail('/content/movie/1');
+    await waitFor(() => {
+      expect(screen.getAllByText('Sin datos de TMDB para este título')).toHaveLength(1);
     });
   });
 
-  it('renders series detail with season tabs', async () => {
+  it('shows backdrop, synopsis, genres, runtime, rating, cast and trailer for a match', async () => {
+    mockApi.catalog.getById.mockResolvedValue({ data: RAW_MOVIE });
+    mockApi.tmdb.details.mockResolvedValue({ data: MATCHED });
+    renderDetail('/content/movie/1');
+
+    await waitFor(() => expect(screen.getByLabelText('Reparto')).toBeTruthy());
+    expect(screen.getByTestId('movie-synopsis').textContent).toContain('realidad es una simulación');
+    expect(screen.getByText('Acción')).toBeTruthy();
+    expect(screen.getByTestId('detail-meta').textContent).toBe('1999 · 2 h 16 min · ★ 8.2');
+    expect(document.querySelector('img[data-role="backdrop"]')?.getAttribute('src')).toBe(MATCHED.backdropUrl);
+    expect(screen.getByText('Keanu Reeves')).toBeTruthy();
+    expect(screen.getByText('Neo')).toBeTruthy();
+    expect(screen.getByTestId('cast-initials').textContent).toBe('CM');
+    expect(screen.queryByText('Sin datos de TMDB para este título')).toBeNull();
+    expect(screen.getByTestId('tmdb-attribution').textContent).toContain('no está avalado ni certificado por TMDB');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ver tráiler' }));
+    expect(mockApi.app.openTrailer).toHaveBeenCalledWith({ key: 'vKQi3bBA1y8' });
+
+    fireEvent.click(screen.getByRole('button', { name: /Reproducir/ }));
+    expect(screen.getByTestId('location').textContent).toBe('/watch/movie/1');
+  });
+
+  it('toggles the favorite by type and name', async () => {
+    mockApi.catalog.getById.mockResolvedValue({ data: RAW_MOVIE });
+    mockApi.favorites.has.mockResolvedValue({ data: false });
+    renderDetail('/content/movie/1');
+
+    const add = await screen.findByRole('button', { name: /Agregar a favoritos/ });
+    expect(mockApi.favorites.has).toHaveBeenCalledWith({ contentType: 'movie', name: 'Raw Title' });
+    mockApi.favorites.has.mockResolvedValue({ data: true });
+    fireEvent.click(add);
+    await waitFor(() => expect(screen.getByRole('button', { name: /En favoritos/ })).toBeTruthy());
+    expect(mockApi.favorites.toggle).toHaveBeenCalledWith({ contentType: 'movie', name: 'Raw Title' });
+  });
+
+  it('Volver opens the section when there is no previous entry', async () => {
+    mockApi.catalog.getById.mockResolvedValue({ data: RAW_MOVIE });
+    renderDetail('/content/movie/1');
+    fireEvent.click(await screen.findByRole('button', { name: /Volver/ }));
+    expect(screen.getByTestId('location').textContent).toBe('/movies');
+  });
+
+  it('renders series detail with Spanish season tabs and plays an episode', async () => {
     mockApi.catalog.getById.mockResolvedValue({
       data: {
         series: { id: 1, name: 'Breaking Bad', url: '', groupTitle: null, cover: null, year: 2008 },
@@ -103,15 +151,19 @@ describe('DetailPage', () => {
         ],
       },
     });
-    const { wrapper } = setup('/content/series/1');
-    render(<DetailPage />, { wrapper });
+    renderDetail('/content/series/1');
 
     await waitFor(() => {
-      expect(mockApi.catalog.getById).toHaveBeenCalledWith({ type: 'series', id: 1 });
-      expect(screen.getByText(/Breaking Bad/i)).toBeTruthy();
-      expect(screen.getByText(/Season 1/i)).toBeTruthy();
-      expect(screen.getByText(/Season 2/i)).toBeTruthy();
+      expect(screen.getByRole('tab', { name: /Temporada 1/ })).toBeTruthy();
     });
+    expect(mockApi.catalog.getById).toHaveBeenCalledWith({ type: 'series', id: 1 });
+    expect(mockApi.tmdb.details).toHaveBeenCalledWith({ type: 'series', id: 1 });
+    expect(screen.getByRole('tab', { name: /Temporada 2/ })).toBeTruthy();
+    expect(screen.getByTestId('detail-meta').textContent).toContain('2 temporadas');
+    expect(screen.getByRole('button', { name: /Agregar a favoritos/ })).toBeTruthy();
+
+    fireEvent.click(screen.getByLabelText('Episodio 1: Pilot'));
+    expect(screen.getByTestId('location').textContent).toBe('/watch/episode/100');
   });
 
   it('renders episode numbers from the Episode DTO, not the SQLite id', async () => {
@@ -122,32 +174,29 @@ describe('DetailPage', () => {
           {
             seasonNumber: 1,
             episodes: [
-              // id=42 is a fake PK; the real episode number is 7.
               { id: 42, seriesId: 1, name: 'Defiant Jazz', url: '', season: 1, episode: 7, cover: null, addedAt: 0 },
             ],
           },
         ],
       },
     });
-    const { wrapper } = setup('/content/series/1');
-    render(<DetailPage />, { wrapper });
+    renderDetail('/content/series/1');
 
-    // The fix for verify report #2: "Ep. 7" comes from ep.episode, not ep.id=42.
     await waitFor(() => {
       expect(screen.getByText(/Ep\. 7 — Defiant Jazz/i)).toBeTruthy();
     });
     expect(screen.queryByText(/Ep\. 42 — Defiant Jazz/i)).toBeNull();
   });
 
-  it('shows error state on API failure', async () => {
+  it('shows the Spanish error state on API failure', async () => {
     mockApi.catalog.getById.mockResolvedValue({
       error: { code: 'NOT_FOUND', message: 'Item not found' },
     });
-    const { wrapper } = setup('/content/movie/1');
-    render(<DetailPage />, { wrapper });
+    renderDetail('/content/movie/1');
 
     await waitFor(() => {
-      expect(screen.getByText(/Failed to load content/i)).toBeTruthy();
+      expect(screen.getByText('No se pudo cargar el contenido.')).toBeTruthy();
     });
+    expect(screen.getByRole('button', { name: 'Ir al inicio' })).toBeTruthy();
   });
 });

@@ -1,8 +1,6 @@
 /**
- * Organism component tests.
- *
- * ContentCarousel is a client-only organism (uses react-window + state); we mock the
- * heavy deps to keep SSR-friendly assertions on the rest of the organisms.
+ * Organism component tests (static markup). The rotating banner and the
+ * horizontal row need a DOM and timers: see `rows-and-banner.test.tsx`.
  */
 import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
@@ -34,30 +32,7 @@ vi.mock('react-tv-space-navigation', () => ({
     React.createElement(React.Fragment, null, children),
 }));
 
-// Mock react-window with a simple Grid stub for the test environment.
-vi.mock('react-window', () => ({
-  Grid: ({
-    columnCount,
-    cellComponent: Cell,
-    cellProps,
-  }: {
-    columnCount: number;
-    cellComponent: React.ComponentType<{ ariaIndex: number; items: unknown[]; renderItem: (i: unknown, n: number) => React.ReactNode }>;
-    cellProps: { items: unknown[]; renderItem: (i: unknown, n: number) => React.ReactNode };
-  }) => {
-    const indices = Array.from({ length: columnCount }, (_, i) => i);
-    return React.createElement(
-      'div',
-      { 'data-testid': 'mock-grid', 'data-column-count': columnCount },
-      indices.map((i) =>
-        React.createElement(Cell, { key: i, ariaIndex: i, ...cellProps }),
-      ),
-    );
-  },
-}));
-
 import { HeroBanner } from '../../../src/renderer/components/organisms/HeroBanner.tsx';
-import { ContentCarousel } from '../../../src/renderer/components/organisms/ContentCarousel.tsx';
 import { DetailHeader } from '../../../src/renderer/components/organisms/DetailHeader.tsx';
 import { EpisodeGrid } from '../../../src/renderer/components/organisms/EpisodeGrid.tsx';
 
@@ -78,8 +53,8 @@ describe('organisms', () => {
       );
       expect(html).toContain('http://example.com/bg.jpg');
       expect(html).toContain('Inception');
-      expect(html).toContain('Play');
-      expect(html).toContain('More Info');
+      expect(html).toContain('Reproducir');
+      expect(html).toContain('Más información');
     });
 
     it('renders gradient fallback when no backdrop', () => {
@@ -93,64 +68,39 @@ describe('organisms', () => {
     });
   });
 
-  describe('ContentCarousel', () => {
-    it('renders nothing when items array is empty', () => {
-      const html = render(
-        <ContentCarousel
-          title="Recent Movies"
-          items={[]}
-          renderItem={() => <div>x</div>}
-        />,
-      );
-      expect(html).toBe('');
-    });
-
-    it('renders title and grid when items present', () => {
-      const html = render(
-        <ContentCarousel
-          title="Recent Movies"
-          items={[{ id: 1 }, { id: 2 }]}
-          renderItem={(item) => <span>{String((item as { id: number }).id)}</span>}
-        />,
-      );
-      expect(html).toContain('Recent Movies');
-      expect(html).toContain('mock-grid');
-      expect(html).toContain('data-column-count="2"');
-    });
-  });
-
   describe('DetailHeader', () => {
-    it('renders title, year, genres and enriched badge', () => {
+    it('renders title, meta, genres and no notice when there is TMDB data', () => {
       const html = render(
         <DetailHeader
           title="The Matrix"
-          year={1999}
-          genres={['Action', 'Sci-Fi']}
-          enriched
+          meta={['1999', '2 h 16 min', '★ 8.2']}
+          genres={['Acción', 'Ciencia ficción']}
         />,
       );
       expect(html).toContain('The Matrix');
-      expect(html).toContain('1999');
-      expect(html).toContain('Action, Sci-Fi');
-      expect(html).not.toContain('No enriched metadata');
+      expect(html).toContain('1999 · 2 h 16 min · ★ 8.2');
+      expect(html).toContain('Acción');
+      expect(html).toContain('Ciencia ficción');
+      expect(html).not.toContain('TMDB');
     });
 
-    it('shows degraded indicator when not enriched', () => {
+    it('shows the single notice it receives', () => {
       const html = render(
-        <DetailHeader title="Raw Title" enriched={false} />,
+        <DetailHeader title="Raw Title" notice="Sin datos de TMDB para este título" />,
       );
-      expect(html).toContain('No enriched metadata available');
+      expect(html.match(/Sin datos de TMDB para este título/g)).toHaveLength(1);
     });
 
-    it('renders backdrop image when provided', () => {
+    it('renders backdrop and poster images when provided', () => {
       const html = render(
         <DetailHeader
           title="Movie"
-          enriched
           backdropUrl="http://example.com/b.jpg"
+          posterUrl="http://example.com/p.jpg"
         />,
       );
       expect(html).toContain('http://example.com/b.jpg');
+      expect(html).toContain('http://example.com/p.jpg');
       expect(html).toContain('object-cover');
     });
   });
@@ -158,7 +108,7 @@ describe('organisms', () => {
   describe('EpisodeGrid', () => {
     it('renders empty state when no episodes', () => {
       const html = render(<EpisodeGrid episodes={[]} />);
-      expect(html).toContain('No episodes available');
+      expect(html).toContain('No hay episodios disponibles');
     });
 
     it('renders episodes in grid', () => {

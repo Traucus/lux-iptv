@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { CredentialsForm, type CredentialsFormValue, validateCredentials } from './CredentialsForm';
 import { IngestOverlay } from './IngestOverlay';
@@ -9,7 +9,6 @@ import { TmdbKeyOnboarding } from './TmdbKeyOnboarding';
 import { useStartIngest, useCancelIngest, useIngestProgress } from '../../queries/use-ingest';
 import { useSourceSummary } from '../../queries/use-source';
 import { createLuxAPI } from '../../lib/api';
-import { Sidebar, type SidebarSection } from '../../components/organisms/Sidebar';
 import type { CredentialSource } from '../../components/molecules/CredentialFormTabs';
 
 const api = createLuxAPI();
@@ -50,14 +49,14 @@ function eventText(payload: Record<string, unknown>): string | null {
 }
 
 const ZERO_COUNTS = { live: 0, movies: 0, series: 0, radio: 0, total: 0 };
+const INGEST_FAILED = 'No se pudo cargar la lista';
 
 /**
- * IngestPage — Screen 2 vault: configured card vs blank first-run/replace form.
+ * IngestPage — Ajustes: configured card vs blank first-run/replace form.
  * Overlay stays page-local in this slice; first-run DONE navigates Home.
  */
 export function IngestPage(): React.ReactElement {
   const navigate = useNavigate();
-  const location = useLocation();
   const queryClient = useQueryClient();
   const [form, setForm] = useState<CredentialsFormValue>(INITIAL_FORM);
   const [replacing, setReplacing] = useState(false);
@@ -101,7 +100,7 @@ export function IngestPage(): React.ReactElement {
             radio: typeof p.radio === 'number' ? p.radio : prev.counts.radio,
             total: typeof p.total === 'number' ? p.total : prev.counts.total,
           },
-          errorMessage: nextPhase === 'ERROR' ? (text ?? 'Ingestion failed') : nextPhase === 'CANCELLED' ? null : prev.errorMessage,
+          errorMessage: nextPhase === 'ERROR' ? (text ?? INGEST_FAILED) : nextPhase === 'CANCELLED' ? null : prev.errorMessage,
         };
       });
     });
@@ -118,7 +117,7 @@ export function IngestPage(): React.ReactElement {
       percent: progressData.percent,
       counts: progressData.counts,
       errorMessage: nextPhase === 'ERROR'
-        ? (progressData.message ?? prev.errorMessage ?? 'Ingestion failed')
+        ? (progressData.message ?? prev.errorMessage ?? INGEST_FAILED)
         : nextPhase === 'CANCELLED' ? null : prev.errorMessage,
     }));
   }, [progressData]);
@@ -143,7 +142,7 @@ export function IngestPage(): React.ReactElement {
       setProgress((prev) => ({
         ...prev,
         phase: 'ERROR',
-        errorMessage: startIngest.error?.message ?? 'Ingestion failed',
+        errorMessage: startIngest.error?.message ?? INGEST_FAILED,
       }));
       setShowOverlay(true);
     }
@@ -163,6 +162,9 @@ export function IngestPage(): React.ReactElement {
       const stayOnVault = replacing;
       void queryClient.invalidateQueries({ queryKey: ['catalog'] });
       void queryClient.invalidateQueries({ queryKey: ['catalog-grouped'] });
+      void queryClient.invalidateQueries({ queryKey: ['catalog-groups'] });
+      void queryClient.invalidateQueries({ queryKey: ['catalog-facets'] });
+      void queryClient.invalidateQueries({ queryKey: ['favorites'] });
       const timer = window.setTimeout(() => {
         setShowOverlay(false);
         if (stayOnVault) {
@@ -216,49 +218,12 @@ export function IngestPage(): React.ReactElement {
     handleSubmit();
   };
 
-  const routeToSection = (pathname: string): SidebarSection => {
-    if (pathname.startsWith('/live')) return 'live';
-    if (pathname.startsWith('/movies')) return 'movies';
-    if (pathname.startsWith('/series')) return 'series';
-    if (pathname.startsWith('/epg')) return 'epg';
-    if (pathname.startsWith('/ingest')) return 'settings';
-    return 'home';
-  };
-
-  const activeSection = routeToSection(location.pathname);
-
-  const onSidebarSelect = (section: SidebarSection): void => {
-    switch (section) {
-      case 'home':
-        navigate('/');
-        break;
-      case 'live':
-        navigate('/live');
-        break;
-      case 'movies':
-        navigate('/movies');
-        break;
-      case 'series':
-        navigate('/series');
-        break;
-      case 'epg':
-        navigate('/epg');
-        break;
-      case 'settings':
-        navigate('/ingest');
-        break;
-    }
-  };
-
   return (
-    <div className="min-h-screen bg-surface flex">
-      <Sidebar active={activeSection} onSelect={onSidebarSelect} />
-
-      <main className="flex-1 flex items-center justify-center px-6 py-12">
+    <div className="flex flex-col items-center justify-center min-h-full py-6">
         <div className="w-full max-w-2xl p-8 rounded-2xl glass-heavy shadow-glass-lg">
           {showCard ? (
             <SourceVaultCard
-              listName={summary?.listName ?? 'Saved source'}
+              listName={summary?.listName ?? 'Fuente guardada'}
               source={summary?.source ?? 'xtream'}
               host={summary?.host}
               onReplace={handleReplaceSource}
@@ -266,9 +231,9 @@ export function IngestPage(): React.ReactElement {
           ) : (
             <>
               <div className="flex flex-col gap-2 mb-8">
-                <h1 className="text-display-sm font-bold text-white">Add your IPTV source</h1>
+                <h1 className="text-display-sm font-bold text-white">Agrega tu fuente IPTV</h1>
                 <p className="text-gray-400">
-                  Choose Xtream Codes API or paste an M3U playlist URL to get started.
+                  Elige Xtream Codes API o pega la URL de una lista M3U para empezar.
                 </p>
               </div>
               <CredentialsForm
@@ -300,7 +265,6 @@ export function IngestPage(): React.ReactElement {
             }
           />
         ) : null}
-      </main>
     </div>
   );
 }

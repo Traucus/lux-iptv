@@ -1,101 +1,99 @@
 // @vitest-environment happy-dom
 /**
- * MovieDetail + SeriesDetail — direct component tests covering the
- * verify-report fixes:
- *  - Fix #3: synopsis, genres, and duration render on the movie detail view.
- *  - Fix #4: the detail backdrop flows from enrichment to DetailHeader.
- *  - Fix #2: the series episode number is taken from the Episode DTO.
+ * MovieDetail + SeriesDetail — direct component tests:
+ *  - synopsis, genres, runtime and rating come from TMDB details (main);
+ *  - the backdrop flows to DetailHeader, with provider art as fallback;
+ *  - one notice when there is no TMDB data, a different one while pending;
+ *  - the series episode number is taken from the Episode DTO;
+ *  - the Xtream plot and backdrop fill in for a series without TMDB data.
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 
-vi.mock('react-tv-space-navigation', () => ({
-  SpatialNavigationFocusableView: ({ children, ...rest }: { children: React.ReactNode }) =>
-    React.createElement('div', rest, children),
-  SpatialNavigationRoot: ({ children }: { children: React.ReactNode }) =>
-    React.createElement(React.Fragment, null, children),
-  SpatialNavigationNode: ({ children }: { children: React.ReactNode }) =>
-    React.createElement(React.Fragment, null, children),
-  SpatialNavigationView: ({ children }: { children: React.ReactNode }) =>
-    React.createElement(React.Fragment, null, children),
-}));
+vi.mock('react-tv-space-navigation', async () => (await import('./render-screen')).spatialNavigationMock);
+vi.mock('../../../src/renderer/lib/api', async () => {
+  const { mockApi } = await import('./mock-lux-api');
+  return { createLuxAPI: () => mockApi };
+});
 
 import { MovieDetail } from '../../../src/renderer/features/detail/MovieDetail.tsx';
 import { SeriesDetailView } from '../../../src/renderer/features/detail/SeriesDetail.tsx';
-import { TMDB_IMAGE_BASE_URL } from '../../../src/renderer/lib/enrichment-merge';
-import type { EnrichedCatalogItem, Episode, SeriesDetail } from '../../../src/shared/types/ipc';
+import { formatRuntimeMinutes } from '../../../src/renderer/lib/catalog-view';
+import type { CatalogItem, Episode, SeriesDetail, TmdbDetails } from '../../../src/shared/types/ipc';
 
-beforeEach(() => {
-  vi.clearAllMocks();
-});
+const movie: CatalogItem = {
+  id: 1,
+  name: 'The Matrix',
+  url: 'http://x',
+  groupTitle: 'Sci-Fi',
+  cover: 'https://provider/cover.jpg',
+  year: 1999,
+  contentType: 'movie',
+  mediaFormat: 'unknown',
+  containerExtension: '',
+  directSource: '',
+  httpHeaders: {},
+};
 
-function makeMovie(overrides: Partial<EnrichedCatalogItem> = {}): EnrichedCatalogItem {
+function details(overrides: Partial<TmdbDetails> = {}): TmdbDetails {
   return {
-    id: 1,
-    name: 'The Matrix',
-    url: 'http://x',
-    groupTitle: 'Sci-Fi',
-    cover: null,
+    status: 'enriched',
+    tmdbId: 603,
+    title: 'Matrix',
+    overview: 'A hacker discovers reality is a simulation.',
+    posterUrl: 'https://image.tmdb.org/t/p/w342/p.jpg',
+    backdropUrl: 'https://image.tmdb.org/t/p/w1280/b.jpg',
+    genres: ['Acción', 'Ciencia ficción', 'Aventura'],
+    runtime: 142,
+    voteAverage: 8.7,
     year: 1999,
-    enrichmentStatus: 'enriched',
-    overview: null,
-    posterUrl: null,
-    backdropUrl: null,
-    voteAverage: null,
-    runtime: null,
-    genres: [],
+    cast: [],
+    trailerKey: null,
     ...overrides,
   };
 }
 
+function wrap(ui: React.ReactElement): ReturnType<typeof render> {
+  return render(ui);
+}
+
 describe('MovieDetail', () => {
-  it('renders the synopsis (overview) from enrichment', () => {
-    const item = makeMovie({ overview: 'A hacker discovers reality is a simulation.' });
-    render(<MovieDetail item={item} />);
+  it('renders the synopsis, genres, runtime and rating from TMDB', () => {
+    wrap(<MovieDetail item={movie} details={details()} />);
     expect(screen.getByTestId('movie-synopsis').textContent).toContain('hacker discovers reality');
+    expect(screen.getByText('Acción')).toBeTruthy();
+    expect(screen.getByText('Aventura')).toBeTruthy();
+    expect(screen.getByTestId('detail-meta').textContent).toBe('1999 · 2 h 22 min · ★ 8.7');
   });
 
-  it('renders genre tags for each enriched genre', () => {
-    const item = makeMovie({ genres: ['Action', 'Science Fiction', 'Adventure'] });
-    render(<MovieDetail item={item} />);
-    expect(screen.getByText('Action')).toBeTruthy();
-    expect(screen.getByText('Science Fiction')).toBeTruthy();
-    expect(screen.getByText('Adventure')).toBeTruthy();
+  it('omits runtime and rating when TMDB has none', () => {
+    wrap(<MovieDetail item={movie} details={details({ runtime: null, voteAverage: null })} />);
+    expect(screen.getByTestId('detail-meta').textContent).toBe('1999');
   });
 
-  it('renders the duration when runtime is available', () => {
-    const item = makeMovie({ runtime: 142 });
-    render(<MovieDetail item={item} />);
-    expect(screen.getByText('Duration')).toBeTruthy();
-    expect(screen.getByText('2h 22m')).toBeTruthy();
+  it('passes the TMDB backdrop to DetailHeader', () => {
+    wrap(<MovieDetail item={movie} details={details()} />);
+    expect(document.querySelector('img[data-role="backdrop"]')?.getAttribute('src')).toContain('/w1280/b.jpg');
   });
 
-  it('omits the duration row when runtime is missing (REQ-DEGRADED-3)', () => {
-    const item = makeMovie({ runtime: null });
-    render(<MovieDetail item={item} />);
-    expect(screen.queryByText('Duration')).toBeNull();
+  it('falls back to the provider cover without TMDB data and shows one notice', () => {
+    wrap(<MovieDetail item={movie} details={null} />);
+    expect(document.querySelector('img[data-role="poster"]')?.getAttribute('src')).toBe('https://provider/cover.jpg');
+    expect(screen.getAllByText('Sin datos de TMDB para este título')).toHaveLength(1);
+    expect(screen.queryByText('Sci-Fi')).toBeNull();
+    expect(screen.queryByLabelText('Reparto')).toBeNull();
   });
 
-  it('passes the backdrop URL through to DetailHeader so fanart renders', () => {
-    const item = makeMovie({ backdropUrl: `${TMDB_IMAGE_BASE_URL}/w1280/backdrop.jpg` });
-    render(<MovieDetail item={item} />);
-    const backdropImg = document.querySelector('img[src*="backdrop.jpg"]');
-    expect(backdropImg).toBeTruthy();
+  it('says it is still looking while main has the title pending', () => {
+    wrap(<MovieDetail item={movie} details={details({ status: 'pending' })} />);
+    expect(screen.getByText('Buscando datos en TMDB…')).toBeTruthy();
+    expect(screen.queryByText('Sin datos de TMDB para este título')).toBeNull();
   });
 
-  it('falls back to the M3U cover when no poster URL is available', () => {
-    const item = makeMovie({ posterUrl: null, cover: 'http://m3u/cover.jpg' });
-    render(<MovieDetail item={item} />);
-    const posterImg = document.querySelector('img[src="http://m3u/cover.jpg"]');
-    expect(posterImg).toBeTruthy();
-  });
-
-  it('shows the degraded badge when the item is not enriched', () => {
-    const item = makeMovie({ enrichmentStatus: 'pending', overview: null, genres: [] });
-    render(<MovieDetail item={item} />);
-    // The badge is rendered in both the header and the metadata panel.
-    expect(screen.getAllByText(/No enriched metadata available/i).length).toBeGreaterThan(0);
+  it('hides the trailer button without a trailer key', () => {
+    wrap(<MovieDetail item={movie} details={details()} onOpenTrailer={() => undefined} />);
+    expect(screen.queryByRole('button', { name: 'Ver tráiler' })).toBeNull();
   });
 });
 
@@ -113,14 +111,7 @@ describe('SeriesDetailView', () => {
 
   function makeSeriesDetail(overrides: Partial<SeriesDetail> = {}): SeriesDetail {
     return {
-      series: {
-        id: 1,
-        name: 'Severance',
-        url: '',
-        groupTitle: null,
-        cover: null,
-        year: 2022,
-      },
+      series: { ...movie, id: 1, name: 'Severance', cover: null, year: 2022, contentType: 'series' },
       seasons: [
         {
           seasonNumber: 1,
@@ -135,49 +126,63 @@ describe('SeriesDetailView', () => {
   }
 
   it('renders the real episode number, not the SQLite primary key', () => {
-    const data = makeSeriesDetail();
-    render(<SeriesDetailView series={data} />);
-    // "Ep. 1 — Good News About Hell" comes from ep.episode=1
+    wrap(<SeriesDetailView series={makeSeriesDetail()} />);
     expect(screen.getByText(/Ep\. 1 — Good News About Hell/i)).toBeTruthy();
-    // "Ep. 7 — Defiant Jazz" comes from ep.episode=7 (NOT ep.id=99)
+    expect(screen.queryByText(/Ep\. 99 — Defiant Jazz/i)).toBeNull();
     expect(screen.getByText(/Ep\. 7 — Defiant Jazz/i)).toBeTruthy();
   });
 
-  it('renders the synopsis from the enriched view when provided', () => {
-    const data = makeSeriesDetail();
-    const enrichedSeries: EnrichedCatalogItem = {
-      ...data.series,
-      overview: 'A procedure splits the memories of office workers.',
-      posterUrl: null,
-      backdropUrl: null,
-      voteAverage: 8.5,
-      runtime: 55,
-      genres: ['Drama', 'Mystery'],
-    };
-    render(<SeriesDetailView series={data} enrichedSeries={enrichedSeries} />);
+  it('renders the TMDB synopsis and backdrop when matched', () => {
+    wrap(
+      <SeriesDetailView
+        series={makeSeriesDetail()}
+        details={details({ overview: 'A procedure splits the memories.', backdropUrl: 'https://image.tmdb.org/t/p/w1280/sev.jpg' })}
+      />,
+    );
     expect(screen.getByTestId('series-synopsis').textContent).toContain('procedure splits the memories');
+    expect(document.querySelector('img[data-role="backdrop"]')?.getAttribute('src')).toContain('sev.jpg');
   });
 
-  it('passes the enriched backdrop URL through to DetailHeader', () => {
-    const data = makeSeriesDetail();
-    const enrichedSeries: EnrichedCatalogItem = {
-      ...data.series,
-      overview: null,
-      posterUrl: null,
-      backdropUrl: `${TMDB_IMAGE_BASE_URL}/w1280/series-backdrop.jpg`,
-      voteAverage: null,
-      runtime: null,
-      genres: [],
-    };
-    render(<SeriesDetailView series={data} enrichedSeries={enrichedSeries} />);
-    const backdropImg = document.querySelector('img[src*="series-backdrop.jpg"]');
-    expect(backdropImg).toBeTruthy();
+  it('uses the Xtream plot and backdrop without TMDB data', () => {
+    wrap(
+      <SeriesDetailView
+        series={makeSeriesDetail({ plot: 'Trama del proveedor.', backdropUrl: 'https://provider/back.jpg', genres: ['Drama'] })}
+        details={null}
+      />,
+    );
+    expect(screen.getByTestId('series-synopsis').textContent).toBe('Trama del proveedor.');
+    expect(document.querySelector('img[data-role="backdrop"]')?.getAttribute('src')).toBe('https://provider/back.jpg');
+    expect(screen.getByText('Drama')).toBeTruthy();
+    expect(screen.getAllByText('Sin datos de TMDB para este título')).toHaveLength(1);
+    expect(screen.getByTestId('detail-meta').textContent).toBe('2022 · 1 temporada');
   });
 
-  it('falls back to raw CatalogItem data when no enriched view is provided', () => {
-    const data = makeSeriesDetail();
-    render(<SeriesDetailView series={data} />);
-    // Title still renders from the raw CatalogItem.
-    expect(screen.getByText(/Severance/i)).toBeTruthy();
+  it('shows the cast row and trailer button when TMDB has them', () => {
+    const onOpenTrailer = vi.fn();
+    wrap(
+      <SeriesDetailView
+        series={makeSeriesDetail()}
+        details={details({ cast: [{ name: 'Adam Scott', character: 'Mark', profileUrl: null }], trailerKey: 'xEQP4VVuyrY' })}
+        onOpenTrailer={onOpenTrailer}
+      />,
+    );
+    expect(screen.getByLabelText('Reparto')).toBeTruthy();
+    expect(screen.getByText('Adam Scott')).toBeTruthy();
+    screen.getByRole('button', { name: 'Ver tráiler' }).click();
+    expect(onOpenTrailer).toHaveBeenCalledWith('xEQP4VVuyrY');
+  });
+});
+
+describe('formatRuntimeMinutes', () => {
+  it('formats hours and minutes in Spanish short form', () => {
+    expect(formatRuntimeMinutes(142)).toBe('2 h 22 min');
+    expect(formatRuntimeMinutes(120)).toBe('2 h');
+    expect(formatRuntimeMinutes(45)).toBe('45 min');
+  });
+
+  it('returns null for missing or non-positive values', () => {
+    expect(formatRuntimeMinutes(null)).toBeNull();
+    expect(formatRuntimeMinutes(0)).toBeNull();
+    expect(formatRuntimeMinutes(-5)).toBeNull();
   });
 });

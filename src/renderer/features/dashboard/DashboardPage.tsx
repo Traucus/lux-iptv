@@ -1,258 +1,133 @@
 import React from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { Sidebar, type SidebarSection } from '../../components/organisms/Sidebar';
-import { HeroBanner } from '../../components/organisms/HeroBanner';
-import { ContentCarousel } from '../../components/organisms/ContentCarousel';
+import { useNavigate } from 'react-router-dom';
+import { FeaturedBanner, type FeaturedSlide } from '../../components/organisms/FeaturedBanner';
+import { CategoryRow } from '../../components/molecules/CategoryRow';
+import { MoviePosterCard } from '../../components/molecules/MoviePosterCard';
 import { Spinner } from '../../components/atoms/Spinner';
-import { ChannelCard, type ChannelCardData } from '../../components/molecules/ChannelCard';
-import { MoviePosterCard, type MoviePosterData } from '../../components/molecules/MoviePosterCard';
-import { SeriesPosterCard, type SeriesPosterData } from '../../components/molecules/SeriesPosterCard';
+import { bannerImage, displayYear, toMoviePoster } from '../../lib/catalog-view';
 import { useDashboardData } from './useDashboardData';
 import { ListRefreshButton } from '../ingest/ListRefreshButton';
 import { useTmdbKey } from '../../queries/use-tmdb-key';
 import { useEpgNowNext } from '../../queries/use-epg-now-next';
+import { groupChannels, type ChannelGroup } from '../live/channel-groups';
+import { LiveChannelCard } from '../live/LiveChannelCard';
+import { PosterItemCard } from '../catalog/PosterItemCard';
+import { FavoritesRow } from '../favorites/FavoritesRow';
+import { DegradedHero, ErrorState, TmdbRequiredBanner } from './DashboardStates';
 import type { EnrichedCatalogItem } from '../../../shared/types/ipc';
 
-function itemToMovie(item: EnrichedCatalogItem): MoviePosterData {
-  return {
-    id: item.id,
-    name: item.name,
-    year: item.year,
-    posterPath: item.posterUrl ?? item.cover,
-    enriched: item.enrichmentStatus === 'enriched',
-  };
+function detailPath(item: EnrichedCatalogItem): string {
+  return item.contentType === 'series' ? `/content/series/${item.id}` : `/content/movie/${item.id}`;
 }
 
-function itemToContinue(item: EnrichedCatalogItem): MoviePosterData & { href: string; resumeKey: string } {
+function toSlide(item: EnrichedCatalogItem): FeaturedSlide {
   return {
-    ...itemToMovie(item),
-    resumeKey: `${item.contentType}:${item.id}`,
-    href:
-      item.contentType === 'episode' ? `/watch/episode/${item.id}` : `/content/movie/${item.id}`,
-  };
-}
-
-function itemToSeries(item: EnrichedCatalogItem): SeriesPosterData {
-  return {
-    id: item.id,
-    name: item.name,
-    year: item.year,
-    posterPath: item.posterUrl ?? item.cover,
-    seasonCount: 1,
-    enriched: item.enrichmentStatus === 'enriched',
-  };
-}
-
-function itemToChannel(
-  item: EnrichedCatalogItem,
-  currentProgram: string | null = null,
-): ChannelCardData {
-  return {
-    id: item.id,
-    name: item.name,
-    groupTitle: item.groupTitle,
-    logo: item.posterUrl ?? item.cover,
-    currentProgram,
+    key: `${item.contentType}:${item.id}`,
+    data: {
+      title: item.name,
+      year: displayYear(item),
+      genres: item.genres,
+      synopsis: item.overview,
+      rating: item.voteAverage,
+    },
+    backdropUrl: bannerImage(item),
   };
 }
 
 /**
- * DashboardPage — Screen 3 home dashboard with sidebar + hero + carousels.
- * Empty carousels are hidden. Degraded mode = empty data + fallback gradient hero.
- *
- * Featured content (hero) reads from IndexedDB enrichment so the synopsis,
- * backdrop, and rating are populated when TMDB has hydrated the record.
+ * DashboardPage — Inicio: rotating banner with the newest movies and series,
+ * then Continuar viendo, recent movies, recent series, Favoritos and Canales.
+ * With nothing to show it offers to add a source.
  */
-function routeToSection(pathname: string): SidebarSection {
-  if (pathname.startsWith('/live')) return 'live';
-  if (pathname.startsWith('/movies')) return 'movies';
-  if (pathname.startsWith('/series')) return 'series';
-  if (pathname.startsWith('/epg')) return 'epg';
-  if (pathname.startsWith('/ingest')) return 'settings';
-  return 'home';
-}
-
 export function DashboardPage(): React.ReactElement {
   const navigate = useNavigate();
-  const location = useLocation();
   const data = useDashboardData();
   const { data: hasTmdbKey } = useTmdbKey();
-  const liveIds = data.liveChannels.map((item) => item.id);
-  const { data: epgByChannel } = useEpgNowNext(liveIds);
+  const channels = groupChannels(data.liveChannels);
+  const { data: epgByChannel } = useEpgNowNext(data.liveChannels.map((item) => item.id));
 
-  const activeSection = routeToSection(location.pathname);
+  const isEmpty =
+    data.featured.length === 0 &&
+    data.continueWatching.length === 0 &&
+    data.recentMovies.length === 0 &&
+    data.recentSeries.length === 0 &&
+    data.liveChannels.length === 0;
 
-  const onSidebarSelect = (section: SidebarSection): void => {
-    switch (section) {
-      case 'home':
-        navigate('/');
-        break;
-      case 'live':
-        navigate('/live');
-        break;
-      case 'movies':
-        navigate('/movies');
-        break;
-      case 'series':
-        navigate('/series');
-        break;
-      case 'epg':
-        navigate('/epg');
-        break;
-      case 'settings':
-        navigate('/ingest');
-        break;
-    }
+  const playFeatured = (index: number): void => {
+    const item = data.featured[index];
+    if (!item) return;
+    navigate(item.contentType === 'series' ? detailPath(item) : `/watch/movie/${item.id}`);
+  };
+  const openFeatured = (index: number): void => {
+    const item = data.featured[index];
+    if (item) navigate(detailPath(item));
   };
 
-  const featured: EnrichedCatalogItem | undefined = data.recentMovies[0];
-
   return (
-    <div className="min-h-screen bg-surface flex">
-      <Sidebar active={activeSection} onSelect={onSidebarSelect} />
+    <div>
+      <ListRefreshButton />
+      {data.loading ? (
+        <div className="flex items-center justify-center min-h-[50vh]">
+          <Spinner size="lg" label="Cargando inicio" />
+        </div>
+      ) : data.error ? (
+        <ErrorState message={data.error.message} onRetry={() => window.location.reload()} />
+      ) : (
+        <div className="flex flex-col gap-8">
+          {hasTmdbKey === false ? <TmdbRequiredBanner onAddKey={() => navigate('/ingest')} /> : null}
+          {isEmpty ? (
+            <DegradedHero onAddSource={() => navigate('/ingest')} />
+          ) : data.featured.length > 0 ? (
+            <FeaturedBanner
+              slides={data.featured.map(toSlide)}
+              onPlay={playFeatured}
+              onMoreInfo={openFeatured}
+            />
+          ) : null}
 
-      <main className="flex-1 overflow-y-auto p-6 safe-area">
-        <ListRefreshButton />
-
-        {data.loading ? (
-          <div className="flex items-center justify-center min-h-[50vh]">
-            <Spinner size="lg" label="Loading dashboard" />
-          </div>
-        ) : data.error ? (
-          <ErrorState message={data.error.message} onRetry={() => window.location.reload()} />
-        ) : (
-          <div className="flex flex-col gap-8">
-            {hasTmdbKey === false ? (
-              <TmdbRequiredBanner onAddKey={() => navigate('/ingest')} />
-            ) : null}
-            {featured ? (
-              <HeroBanner
-                data={{
-                  title: featured.name,
-                  year: featured.year,
-                  genres: featured.genres,
-                  synopsis: featured.overview,
-                  rating: featured.voteAverage,
-                }}
-                backdropUrl={featured.backdropUrl ?? featured.posterUrl ?? featured.cover}
-                onPlay={() => navigate(`/watch/movie/${featured.id}`)}
-                onMoreInfo={() => navigate(`/content/movie/${featured.id}`)}
-              />
-            ) : (
-              <DegradedHero onAddSource={() => navigate('/ingest')} />
-            )}
-
-            <ContentCarousel
-              title="Continue Watching"
-              items={data.continueWatching.map(itemToContinue)}
+          <div>
+            <CategoryRow<EnrichedCatalogItem>
+              title="Continuar viendo"
+              items={data.continueWatching}
+              itemKey={(item) => `${item.contentType}:${item.id}`}
               renderItem={(item) => (
                 <MoviePosterCard
-                  key={item.resumeKey}
-                  movie={item}
-                  onSelect={() => navigate(item.href)}
+                  movie={toMoviePoster(item)}
+                  onSelect={() =>
+                    navigate(item.contentType === 'episode' ? `/watch/episode/${item.id}` : `/content/movie/${item.id}`)
+                  }
                 />
               )}
             />
-
-            <ContentCarousel
-              title="Live Channels"
-              items={data.liveChannels.map((item) =>
-                itemToChannel(item, epgByChannel?.get(item.id)?.now?.title ?? null),
-              )}
-              renderItem={(ch) => (
-                <ChannelCard key={ch.id} channel={ch} onSelect={(channel) => navigate(`/watch/live/${channel.id}`)} />
-              )}
+            <CategoryRow<EnrichedCatalogItem>
+              title="Películas agregadas recientemente"
+              items={data.recentMovies}
+              renderItem={(item) => <PosterItemCard type="movie" item={item} />}
+              onSeeAll={() => navigate('/movies?sort=recent')}
             />
-
-            <ContentCarousel
-              title="Recent Movies"
-              items={data.recentMovies.map(itemToMovie)}
-              renderItem={(movie) => (
-                <MoviePosterCard
-                  key={movie.id}
-                  movie={movie}
-                  onSelect={(m) => navigate(`/content/movie/${m.id}`)}
+            <CategoryRow<EnrichedCatalogItem>
+              title="Series agregadas recientemente"
+              items={data.recentSeries}
+              renderItem={(item) => <PosterItemCard type="series" item={item} />}
+              onSeeAll={() => navigate('/series?sort=recent')}
+            />
+            <FavoritesRow title="Favoritos" entries={data.favorites} />
+            <CategoryRow<ChannelGroup>
+              title="Canales"
+              items={channels}
+              itemKey={(channel) => channel.key}
+              renderItem={(channel) => (
+                <LiveChannelCard
+                  group={channel}
+                  currentProgram={epgByChannel?.get(channel.best.id)?.now?.title ?? null}
                 />
               )}
-            />
-
-            <ContentCarousel
-              title="Recent Series"
-              items={data.recentSeries.map(itemToSeries)}
-              renderItem={(series) => (
-                <SeriesPosterCard
-                  key={series.id}
-                  series={series}
-                  onSelect={(s) => navigate(`/content/series/${s.id}`)}
-                />
-              )}
+              onSeeAll={() => navigate('/live')}
             />
           </div>
-        )}
-      </main>
-    </div>
-  );
-}
-
-function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }): React.ReactElement {
-  return (
-    <div className="flex flex-col items-center justify-center min-h-[50vh] gap-4">
-      <p className="text-red-400 text-lg">Failed to load dashboard</p>
-      <p className="text-gray-400 text-sm">{message}</p>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="px-4 py-2 rounded-lg bg-primary-500 text-white hover:bg-primary-600 transition-colors"
-      >
-        Retry
-      </button>
-    </div>
-  );
-}
-
-function TmdbRequiredBanner({ onAddKey }: { onAddKey: () => void }): React.ReactElement {
-  return (
-    <section
-      className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
-      data-testid="tmdb-required-banner"
-    >
-      <p className="text-sm text-amber-100">
-        Add a TMDB API key so posters and synopses can load. Playback still works.
-      </p>
-      <button
-        type="button"
-        onClick={onAddKey}
-        className="self-start px-4 py-2 rounded-lg bg-primary-500 text-white hover:bg-primary-600 transition-colors font-medium"
-      >
-        Add TMDB key
-      </button>
-    </section>
-  );
-}
-
-function DegradedHero({ onAddSource }: { onAddSource: () => void }): React.ReactElement {
-  return (
-    <section
-      className="relative w-full h-[45vh] min-h-[360px] overflow-hidden rounded-2xl bg-gradient-to-br from-surface-200 via-surface-300 to-surface-400"
-      aria-label="Welcome to Lux IPTV"
-    >
-      <div className="absolute inset-0 bg-black/50" />
-      <div className="relative z-10 h-full flex items-center justify-center text-center px-6">
-        <div className="flex flex-col gap-4 max-w-lg">
-          <h2 className="text-display-sm font-bold text-white">Welcome to Lux IPTV</h2>
-          <p className="text-gray-300">
-            Add an IPTV source to start browsing your channels, movies, and series.
-          </p>
-          <button
-            type="button"
-            onClick={onAddSource}
-            className="self-center px-6 py-3 rounded-lg bg-primary-500 text-white hover:bg-primary-600 transition-colors font-medium"
-          >
-            Add Source
-          </button>
         </div>
-      </div>
-    </section>
+      )}
+    </div>
   );
 }
 

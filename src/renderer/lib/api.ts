@@ -1,4 +1,4 @@
-import type { IpcResult, IngestStartInput, IngestStartOutput, IngestCancelInput, IngestProgressInput, IngestProgress, CatalogListInput, CatalogListOutput, CatalogGetByIdInput, CatalogItem, CatalogType, CatalogGroupedInput, CatalogGroupedOutput, SeriesDetail, EnrichmentStatus,   TmdbKeyInput, TmdbKeyOutput, TmdbKeyPlainOutput, EpgNowNextInput, EpgNowNextOutput, HasSource, SourceSummary, Episode } from '../../shared/types/ipc';
+import type { IpcResult, IngestStartInput, IngestStartOutput, IngestCancelInput, IngestProgressInput, IngestProgress, CatalogListInput, CatalogListOutput, CatalogGetByIdInput, CatalogItem, CatalogType, CatalogGroupedInput, CatalogGroupedOutput, CatalogFacetsInput, CatalogFacetsOutput, FavoriteKey, FavoritesListOutput, TmdbDetails, TmdbDetailsInput, OpenTrailerInput, SeriesDetail, EnrichmentStatus, TmdbKeyInput, TmdbKeyOutput, EpgNowNextInput, EpgNowNextOutput, HasSource, SourceSummary, Episode } from '../../shared/types/ipc';
 import type { MediaFormat } from '../../shared/types/player';
 import type {
   AspectMode,
@@ -35,6 +35,15 @@ export type TypedLuxAPI = {
     getById: (input: CatalogGetByIdInput) => Promise<IpcResult<CatalogItem | SeriesDetail>>;
     groups: (input: { type: CatalogType }) => Promise<IpcResult<string[]>>;
     grouped: (input: CatalogGroupedInput) => Promise<IpcResult<CatalogGroupedOutput>>;
+    facets: (input: CatalogFacetsInput) => Promise<IpcResult<CatalogFacetsOutput>>;
+  };
+  favorites: {
+    list: () => Promise<IpcResult<FavoritesListOutput>>;
+    toggle: (input: FavoriteKey) => Promise<IpcResult<{ favorite: boolean }>>;
+    has: (input: FavoriteKey) => Promise<IpcResult<boolean>>;
+  };
+  app: {
+    openTrailer: (input: OpenTrailerInput) => Promise<IpcResult<true>>;
   };
   enrichment: {
     getStatus: () => Promise<IpcResult<EnrichmentStatus>>;
@@ -45,8 +54,8 @@ export type TypedLuxAPI = {
   tmdb: {
     setKey: (input: TmdbKeyInput) => Promise<IpcResult<TmdbKeyOutput>>;
     hasKey: () => Promise<IpcResult<boolean>>;
-    getKey: () => Promise<IpcResult<TmdbKeyPlainOutput>>;
     clearKey: () => Promise<IpcResult<void>>;
+    details: (input: TmdbDetailsInput) => Promise<IpcResult<TmdbDetails>>;
   };
   config: {
     saveCredentials: (input: CredentialsConfig) => Promise<IpcResult<{ ok: boolean }>>;

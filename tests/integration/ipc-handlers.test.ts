@@ -65,6 +65,10 @@ describe('ipc handlers', () => {
       'tmdb:setKey',
       'tmdb:hasKey',
       'tmdb:clearKey',
+      'tmdb:details',
+      // Catalog navigation
+      'catalog:facets',
+      'app:openTrailer',
       // Player
       'player:getSource',
       'player:play',
@@ -79,6 +83,24 @@ describe('ipc handlers', () => {
       expect(handlers.has(channel)).toBe(true);
     }
     expect(handlers.has('player:getProxiedUrl')).toBe(false);
+    expect(handlers.has('tmdb:getKey')).toBe(false);
+    // Favorites need library.db.
+    expect(handlers.has('favorites:list')).toBe(false);
+  });
+
+  it('registers favorites and reports the TMDB queue when library and service are given', async () => {
+    const { registerHandlers: register } = await import('../../src/main/ipc');
+    const status = { queueLength: 3, isRunning: true, lastEnrichedAt: 5 };
+    register(
+      buildDeps({
+        library: {} as HandlerDeps['library'],
+        tmdbService: { status: () => status } as unknown as HandlerDeps['tmdbService'],
+      }),
+    );
+    for (const channel of ['favorites:list', 'favorites:toggle', 'favorites:has']) {
+      expect(handlers.has(channel)).toBe(true);
+    }
+    expect(await handlers.get('enrichment:getStatus')?.(undefined)).toEqual({ data: status });
   });
 
   it('returns INVALID_INPUT for invalid ingest:start input', async () => {

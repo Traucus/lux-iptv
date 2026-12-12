@@ -71,6 +71,16 @@ describe('ingest-worker', () => {
           added_at INTEGER NOT NULL
         );
       `);
+      // Migration 0005 columns.
+      for (const table of ['live_channels', 'vod_movies', 'series']) {
+        db.exec(`
+          ALTER TABLE ${table} ADD COLUMN provider_added_at INTEGER;
+          ALTER TABLE ${table} ADD COLUMN title_year INTEGER;
+          ALTER TABLE ${table} ADD COLUMN quality TEXT;
+          ALTER TABLE ${table} ADD COLUMN search_name TEXT;
+          ALTER TABLE ${table} ADD COLUMN derived INTEGER NOT NULL DEFAULT 0;
+        `);
+      }
     });
 
     beforeEach(() => {

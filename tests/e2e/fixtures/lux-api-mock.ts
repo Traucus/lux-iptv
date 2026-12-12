@@ -30,8 +30,8 @@ export async function installLuxApiMock(page: Page): Promise<void> {
       tmdb: {
         setKey: async () => ({ data: { valid: false } }),
         hasKey: async () => ({ data: false }),
-        getKey: async () => ({ data: null }),
         clearKey: noop,
+        details: async () => ({ data: null }),
       },
       player: {
         getSource: noop,

@@ -35,7 +35,7 @@ export function SeasonTab({
         .filter(Boolean)
         .join(' ')}
     >
-      Season {seasonNumber}
+      Temporada {seasonNumber}
       {typeof episodeCount === 'number' ? (
         <span className="ml-2 text-xs opacity-70">({episodeCount})</span>
       ) : null}

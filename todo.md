@@ -216,7 +216,9 @@ Anotar aquí cada mejora o problema que informe, con su número. Se marca solo c
 - [x] Política solo con la spec; borrador de proposal, deltas y tasks
 - [x] TMDB sumado al paquete a pedido de la persona; spec ampliada (C13 en main, `library.db`)
 - [x] Aprobación de la spec por la persona (2026-12-11, "Sí, apruebo"); política con rutas de producto
-- [ ] Implementación según `tasks.md` del change: contratos compartidos (yo), main (agente 1) e interfaz (agente 2) en paralelo; integración y gates (yo)
+- [x] Implementación según `tasks.md` del change: contratos compartidos (yo), main (agente 1) e interfaz (agente 2) en paralelo; integración y gates (yo)
+- [x] Revisión independiente y correcciones; gates en verde (1157 tests)
+- [ ] Commit, CI Linux y Windows, instalador; prueba de la persona (tasks 9.4)
 - Cubre R6, R8, R9, R10, R12, R14, R15, R18 y R22. Fuera: Guía (C15), cifrado de la clave (C07), R13, R17
 
 ## Para retomar (2026-12-01, antes de reiniciar el PC)

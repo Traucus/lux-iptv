@@ -150,7 +150,7 @@ describe('catalog handler getById', () => {
     expect(anime?.items[0].name).toBe('7 Seeds');
   });
 
-  it('catalog:grouped includes series with empty group_title as Ungrouped', async () => {
+  it('catalog:grouped includes series with empty group_title under the "" sentinel', async () => {
     db.prepare(
       `INSERT INTO series (name, url, group_title, stream_type, added_at)
        VALUES (?, ?, ?, ?, ?)`,
@@ -162,7 +162,8 @@ describe('catalog handler getById', () => {
     const result = await grouped({}, { type: 'series', limit: 20 });
     const data = (result as { data: { groups: Array<{ title: string; count: number; items: Array<{ name: string }> }> } }).data;
     expect(data.groups).toHaveLength(1);
-    expect(data.groups[0].title).toBe('Ungrouped');
+    // '' is the no-category sentinel; catalog:list accepts groupTitle '' for it.
+    expect(data.groups[0].title).toBe('');
     expect(data.groups[0].count).toBe(1);
     expect(data.groups[0].items[0].name).toBe('Orphan Show');
   });

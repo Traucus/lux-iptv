@@ -1,12 +1,28 @@
+import { QUALITY_TAGS, type QualityTag } from '../../../../shared/catalog-naming.js';
 import type { CatalogItem, CatalogType } from '../../../../shared/types/ipc.js';
+
+function intOrNull(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+function qualityOrNull(value: unknown): QualityTag | null {
+  return (QUALITY_TAGS as readonly unknown[]).includes(value) ? (value as QualityTag) : null;
+}
 
 function honestSourceFields(row: Record<string, unknown>): {
   containerExtension: string;
   directSource: string;
+  providerAddedAt: number | null;
+  titleYear: number | null;
+  quality: QualityTag | null;
 } {
   return {
     containerExtension: typeof row.container_extension === 'string' ? row.container_extension : '',
     directSource: typeof row.direct_source === 'string' ? row.direct_source : '',
+    // Migration 0005 columns; absent on episodes.
+    providerAddedAt: intOrNull(row.provider_added_at),
+    titleYear: intOrNull(row.title_year),
+    quality: qualityOrNull(row.quality),
   };
 }
 

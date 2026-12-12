@@ -1,6 +1,7 @@
 import { classify } from '../../services/classifier.js';
 import type { M3UEntry, M3UEntryHttpHints } from '../../services/m3u-client.js';
 import type { SqlJsCompatDb } from '../../db/sqljs-adapter.js';
+import { deriveColumns } from '../../ipc/handlers/catalog/derive.js';
 import { isIngestAborted } from './abort.js';
 import { emitProgress } from './messages.js';
 import type { IngestCounts } from './types.js';
@@ -19,6 +20,16 @@ function m3uHttpToWire(http: M3UEntryHttpHints | null): Record<string, string> {
   return out;
 }
 
+/** Columns every catalog table shares since migration 0005. */
+const NAV_INSERT_COLUMNS = 'provider_added_at, title_year, quality, search_name, derived';
+const NAV_INSERT_VALUES = '@providerAddedAt, @titleYear, @quality, @searchName, 1';
+const NAV_UPDATE = `
+      provider_added_at = excluded.provider_added_at,
+      title_year = excluded.title_year,
+      quality = excluded.quality,
+      search_name = excluded.search_name,
+      derived = 1`;
+
 /**
  * Processes M3U entries: classifies and persists to SQLite.
  * Exported for testing.
@@ -27,10 +38,9 @@ export function processM3UEntries(db: SqlJsCompatDb, entries: M3UEntry[]): Inges
   const counts: IngestCounts = { live: 0, movies: 0, series: 0, radio: 0, total: 0 };
   const now = Date.now();
 
-  // Prepare statements
   const insertLive = db.prepare(`
-    INSERT INTO live_channels (xtream_id, name, url, group_title, tvg_id, tvg_logo, stream_type, http_headers, media_format, container_extension, direct_source, added_at)
-    VALUES (@xtreamId, @name, @url, @groupTitle, @tvgId, @tvgLogo, @streamType, @httpHeaders, @mediaFormat, @containerExtension, @directSource, @addedAt)
+    INSERT INTO live_channels (xtream_id, name, url, group_title, tvg_id, tvg_logo, stream_type, http_headers, media_format, container_extension, direct_source, added_at, ${NAV_INSERT_COLUMNS})
+    VALUES (@xtreamId, @name, @url, @groupTitle, @tvgId, @tvgLogo, @streamType, @httpHeaders, @mediaFormat, @containerExtension, @directSource, @addedAt, ${NAV_INSERT_VALUES})
     ON CONFLICT(url) DO UPDATE SET
       name = excluded.name,
       group_title = excluded.group_title,
@@ -40,12 +50,12 @@ export function processM3UEntries(db: SqlJsCompatDb, entries: M3UEntry[]): Inges
       http_headers = excluded.http_headers,
       media_format = excluded.media_format,
       container_extension = excluded.container_extension,
-      direct_source = excluded.direct_source
+      direct_source = excluded.direct_source,${NAV_UPDATE}
   `);
 
   const insertMovie = db.prepare(`
-    INSERT INTO vod_movies (xtream_id, name, url, group_title, cover, stream_type, year, http_headers, media_format, container_extension, direct_source, added_at)
-    VALUES (@xtreamId, @name, @url, @groupTitle, @cover, @streamType, @year, @httpHeaders, @mediaFormat, @containerExtension, @directSource, @addedAt)
+    INSERT INTO vod_movies (xtream_id, name, url, group_title, cover, stream_type, year, http_headers, media_format, container_extension, direct_source, added_at, ${NAV_INSERT_COLUMNS})
+    VALUES (@xtreamId, @name, @url, @groupTitle, @cover, @streamType, @year, @httpHeaders, @mediaFormat, @containerExtension, @directSource, @addedAt, ${NAV_INSERT_VALUES})
     ON CONFLICT(url) DO UPDATE SET
       name = excluded.name,
       group_title = excluded.group_title,
@@ -55,20 +65,21 @@ export function processM3UEntries(db: SqlJsCompatDb, entries: M3UEntry[]): Inges
       http_headers = excluded.http_headers,
       media_format = excluded.media_format,
       container_extension = excluded.container_extension,
-      direct_source = excluded.direct_source
+      direct_source = excluded.direct_source,${NAV_UPDATE}
   `);
 
   const insertSeries = db.prepare(`
-    INSERT INTO series (xtream_id, name, url, group_title, cover, stream_type, year, http_headers, media_format, container_extension, direct_source, added_at)
-    VALUES (@xtreamId, @name, @url, @groupTitle, @cover, @streamType, @year, @httpHeaders, @mediaFormat, @containerExtension, @directSource, @addedAt)
+    INSERT INTO series (xtream_id, name, url, group_title, cover, stream_type, year, http_headers, media_format, container_extension, direct_source, added_at, ${NAV_INSERT_COLUMNS})
+    VALUES (@xtreamId, @name, @url, @groupTitle, @cover, @streamType, @year, @httpHeaders, @mediaFormat, @containerExtension, @directSource, @addedAt, ${NAV_INSERT_VALUES})
     ON CONFLICT(url) DO UPDATE SET
       name = excluded.name,
       group_title = excluded.group_title,
       cover = excluded.cover,
+      year = excluded.year,
       http_headers = excluded.http_headers,
       media_format = excluded.media_format,
       container_extension = excluded.container_extension,
-      direct_source = excluded.direct_source
+      direct_source = excluded.direct_source,${NAV_UPDATE}
   `);
 
   for (const entry of entries) {
@@ -84,81 +95,46 @@ export function processM3UEntries(db: SqlJsCompatDb, entries: M3UEntry[]): Inges
       tvgId: entry.tvgId,
     });
 
-    // Flatten M3U HttpHints shape (`{ userAgent, referer, cookie, headers }`)
-    // into the canonical header-name → value map the DB column expects.
-    const httpHeaders = m3uHttpToWire(entry.http);
-    const mediaFormat = entry.mediaFormat ?? 'unknown';
-    const containerExtension = entry.containerExtension ?? '';
-    const directSource = entry.directSource ?? '';
+    const providerYear = entry.providerYear ?? null;
+    const { titleYear, quality, searchName } = deriveColumns(entry.name, providerYear);
+    // Shared named parameters; each statement reads only the ones it names.
+    const params = {
+      xtreamId: null,
+      name: entry.name,
+      url: entry.url,
+      groupTitle: entry.groupTitle,
+      tvgId: entry.tvgId,
+      tvgLogo: entry.tvgLogo,
+      cover: entry.tvgLogo,
+      year: providerYear,
+      // Flatten M3U HttpHints into the canonical header-name → value map.
+      httpHeaders: JSON.stringify(m3uHttpToWire(entry.http)),
+      mediaFormat: entry.mediaFormat ?? 'unknown',
+      containerExtension: entry.containerExtension ?? '',
+      directSource: entry.directSource ?? '',
+      addedAt: now,
+      providerAddedAt: entry.providerAddedAt ?? null,
+      titleYear,
+      quality,
+      searchName,
+    };
 
     switch (contentType) {
       case 'live':
-        insertLive.run({
-          xtreamId: null,
-          name: entry.name,
-          url: entry.url,
-          groupTitle: entry.groupTitle,
-          tvgId: entry.tvgId,
-          tvgLogo: entry.tvgLogo,
-          streamType: 'live',
-          httpHeaders: JSON.stringify(httpHeaders),
-          mediaFormat,
-          containerExtension,
-          directSource,
-          addedAt: now,
-        });
+        insertLive.run({ ...params, streamType: 'live' });
         counts.live++;
         break;
       case 'movie':
-        insertMovie.run({
-          xtreamId: null,
-          name: entry.name,
-          url: entry.url,
-          groupTitle: entry.groupTitle,
-          cover: entry.tvgLogo,
-          streamType: 'movie',
-          year: null,
-          httpHeaders: JSON.stringify(httpHeaders),
-          mediaFormat,
-          containerExtension,
-          directSource,
-          addedAt: now,
-        });
+        insertMovie.run({ ...params, streamType: 'movie' });
         counts.movies++;
         break;
       case 'series':
         // For series, we insert the series entry (episodes would need separate handling)
-        insertSeries.run({
-          xtreamId: null,
-          name: entry.name,
-          url: entry.url,
-          groupTitle: entry.groupTitle,
-          cover: entry.tvgLogo,
-          streamType: 'series',
-          year: null,
-          httpHeaders: JSON.stringify(httpHeaders),
-          mediaFormat,
-          containerExtension,
-          directSource,
-          addedAt: now,
-        });
+        insertSeries.run({ ...params, streamType: 'series' });
         counts.series++;
         break;
       case 'radio':
-        insertLive.run({
-          xtreamId: null,
-          name: entry.name,
-          url: entry.url,
-          groupTitle: entry.groupTitle,
-          tvgId: entry.tvgId,
-          tvgLogo: entry.tvgLogo,
-          streamType: 'radio',
-          httpHeaders: JSON.stringify(httpHeaders),
-          mediaFormat,
-          containerExtension,
-          directSource,
-          addedAt: now,
-        });
+        insertLive.run({ ...params, streamType: 'radio' });
         counts.radio++;
         break;
     }
